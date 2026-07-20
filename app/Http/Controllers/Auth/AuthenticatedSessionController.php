@@ -21,6 +21,7 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Handle an incoming authentication request.
+     * Redirect based on user role after successful login.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
@@ -28,7 +29,15 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = Auth::user();
+
+        // Redirect berdasarkan role pengguna
+        if ($user->role === 'admin') {
+            return redirect()->intended(route('dashboard'));
+        }
+
+        // Default: redirect ke dashboard jemaat (role: anggota)
+        return redirect()->intended(route('jemaat.dashboard'));
     }
 
     /**

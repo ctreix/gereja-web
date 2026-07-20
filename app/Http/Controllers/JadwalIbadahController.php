@@ -14,7 +14,7 @@ class JadwalIbadahController extends Controller
     {
         $jadwal = JadwalIbadah::all();
 
-        return view('admin.jadwal.index', compact('jadwal')); 
+        return view('admin.jadwal.index', compact('jadwal'));
     }
 
     /**
@@ -31,22 +31,22 @@ class JadwalIbadahController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-        'nama_ibadah' => 'required|string|max:255',
-        'hari' => 'required|string',
-        'jam_mulai' => 'required',
-        'pendeta' => 'required|string|max:255',
-        'lokasi' => 'nullable|string|max:255',
+            'nama_ibadah'   => 'required|string|max:255',
+            'jenis_ibadah'  => 'required|in:raya,harian',
+            'hari'          => 'required|string',
+            'jam_mulai'     => 'required',
+            'pendeta'       => 'required|string|max:255',
+            'lokasi'        => 'nullable|string|max:255',
         ]);
 
-        $jadwal = new JadwalIbadah();
-        $jadwal->nama_ibadah = $request->nama_ibadah;
-        $jadwal->hari = $request->hari;
-        $jadwal->jam_mulai = $request->jam_mulai;
-        $jadwal->pendeta = $request->pendeta;
-        if ($request->filled('lokasi')) {
-        $jadwal->lokasi = $request->lokasi;
-        }
-        $jadwal->save();
+        JadwalIbadah::create([
+            'nama_ibadah'  => $request->nama_ibadah,
+            'jenis_ibadah' => $request->jenis_ibadah,
+            'hari'         => $request->hari,
+            'jam_mulai'    => $request->jam_mulai,
+            'pendeta'      => $request->pendeta,
+            'lokasi'       => $request->lokasi ?? 'Main Hall Gereja',
+        ]);
 
         return redirect()->route('jadwal.index')->with('success', 'Jadwal ibadah berhasil ditambahkan!');
     }
@@ -75,19 +75,21 @@ class JadwalIbadahController extends Controller
     public function update(Request $request, string $id)
     {
         $request->validate([
-        'nama_ibadah' => 'required|string|max:255',
-        'hari' => 'required|string',
-        'jam_mulai' => 'required',
-        'pendeta' => 'required|string|max:255',
-        'lokasi' => 'nullable|string|max:255',
+            'nama_ibadah'   => 'required|string|max:255',
+            'jenis_ibadah'  => 'required|in:raya,harian',
+            'hari'          => 'required|string',
+            'jam_mulai'     => 'required',
+            'pendeta'       => 'required|string|max:255',
+            'lokasi'        => 'nullable|string|max:255',
         ]);
 
         $jadwal = JadwalIbadah::findOrFail($id);
-        $jadwal->nama_ibadah = $request->nama_ibadah;
-        $jadwal->hari = $request->hari;
-        $jadwal->jam_mulai = $request->jam_mulai;
-        $jadwal->pendeta = $request->pendeta;
-        $jadwal->lokasi = $request->lokasi ?? 'Main Hall Gereja';
+        $jadwal->nama_ibadah  = $request->nama_ibadah;
+        $jadwal->jenis_ibadah = $request->jenis_ibadah;
+        $jadwal->hari         = $request->hari;
+        $jadwal->jam_mulai    = $request->jam_mulai;
+        $jadwal->pendeta      = $request->pendeta;
+        $jadwal->lokasi       = $request->lokasi ?? 'Main Hall Gereja';
         $jadwal->save();
 
         return redirect()->route('jadwal.index')->with('success', 'Jadwal ibadah berhasil diperbarui!');
@@ -97,11 +99,10 @@ class JadwalIbadahController extends Controller
      * Remove the specified resource from storage.
      */
     public function destroy(string $id)
-    {   
+    {
         $jadwal = JadwalIbadah::findOrFail($id);
-
         $jadwal->delete();
-    
+
         return redirect()->route('jadwal.index')->with('success', 'Jadwal ibadah berhasil dihapus!');
     }
 }

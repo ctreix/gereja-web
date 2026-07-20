@@ -9,6 +9,9 @@ use Illuminate\View\View;
 
 class KeuanganController extends Controller
 {
+    /**
+     * Display a full listing for admin/superadmin.
+     */
     public function index(): View
     {
         $keuangans = Keuangan::with('user')
@@ -16,6 +19,43 @@ class KeuanganController extends Controller
             ->paginate(15);
 
         return view('admin.keuangan.index', compact('keuangans'));
+    }
+
+    /**
+     * Display a read-only summary for jemaat (anggota).
+     */
+    public function ringkasan(): View
+    {
+        $totalPemasukan  = Keuangan::where('jenis', 'pemasukan')->sum('nominal');
+        $totalPengeluaran = Keuangan::where('jenis', 'pengeluaran')->sum('nominal');
+        $saldo           = $totalPemasukan - $totalPengeluaran;
+
+        // Data per bulan (6 bulan terakhir) untuk grafik
+        $bulanLabels = [];
+        $bulanPemasukan = [];
+        $bulanPengeluaran = [];
+
+        for ($i = 5; $i >= 0; $i--) {
+            $bulan = now()->subMonths($i);
+            $bulanLabels[]      = $bulan->translatedFormat('M Y');
+            $bulanPemasukan[]   = (float) Keuangan::where('jenis', 'pemasukan')
+                ->whereYear('tanggal_transaksi', $bulan->year)
+                ->whereMonth('tanggal_transaksi', $bulan->month)
+                ->sum('nominal');
+            $bulanPengeluaran[] = (float) Keuangan::where('jenis', 'pengeluaran')
+                ->whereYear('tanggal_transaksi', $bulan->year)
+                ->whereMonth('tanggal_transaksi', $bulan->month)
+                ->sum('nominal');
+        }
+
+        return view('jemaat.keuangan', compact(
+            'totalPemasukan',
+            'totalPengeluaran',
+            'saldo',
+            'bulanLabels',
+            'bulanPemasukan',
+            'bulanPengeluaran'
+        ));
     }
 
     public function create(): View
@@ -26,10 +66,10 @@ class KeuanganController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validatedData = $request->validate([
-            'jenis' => 'required|in:pemasukan,pengeluaran',
-            'nominal' => 'required|numeric|min:0.01',
-            'keterangan' => 'required|string|max:255',
-            'tanggal_transaksi' => 'required|date',
+            'jenis'              => 'required|in:pemasukan,pengeluaran',
+            'nominal'            => 'required|numeric|min:0.01',
+            'keterangan'         => 'required|string|max:255',
+            'tanggal_transaksi'  => 'required|date',
         ]);
 
         $validatedData['user_id'] = auth()->id();
@@ -54,9 +94,9 @@ class KeuanganController extends Controller
     public function update(Request $request, Keuangan $keuangan): RedirectResponse
     {
         $validatedData = $request->validate([
-            'jenis' => 'required|in:pemasukan,pengeluaran',
-            'nominal' => 'required|numeric|min:0.01',
-            'keterangan' => 'required|string|max:255',
+            'jenis'             => 'required|in:pemasukan,pengeluaran',
+            'nominal'           => 'required|numeric|min:0.01',
+            'keterangan'        => 'required|string|max:255',
             'tanggal_transaksi' => 'required|date',
         ]);
 
