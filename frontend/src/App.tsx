@@ -11,9 +11,12 @@ import AdminDashboardPage from '@/pages/admin/AdminDashboardPage'
 import AdminJadwalPage from '@/pages/admin/AdminJadwalPage'
 import AdminJadwalCreatePage from '@/pages/admin/AdminJadwalCreatePage'
 import AdminJadwalEditPage from '@/pages/admin/AdminJadwalEditPage'
+import AdminAbsensiPage from '@/pages/admin/AdminAbsensiPage'
+import AdminKeuanganPage from '@/pages/admin/AdminKeuanganPage'
 
 // Jemaat Pages
 import JemaatDashboardPage from '@/pages/jemaat/JemaatDashboardPage'
+import JemaatKeuanganPage from '@/pages/jemaat/JemaatKeuanganPage'
 
 /**
  * Root redirect: sends authenticated users to their role-based dashboard.
@@ -56,10 +59,19 @@ function AppRoutes() {
       <Route path="/admin/jadwal/:id/edit" element={
         <ProtectedRoute requiredRole="admin"><AdminJadwalEditPage /></ProtectedRoute>
       } />
+      <Route path="/admin/absensi" element={
+        <ProtectedRoute requiredRole="admin"><AdminAbsensiPage /></ProtectedRoute>
+      } />
+      <Route path="/admin/keuangan" element={
+        <ProtectedRoute requiredRole="admin"><AdminKeuanganPage /></ProtectedRoute>
+      } />
 
       {/* Jemaat */}
       <Route path="/jemaat/dashboard" element={
         <ProtectedRoute requiredRole="anggota"><JemaatDashboardPage /></ProtectedRoute>
+      } />
+      <Route path="/jemaat/keuangan" element={
+        <ProtectedRoute requiredRole="anggota"><JemaatKeuanganPage /></ProtectedRoute>
       } />
 
       {/* 404 fallback */}
