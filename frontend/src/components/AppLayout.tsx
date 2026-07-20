@@ -1,0 +1,106 @@
+import { type ReactNode } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '@/contexts/AuthContext'
+
+interface NavItem {
+  label: string
+  to: string
+  icon: string
+}
+
+const adminNav: NavItem[] = [
+  { label: 'Dashboard', to: '/admin/dashboard', icon: '📊' },
+  { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: '📅' },
+  { label: 'Absensi', to: '/admin/absensi', icon: '✅' },
+  { label: 'Keuangan', to: '/admin/keuangan', icon: '💰' },
+]
+
+const jemaatNav: NavItem[] = [
+  { label: 'Dashboard', to: '/jemaat/dashboard', icon: '🏠' },
+  { label: 'Keuangan', to: '/jemaat/keuangan', icon: '💰' },
+]
+
+interface AppLayoutProps {
+  children: ReactNode
+}
+
+export default function AppLayout({ children }: AppLayoutProps) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const nav = user?.role === 'admin' ? adminNav : jemaatNav
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Sidebar */}
+      <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col fixed h-full z-20">
+        {/* Logo */}
+        <div className="p-6 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-xl">
+              ✝️
+            </div>
+            <div>
+              <p className="font-bold text-white text-sm leading-tight">Portal Gereja</p>
+              <p className="text-xs text-slate-500 capitalize">{user?.role === 'admin' ? 'Administrator' : 'Jemaat'}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4 space-y-1">
+          {nav.map(item => {
+            const isActive = location.pathname === item.to
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                <span>{item.icon}</span>
+                {item.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* User Info + Logout */}
+        <div className="p-4 border-t border-slate-800">
+          <div className="flex items-center gap-3 px-2 mb-3">
+            <div className="w-8 h-8 rounded-full bg-indigo-500/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-sm">
+              {user?.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white truncate">{user?.name}</p>
+              <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+            </div>
+          </div>
+          <button
+            id="btn-logout"
+            onClick={handleLogout}
+            className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-150"
+          >
+            🚪 Keluar
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 ml-64 min-h-screen bg-slate-900/50">
+        <div className="p-8">
+          {children}
+        </div>
+      </main>
+    </div>
+  )
+}

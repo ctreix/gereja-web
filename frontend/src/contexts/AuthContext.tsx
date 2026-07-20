@@ -1,0 +1,65 @@
+import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import api, { getCsrfCookie } from '@/lib/api'
+import type { User } from '@/types'
+
+interface AuthContextType {
+  user: User | null
+  loading: boolean
+  login: (email: string, password: string) => Promise<void>
+  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>
+  logout: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  // On first load, fetch the current user (if a session cookie exists)
+  useEffect(() => {
+    api.get<User>('/user')
+      .then(res => setUser(res.data))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const login = async (email: string, password: string) => {
+    await getCsrfCookie()
+    const res = await api.post<{ user: User }>('/login', { email, password })
+    setUser(res.data.user)
+  }
+
+  const register = async (
+    name: string,
+    email: string,
+    password: string,
+    passwordConfirmation: string
+  ) => {
+    await getCsrfCookie()
+    const res = await api.post<{ user: User }>('/register', {
+      name,
+      email,
+      password,
+      password_confirmation: passwordConfirmation,
+    })
+    setUser(res.data.user)
+  }
+
+  const logout = async () => {
+    await api.post('/logout')
+    setUser(null)
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth(): AuthContextType {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used within AuthProvider')
+  return context
+}

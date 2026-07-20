@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+
+:root {
+  --color-primary:    #6366f1; /* indigo-500 */
+  --color-primary-d:  #4f46e5; /* indigo-600 */
+  --color-accent:     #f59e0b; /* amber-400  */
+  --color-success:    #10b981; /* emerald-500 */
+  --color-danger:     #ef4444; /* red-500    */
+  --color-bg:         #0f172a; /* slate-900  */
+  --color-surface:    #1e293b; /* slate-800  */
+  --color-border:     #334155; /* slate-700  */
+  --color-text:       #f1f5f9; /* slate-100  */
+  --color-muted:      #94a3b8; /* slate-400  */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--color-surface); }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
+
+/* Glass card utility */
+.glass {
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
