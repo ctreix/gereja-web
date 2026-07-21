@@ -23,11 +23,11 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
   const isAdminRole = ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
 
   if (requiredRole === 'admin' && !isAdminRole) {
-    return <Navigate to="/jemaat/dashboard" replace />
+    return <Navigate to="/" replace />
   }
 
   if (requiredRole === 'anggota' && user.role !== 'anggota') {
-    return <Navigate to="/admin/dashboard" replace />
+    return <Navigate to="/admin" replace />
   }
 
   return <>{children}</>

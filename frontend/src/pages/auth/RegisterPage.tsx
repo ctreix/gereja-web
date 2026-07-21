@@ -19,7 +19,7 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       await register(name, email, password, passwordConfirmation)
-      navigate('/jemaat/dashboard')
+      navigate('/')
     } catch (err: any) {
       const apiErrors = err.response?.data?.errors ?? {}
       const flat: Record<string, string> = {}

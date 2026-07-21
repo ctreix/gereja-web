@@ -10,15 +10,19 @@ interface NavItem {
 
 const adminNav: NavItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: '📊' },
-  { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: '📅' },
-  { label: 'Absensi', to: '/admin/absensi', icon: '✅' },
-  { label: 'Keuangan', to: '/admin/keuangan', icon: '💰' },
+  { label: 'Data Jemaat', to: '/admin/jemaat', icon: '👥' },
+  { label: 'Berita', to: '/admin/berita', icon: '📰' },
+  { label: 'Artikel', to: '/admin/artikel', icon: '📝' },
+  { label: 'Jadwal', to: '/admin/jadwal', icon: '📅' },
+  { label: 'Komisi', to: '/admin/komisi', icon: '🏛️' },
+  { label: 'Galeri', to: '/admin/galeri', icon: '🖼️' },
+  { label: 'Social Media', to: '/admin/social-media', icon: '🌐' },
+  { label: 'Hero Banner', to: '/admin/hero-banner', icon: '🏷️' },
+  { label: 'Hero Video', to: '/admin/hero-video', icon: '🎥' },
+  { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: '💰' },
 ]
 
-const jemaatNav: NavItem[] = [
-  { label: 'Dashboard', to: '/jemaat/dashboard', icon: '🏠' },
-  { label: 'Keuangan', to: '/jemaat/keuangan', icon: '💰' },
-]
+const jemaatNav: NavItem[] = []
 
 interface AppLayoutProps {
   children: ReactNode
@@ -31,6 +35,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   const isAdmin = user && ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
   const nav = isAdmin ? adminNav : jemaatNav
+
+  // If not admin, don't render the sidebar layout
+  if (!isAdmin) {
+    return <>{children}</>
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -57,18 +66,17 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {nav.map(item => {
             const isActive = location.pathname === item.to
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                  isActive
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${isActive
                     ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
+                  }`}
               >
                 <span>{item.icon}</span>
                 {item.label}
