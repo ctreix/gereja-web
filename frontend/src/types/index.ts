@@ -57,6 +57,10 @@ export interface AdminDashboard {
     jenis_ibadah: string
     jumlah_hadir: number
   }[]
+  tren_kehadiran?: {
+    tanggal: string
+    jumlah: number
+  }[]
 }
 
 export interface JemaatDashboard {

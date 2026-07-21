@@ -47,7 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ─── Admin Routes ─────────────────────────────────────────────────────────
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
+    Route::middleware('role:admin,superadmin,keuangan,audit')->prefix('admin')->group(function () {
 
         // Dashboard
         Route::get('/dashboard', [AdminController::class, 'dashboard']);

@@ -29,7 +29,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const nav = user?.role === 'admin' ? adminNav : jemaatNav
+  const isAdmin = user && ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
+  const nav = isAdmin ? adminNav : jemaatNav
 
   const handleLogout = async () => {
     await logout()
@@ -48,7 +49,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
             <div>
               <p className="font-bold text-white text-sm leading-tight">Portal Gereja</p>
-              <p className="text-xs text-slate-500 capitalize">{user?.role === 'admin' ? 'Administrator' : 'Jemaat'}</p>
+              <p className="text-xs text-slate-500 capitalize">
+                {isAdmin ? (user?.role === 'admin' ? 'Administrator' : `Superadmin (${user?.role})`) : 'Jemaat'}
+              </p>
             </div>
           </div>
         </div>

@@ -20,9 +20,14 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
 
   if (!user) return <Navigate to="/login" replace />
 
-  if (requiredRole && user.role !== requiredRole) {
-    // Redirect to appropriate dashboard based on actual role
-    return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/jemaat/dashboard'} replace />
+  const isAdminRole = ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
+
+  if (requiredRole === 'admin' && !isAdminRole) {
+    return <Navigate to="/jemaat/dashboard" replace />
+  }
+
+  if (requiredRole === 'anggota' && user.role !== 'anggota') {
+    return <Navigate to="/admin/dashboard" replace />
   }
 
   return <>{children}</>

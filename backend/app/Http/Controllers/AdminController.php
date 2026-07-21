@@ -6,15 +6,16 @@ use App\Models\Absensi;
 use App\Models\JadwalIbadah;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
     /**
-     * Admin dashboard summary data.
+     * Admin dashboard summary data including attendance trends.
      */
     public function dashboard(): JsonResponse
     {
-        $totalJemaat  = User::where('role', '!=', 'admin')->count();
+        $totalJemaat  = User::where('role', 'anggota')->count();
         $totalJadwal  = JadwalIbadah::count();
         $totalAbsensi = Absensi::count();
 
@@ -27,11 +28,22 @@ class AdminController extends Controller
             ];
         });
 
+        // Fetch attendance trends for the last 7 days of attendance
+        $trenKehadiran = Absensi::select(
+            DB::raw('DATE(waktu_hadir) as tanggal'),
+            DB::raw('count(*) as jumlah')
+        )
+        ->groupBy('tanggal')
+        ->orderBy('tanggal', 'asc')
+        ->take(10)
+        ->get();
+
         return response()->json([
-            'total_jemaat'    => $totalJemaat,
-            'total_jadwal'    => $totalJadwal,
-            'total_absensi'   => $totalAbsensi,
+            'total_jemaat'     => $totalJemaat,
+            'total_jadwal'     => $totalJadwal,
+            'total_absensi'    => $totalAbsensi,
             'statistik_jadwal' => $statistikJadwal,
+            'tren_kehadiran'   => $trenKehadiran,
         ]);
     }
 }

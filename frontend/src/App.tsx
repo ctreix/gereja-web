@@ -33,7 +33,8 @@ function RootRedirect() {
   }
 
   if (!user) return <Navigate to="/login" replace />
-  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/jemaat/dashboard'} replace />
+  const isAdmin = ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
+  return <Navigate to={isAdmin ? '/admin/dashboard' : '/jemaat/dashboard'} replace />
 }
 
 function AppRoutes() {
