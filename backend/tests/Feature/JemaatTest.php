@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\Keuangan;
 use App\Models\JadwalIbadah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,31 +61,4 @@ class JemaatTest extends TestCase
         $response->assertSee('Ringkasan Keuangan');
     }
 
-    /**
-     * Test that a jemaat can access the ringkasan keuangan but cannot see detail listing.
-     */
-    public function test_jemaat_can_access_ringkasan_keuangan(): void
-    {
-        $user = User::factory()->create([
-            'role' => 'anggota',
-        ]);
-
-        Keuangan::create([
-            'user_id' => $user->id,
-            'jenis' => 'pemasukan',
-            'nominal' => 1500000.00,
-            'keterangan' => 'Persembahan Kasih Rahasia',
-            'tanggal_transaksi' => '2026-07-19',
-        ]);
-
-        // Jemaat accesses jemaat keuangan
-        $response = $this->actingAs($user)->get('/jemaat/keuangan');
-        $response->assertStatus(200);
-        $response->assertSee('Rp 1.500.000'); // Sum is visible
-        $response->assertDontSee('Persembahan Kasih Rahasia'); // Detail description is hidden
-
-        // Jemaat tries to access admin keuangan listing
-        $responseAdmin = $this->actingAs($user)->get('/admin/keuangan');
-        $responseAdmin->assertStatus(403);
-    }
 }

@@ -10,7 +10,6 @@ class JadwalIbadah extends Model
 
     protected $fillable = [
         'nama_ibadah',
-        'jenis_ibadah',
         'hari',
         'jam_mulai',
         'pendeta',

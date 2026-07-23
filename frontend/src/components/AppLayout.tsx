@@ -13,16 +13,13 @@ const adminNav: NavItem[] = [
   { label: 'Data Jemaat', to: '/admin/jemaat', icon: '👥' },
   { label: 'Berita', to: '/admin/berita', icon: '📰' },
   { label: 'Artikel', to: '/admin/artikel', icon: '📝' },
-  { label: 'Jadwal', to: '/admin/jadwal', icon: '📅' },
+  { label: 'Renungan', to: '/admin/renungan', icon: '📖' },
+  { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: '📅' },
   { label: 'Komisi', to: '/admin/komisi', icon: '🏛️' },
   { label: 'Galeri', to: '/admin/galeri', icon: '🖼️' },
-  { label: 'Social Media', to: '/admin/social-media', icon: '🌐' },
-  { label: 'Hero Banner', to: '/admin/hero-banner', icon: '🏷️' },
-  { label: 'Hero Video', to: '/admin/hero-video', icon: '🎥' },
   { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: '💰' },
+  { label: 'Social Media', to: '/admin/social-media', icon: '🌐' },
 ]
-
-const jemaatNav: NavItem[] = []
 
 interface AppLayoutProps {
   children: ReactNode
@@ -34,7 +31,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
 
   const isAdmin = user && ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
-  const nav = isAdmin ? adminNav : jemaatNav
+  const nav: NavItem[] = isAdmin ? adminNav : []
 
   // If not admin, don't render the sidebar layout
   if (!isAdmin) {
@@ -85,7 +82,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           })}
         </nav>
 
-        {/* User Info + Logout */}
+        {/* User Info + Actions */}
         <div className="p-4 border-t border-slate-800">
           <div className="flex items-center gap-3 px-2 mb-3">
             <div className="w-8 h-8 rounded-full bg-indigo-500/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-sm">
@@ -96,6 +93,17 @@ export default function AppLayout({ children }: AppLayoutProps) {
               <p className="text-xs text-slate-500 truncate">{user?.email}</p>
             </div>
           </div>
+
+          {/* Lihat Website — opens landing page */}
+          <Link
+            to="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-indigo-400 hover:bg-indigo-500/10 transition-all duration-150 mb-1.5"
+          >
+            🌐 Lihat Website
+          </Link>
+
           <button
             id="btn-logout"
             onClick={handleLogout}

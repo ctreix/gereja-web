@@ -5,18 +5,21 @@ import type { JadwalIbadah } from '@/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const JENIS_LABEL: Record<string, { label: string; icon: string; color: string }> = {
-  raya:    { label: 'Ibadah Raya',          icon: '🏛️',  color: 'border-indigo-500/30 bg-indigo-500/5'  },
-  harian:  { label: 'Ibadah Harian',        icon: '📖', color: 'border-teal-500/30 bg-teal-500/5'     },
-  pemuda:  { label: 'Ibadah Pemuda',        icon: '🔥', color: 'border-orange-500/30 bg-orange-500/5' },
-  wanita:  { label: 'Persekutuan Wanita',   icon: '🌸', color: 'border-pink-500/30 bg-pink-500/5'     },
-  lansia:  { label: 'Ibadah Lansia',        icon: '🕊️',  color: 'border-amber-500/30 bg-amber-500/5'  },
-  anak:    { label: 'Sekolah Minggu',       icon: '⭐', color: 'border-emerald-500/30 bg-emerald-500/5'},
+const HARI_ORDER = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+
+const HARI_ICON: Record<string, string> = {
+  Senin: '📅', Selasa: '📅', Rabu: '📅', Kamis: '📅',
+  Jumat: '📅', Sabtu: '📅', Minggu: '⛪',
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function JemaatJadwalPage() {
+  useEffect(() => {
+    document.title = 'Jadwal Ibadah - DSCM Batu'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Jadwal ibadah dan persekutuan Gereja DSCM Batu.')
+  }, [])
+
   const [jadwal, setJadwal] = useState<JadwalIbadah[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,21 +39,21 @@ export default function JemaatJadwalPage() {
     j.lokasi.toLowerCase().includes(search.toLowerCase())
   )
 
-  // Group by jenis_ibadah, preserving order: raya → harian → others
-  const ORDER = ['raya', 'harian', 'pemuda', 'wanita', 'lansia', 'anak']
+  // Group by hari (day of week)
   const grouped = filtered.reduce<Record<string, JadwalIbadah[]>>((acc, j) => {
-    if (!acc[j.jenis_ibadah]) acc[j.jenis_ibadah] = []
-    acc[j.jenis_ibadah].push(j)
+    if (!acc[j.hari]) acc[j.hari] = []
+    acc[j.hari].push(j)
     return acc
   }, {})
-  const sortedGroups = Object.entries(grouped).sort(
-    ([a], [b]) => (ORDER.indexOf(a) === -1 ? 99 : ORDER.indexOf(a)) - (ORDER.indexOf(b) === -1 ? 99 : ORDER.indexOf(b))
-  )
+
+  const sortedGroups = HARI_ORDER
+    .filter(hari => grouped[hari]?.length)
+    .map(hari => [hari, grouped[hari]] as const)
 
   return (
     <PublicLayout>
       <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
-      <div className="space-y-6">
+      <div className="space-y-8">
 
         {/* Header */}
         <div>
@@ -60,7 +63,7 @@ export default function JemaatJadwalPage() {
           </p>
         </div>
 
-        {/* Search — besar agar mudah digunakan lansia */}
+        {/* Search */}
         <input
           type="text"
           value={search}
@@ -105,7 +108,7 @@ export default function JemaatJadwalPage() {
             </p>
             <p className="text-slate-400 mt-3 text-lg">
               {search
-                ? `Tidak ada jadwal yang cocok dengan "${search}". Coba kata kunci lain.`
+                ? 'Tidak ada jadwal yang cocok dengan kata kunci Anda. Coba kata kunci lain.'
                 : 'Jadwal ibadah akan tampil di sini setelah diinput oleh pengurus gereja.'}
             </p>
             {search && (
@@ -120,51 +123,43 @@ export default function JemaatJadwalPage() {
         )}
 
         {/* ── Results ─────────── */}
-        {!loading && !error && sortedGroups.map(([jenis, items]) => {
-          const meta = JENIS_LABEL[jenis] ?? { label: jenis, icon: '⛪', color: 'border-slate-500/30 bg-slate-500/5' }
-          return (
-            <div key={jenis}>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-2xl">{meta.icon}</span>
-                <h2 className="text-2xl font-bold text-white">{meta.label}</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-400 text-sm font-medium">
-                  {items.length}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {items.map(j => (
-                  <div
-                    key={j.id}
-                    className={`glass p-6 border ${meta.color} hover:scale-[1.01] transition-transform duration-200`}
-                  >
-                    <h3 className="text-xl font-bold text-white mb-4">{j.nama_ibadah}</h3>
-                    <div className="space-y-2.5 text-base">
-                      <p className="text-slate-300">
-                        <span className="text-slate-500">📅 Hari</span>
-                        <span className="font-semibold text-white ml-2">{j.hari}</span>
-                      </p>
-                      <p className="text-slate-300">
-                        <span className="text-slate-500">⏰ Pukul</span>
-                        <span className="font-semibold text-white ml-2">{j.jam_mulai.slice(0, 5)} WIB</span>
-                      </p>
-                      <p className="text-slate-300">
-                        <span className="text-slate-500">👤 Pendeta</span>
-                        <span className="text-white ml-2">{j.pendeta}</span>
-                      </p>
-                      <p className="text-slate-300">
-                        <span className="text-slate-500">📍 Lokasi</span>
-                        <span className="text-white ml-2">{j.lokasi}</span>
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+        {!loading && !error && sortedGroups.map(([hari, items]) => (
+          <div key={hari}>
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-2xl">{HARI_ICON[hari] ?? '📅'}</span>
+              <h2 className="text-2xl font-bold text-white">{hari}</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-400 text-sm font-medium">
+                {items.length}
+              </span>
             </div>
-          )
-        })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {items.map(j => (
+                <div
+                  key={j.id}
+                  className="glass p-6 border border-indigo-500/30 bg-indigo-500/5 hover:scale-[1.01] transition-transform duration-200"
+                >
+                  <h3 className="text-xl font-bold text-white mb-4">{j.nama_ibadah}</h3>
+                  <div className="space-y-2.5 text-base">
+                    <p className="text-slate-300">
+                      <span className="text-slate-500">⏰ Pukul</span>
+                      <span className="font-semibold text-white ml-2">{j.jam_mulai.slice(0, 5)} WIB</span>
+                    </p>
+                    <p className="text-slate-300">
+                      <span className="text-slate-500">👤 Pendeta</span>
+                      <span className="text-white ml-2">{j.pendeta}</span>
+                    </p>
+                    <p className="text-slate-300">
+                      <span className="text-slate-500">📍 Lokasi</span>
+                      <span className="text-white ml-2">{j.lokasi}</span>
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
           </div>
     </PublicLayout>
   )
 }
-

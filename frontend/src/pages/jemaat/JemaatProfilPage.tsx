@@ -11,6 +11,11 @@ const inputClass =
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function JemaatProfilPage() {
+  useEffect(() => {
+    document.title = 'Profil Saya - DSCM Batu'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Kelola informasi akun jemaat Gereja DSCM Batu. Ubah nama, email, dan lihat data profil Anda.')
+  }, [])
+
   const { user, refreshUser } = useAuth()
   const [name, setName] = useState(user?.name ?? '')
   const [email, setEmail] = useState(user?.email ?? '')

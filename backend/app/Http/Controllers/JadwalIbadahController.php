@@ -25,7 +25,6 @@ class JadwalIbadahController extends Controller
     {
         $validated = $request->validate([
             'nama_ibadah'  => 'required|string|max:255',
-            'jenis_ibadah' => 'required|in:raya,harian',
             'hari'         => 'required|string',
             'jam_mulai'    => 'required',
             'pendeta'      => 'required|string|max:255',
@@ -59,7 +58,6 @@ class JadwalIbadahController extends Controller
     {
         $validated = $request->validate([
             'nama_ibadah'  => 'required|string|max:255',
-            'jenis_ibadah' => 'required|in:raya,harian',
             'hari'         => 'required|string',
             'jam_mulai'    => 'required',
             'pendeta'      => 'required|string|max:255',

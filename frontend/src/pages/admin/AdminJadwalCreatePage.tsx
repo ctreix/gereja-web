@@ -9,7 +9,6 @@ export default function AdminJadwalCreatePage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({
     nama_ibadah: '',
-    jenis_ibadah: 'raya',
     hari: 'Minggu',
     jam_mulai: '09:00',
     pendeta: '',
@@ -41,7 +40,7 @@ export default function AdminJadwalCreatePage() {
     ? <p className="text-red-400 text-xs mt-1">{errors[field]}</p>
     : null
 
-  const inputClass = "w-full px-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+  const inputClass = "w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
 
   return (
     <AppLayout>
@@ -59,22 +58,12 @@ export default function AdminJadwalCreatePage() {
               {fe('nama_ibadah')}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Jenis Ibadah</label>
-                <select id="jenis_ibadah" value={form.jenis_ibadah} onChange={e => set('jenis_ibadah', e.target.value)} className={inputClass}>
-                  <option value="raya">Raya</option>
-                  <option value="harian">Harian</option>
-                </select>
-                {fe('jenis_ibadah')}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Hari</label>
-                <select id="hari" value={form.hari} onChange={e => set('hari', e.target.value)} className={inputClass}>
-                  {HARI.map(h => <option key={h} value={h}>{h}</option>)}
-                </select>
-                {fe('hari')}
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-1.5">Hari</label>
+              <select id="hari" value={form.hari} onChange={e => set('hari', e.target.value)} className={inputClass}>
+                {HARI.map(h => <option key={h} value={h}>{h}</option>)}
+              </select>
+              {fe('hari')}
             </div>
 
             <div>

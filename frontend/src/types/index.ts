@@ -8,7 +8,6 @@ export interface User {
 export interface JadwalIbadah {
   id: number
   nama_ibadah: string
-  jenis_ibadah: 'raya' | 'harian'
   hari: string
   jam_mulai: string
   pendeta: string
@@ -26,35 +25,22 @@ export interface Absensi {
   jadwal_ibadah?: JadwalIbadah
 }
 
-export interface Keuangan {
-  id: number
-  user_id: number
-  jenis: 'pemasukan' | 'pengeluaran'
-  nominal: number
-  keterangan: string
-  tanggal_transaksi: string
-  user?: User
-}
-
-export interface KeuanganRingkasan {
-  total_pemasukan: number
-  total_pengeluaran: number
-  saldo: number
-  grafik: {
-    labels: string[]
-    pemasukan: number[]
-    pengeluaran: number[]
-  }
-}
-
 export interface AdminDashboard {
   total_jemaat: number
   total_jadwal: number
   total_absensi: number
+  total_berita: number
+  total_artikel: number
+  total_komisi: number
+  total_album: number
+  ringkasan_keuangan: {
+    total_pemasukan: number
+    total_pengeluaran: number
+    saldo: number
+  }
   statistik_jadwal: {
     id: number
     nama_ibadah: string
-    jenis_ibadah: string
     jumlah_hadir: number
   }[]
   tren_kehadiran?: {
@@ -65,10 +51,7 @@ export interface AdminDashboard {
 
 export interface JemaatDashboard {
   user: User
-  jadwal: {
-    raya: JadwalIbadah[]
-    harian: JadwalIbadah[]
-  }
+  jadwal: JadwalIbadah[]
   keuangan: {
     total_pemasukan: number
     total_pengeluaran: number
@@ -88,4 +71,71 @@ export interface PaginatedResponse<T> {
 export interface ApiError {
   message: string
   errors?: Record<string, string[]>
+}
+
+export interface GaleriFoto {
+  id: number
+  album_id: number
+  data_url: string
+  filename: string
+  urutan: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface GaleriAlbum {
+  id: number
+  judul: string
+  deskripsi: string
+  cover_image: string
+  status: 'publish' | 'draft'
+  user_id?: number
+  created_at: string
+  updated_at: string
+  foto: GaleriFoto[]
+}
+
+export interface Berita {
+  id: number
+  judul: string
+  kategori: string
+  ringkasan: string
+  tanggal: string
+  status: 'draft' | 'publish'
+  created_at?: string
+}
+
+export interface Artikel {
+  id: number
+  judul: string
+  penulis: string
+  kategori: string
+  thumbnail: string
+  ringkasan: string
+  tanggal: string
+  status: 'draft' | 'publish'
+  created_at?: string
+}
+
+export interface Komisi {
+  id: number
+  nama: string
+  icon: string
+  warna: string
+  border: string
+  badge: string
+  deskripsi: string
+  profil: string
+}
+
+export interface LaporanKeuangan {
+  id: number
+  judul: string
+  periode: string
+  total_pemasukan: number
+  total_pengeluaran: number
+  saldo: number
+  deskripsi: string
+  status: 'draft' | 'publish'
+  created_at?: string
 }

@@ -11,7 +11,7 @@ export default function AdminJadwalEditPage() {
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
-    nama_ibadah: '', jenis_ibadah: 'raya', hari: 'Minggu',
+    nama_ibadah: '', hari: 'Minggu',
     jam_mulai: '09:00', pendeta: '', lokasi: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -24,7 +24,6 @@ export default function AdminJadwalEditPage() {
         const j = res.data
         setForm({
           nama_ibadah: j.nama_ibadah,
-          jenis_ibadah: j.jenis_ibadah,
           hari: j.hari,
           jam_mulai: j.jam_mulai.slice(0, 5),
           pendeta: j.pendeta,
@@ -33,7 +32,8 @@ export default function AdminJadwalEditPage() {
       })
       .catch(() => navigate('/admin/jadwal'))
       .finally(() => setLoading(false))
-  }, [id])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, navigate])
 
   const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }))
 
@@ -58,7 +58,7 @@ export default function AdminJadwalEditPage() {
     ? <p className="text-red-400 text-xs mt-1">{errors[field]}</p>
     : null
 
-  const inputClass = "w-full px-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+  const inputClass = "w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
 
   if (loading) {
     return (
@@ -86,20 +86,11 @@ export default function AdminJadwalEditPage() {
               <input id="edit-nama_ibadah" type="text" value={form.nama_ibadah} onChange={e => set('nama_ibadah', e.target.value)} required className={inputClass} />
               {fe('nama_ibadah')}
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Jenis Ibadah</label>
-                <select id="edit-jenis_ibadah" value={form.jenis_ibadah} onChange={e => set('jenis_ibadah', e.target.value)} className={inputClass}>
-                  <option value="raya">Raya</option>
-                  <option value="harian">Harian</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Hari</label>
-                <select id="edit-hari" value={form.hari} onChange={e => set('hari', e.target.value)} className={inputClass}>
-                  {HARI.map(h => <option key={h} value={h}>{h}</option>)}
-                </select>
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-1.5">Hari</label>
+              <select id="edit-hari" value={form.hari} onChange={e => set('hari', e.target.value)} className={inputClass}>
+                {HARI.map(h => <option key={h} value={h}>{h}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">Jam Mulai</label>

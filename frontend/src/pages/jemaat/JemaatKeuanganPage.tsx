@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import PublicLayout from '@/components/PublicLayout'
-import { useLocalStorage } from '@/hooks/useLocalStorage'
-import type { LaporanKeuangan } from '@/pages/admin/AdminLaporanKeuanganPage'
+import api from '@/lib/api'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+import type { LaporanKeuangan } from '@/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -11,13 +14,22 @@ const formatRupiah = (val: number) =>
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function JemaatKeuanganPage() {
-  const [allLaporan] = useLocalStorage<LaporanKeuangan[]>('dscm_laporan_keuangan', [])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  useEffect(() => {
+    document.title = 'Laporan Keuangan - DSCM Batu'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Laporan keuangan Gereja DSCM Batu sebagai bentuk transparansi kepada jemaat. Informasi pemasukan, pengeluaran, dan saldo gereja.')
+  }, [])
 
-  // Hanya tampilkan laporan yang sudah dipublikasikan
-  const laporan = allLaporan.filter(l => l.status === 'publish')
+  const [laporan, setLaporan] = useState<LaporanKeuangan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+
+  useEffect(() => {
+    api.get<LaporanKeuangan[]>('/laporan-keuangan').then(res => setLaporan(res.data.filter(l => l.status === 'publish'))).catch(() => setLaporan([])).finally(() => setLoading(false))
+  }, [])
 
   const selectedLaporan = laporan.find(l => l.id === selectedId) ?? null
+
+  if (loading) return <PublicLayout><div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" /></div></PublicLayout>
 
   // Agregat total semua laporan publik
   const totalPemasukan = laporan.reduce((s, l) => s + l.total_pemasukan, 0)
@@ -82,7 +94,6 @@ export default function JemaatKeuanganPage() {
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Pemasukan</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Pengeluaran</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Saldo</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">PDF</th>
                   <th className="text-right px-6 py-4 text-slate-400 font-medium">Detail</th>
                 </tr>
               </thead>
@@ -101,20 +112,6 @@ export default function JemaatKeuanganPage() {
                     </td>
                     <td className={`px-6 py-4 font-bold ${item.saldo >= 0 ? 'text-white' : 'text-red-400'}`}>
                       {formatRupiah(item.saldo)}
-                    </td>
-                    <td className="px-6 py-4">
-                      {item.pdf_link ? (
-                        <a
-                          href={item.pdf_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 hover:text-indigo-300 text-xs font-medium transition"
-                        >
-                          📄 Unduh PDF
-                        </a>
-                      ) : (
-                        <span className="text-slate-600 text-xs">—</span>
-                      )}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
@@ -177,16 +174,6 @@ export default function JemaatKeuanganPage() {
               </div>
             )}
 
-            {selectedLaporan.pdf_link && (
-              <a
-                href={selectedLaporan.pdf_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition"
-              >
-                📄 Unduh Laporan PDF Lengkap
-              </a>
-            )}
           </div>
         )}
 

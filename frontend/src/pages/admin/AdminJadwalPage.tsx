@@ -73,7 +73,6 @@ export default function AdminJadwalPage() {
               <thead>
                 <tr className="border-b border-slate-700/50">
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Nama Ibadah</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Jenis</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Hari</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Jam</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Pendeta</th>
@@ -84,11 +83,6 @@ export default function AdminJadwalPage() {
                 {jadwal.map(j => (
                   <tr key={j.id} className="hover:bg-slate-800/30 transition">
                     <td className="px-6 py-4 font-medium text-white">{j.nama_ibadah}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${j.jenis_ibadah === 'raya' ? 'bg-indigo-500/20 text-indigo-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
-                        {j.jenis_ibadah}
-                      </span>
-                    </td>
                     <td className="px-6 py-4 text-slate-300">{j.hari}</td>
                     <td className="px-6 py-4 text-slate-300">{j.jam_mulai.slice(0, 5)}</td>
                     <td className="px-6 py-4 text-slate-300">{j.pendeta}</td>

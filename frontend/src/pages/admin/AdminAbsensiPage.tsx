@@ -168,7 +168,6 @@ export default function AdminAbsensiPage() {
                 <tr className="border-b border-slate-700/50">
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Nama Jemaat</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Jadwal Ibadah</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Jenis</th>
                   <th className="text-left px-6 py-4 text-slate-400 font-medium">Waktu Kehadiran</th>
                   <th className="text-right px-6 py-4 text-slate-400 font-medium">Aksi</th>
                 </tr>
@@ -179,13 +178,6 @@ export default function AdminAbsensiPage() {
                     <td className="px-6 py-4 font-medium text-white">{a.user?.name ?? '—'}</td>
                     <td className="px-6 py-4 text-slate-300">
                       {a.jadwal_ibadah ? `${a.jadwal_ibadah.nama_ibadah} (${a.jadwal_ibadah.hari})` : '—'}
-                    </td>
-                    <td className="px-6 py-4">
-                      {a.jadwal_ibadah && (
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${a.jadwal_ibadah.jenis_ibadah === 'raya' ? 'bg-indigo-500/20 text-indigo-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
-                          {a.jadwal_ibadah.jenis_ibadah}
-                        </span>
-                      )}
                     </td>
                     <td className="px-6 py-4 text-slate-300">{formatDate(a.waktu_hadir)}</td>
                     <td className="px-6 py-4 text-right">
