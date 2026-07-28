@@ -1,9 +1,23 @@
 import { useState, useEffect, useMemo } from 'react'
+import { motion } from 'framer-motion'
+import { Search, Calendar, ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { GridPageSkeleton } from '@/components/PageSkeleton'
+import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
+import type { Berita } from '@/types'
 
-interface Berita { id: number; judul: string; kategori: string; ringkasan: string; tanggal: string; status: string }
-const WARNA: Record<string, string> = { Pengumuman: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30', Event: 'bg-orange-500/20 text-orange-300 border border-orange-500/30', Sosial: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30', Misi: 'bg-violet-500/20 text-violet-300 border border-violet-500/30', Lainnya: 'bg-slate-500/20 text-slate-300 border border-slate-500/30' }
+const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
+
+const WARNA: Record<string, string> = {
+  Pengumuman: 'bg-gold-50 text-gold-700 border border-gold-200',
+  Event: 'bg-ivory-200 text-ink-600 border border-ivory-300',
+  Sosial: 'bg-ivory-300 text-ink-700 border border-ivory-400',
+  Misi: 'bg-gold-50/60 text-gold-800 border border-gold-200',
+  Lainnya: 'bg-ivory-100 text-ink-500 border border-ivory-200',
+}
+
 const ITEMS_PER_PAGE = 6
 
 export default function JemaatBeritaPage() {
@@ -13,133 +27,256 @@ export default function JemaatBeritaPage() {
   const [filterKategori, setFilterKategori] = useState('Semua')
   const [page, setPage] = useState(1)
 
-  useEffect(() => { document.title = 'Berita Gereja - DSCM Batu'; document.querySelector('meta[name="description"]')?.setAttribute('content', 'Berita dan pengumuman terbaru Gereja DSCM Batu.') }, [])
-  useEffect(() => { api.get<Berita[]>('/berita').then(res => setBerita(res.data.filter(b => b.status === 'publish'))).catch(() => setBerita([])).finally(() => setLoading(false)) }, [])
+  useEffect(() => {
+    document.title = 'Berita Gereja - DSCM Batu'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Berita dan pengumuman terbaru Gereja DSCM Batu.')
+  }, [])
 
-  const kategoriList = useMemo(() => { const cats = new Set(berita.map(b => b.kategori)); return ['Semua', ...Array.from(cats)] }, [berita])
-  const filtered = berita.filter(b => { const ms = b.judul.toLowerCase().includes(search.toLowerCase()) || b.ringkasan.toLowerCase().includes(search.toLowerCase()) || b.kategori.toLowerCase().includes(search.toLowerCase()); const mk = filterKategori === 'Semua' || b.kategori === filterKategori; return ms && mk })
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE)); const safePage = Math.min(page, totalPages)
+  useEffect(() => {
+    api.get<Berita[]>('/berita')
+      .then(res => setBerita(res.data.filter(b => b.status === 'publish')))
+      .catch(() => setBerita([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const kategoriList = useMemo(() => {
+    const cats = new Set(berita.map(b => b.kategori))
+    return ['Semua', ...Array.from(cats)]
+  }, [berita])
+
+  const filtered = berita.filter(b => {
+    const ms = b.judul.toLowerCase().includes(search.toLowerCase()) ||
+      b.ringkasan.toLowerCase().includes(search.toLowerCase()) ||
+      b.kategori.toLowerCase().includes(search.toLowerCase())
+    const mk = filterKategori === 'Semua' || b.kategori === filterKategori
+    return ms && mk
+  })
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE))
+  const safePage = Math.min(page, totalPages)
   const paginated = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE)
   const handlePageChange = (p: number) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
+  const featured = paginated[0]
+  const gridItems = paginated.slice(1)
+
   return (
     <PublicLayout>
-      <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold text-white">Berita Gereja</h1>
-            <p className="text-slate-400 mt-1 text-lg">
-              Berita dan pengumuman terbaru &bull;{' '}
-              <span className="text-indigo-400">{filtered.length} berita</span>
-            </p>
-          </div>
+      {/* ── Small Hero ── */}
+      <section className="relative bg-ink-950 overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-gradient-to-b from-ink-950/60 via-ink-950/40 to-ink-950" />
+          <div className="absolute inset-0" style={{
+            background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(202,145,24,0.07) 0%, transparent 68%)',
+          }} />
+        </div>
+        <div className="absolute inset-0 pointer-events-none" style={{
+          backgroundImage: 'radial-gradient(circle, rgba(237,188,34,0.04) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }} />
 
-          {loading ? (
-            <div className="flex justify-center py-20">
-              <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-          ) : (
-            <>
+        <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}
+            className="flex items-center justify-center gap-4 mb-6"
+          >
+            <span className="h-px w-8 bg-gold-500/50" />
+            <span className="font-sans text-gold-400 text-[10px] font-bold tracking-[0.38em] uppercase">
+              Berita &amp; Pengumuman
+            </span>
+            <span className="h-px w-8 bg-gold-500/50" />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease }}
+          >
+            <nav className="flex items-center gap-2 text-sm font-sans mb-5">
+              <Link to="/" className="text-white/50 hover:text-gold-400 transition-colors">Beranda</Link>
+              <span className="text-white/30">›</span>
+              <span className="text-gold-400 font-medium">Berita</span>
+            </nav>
+            <Link to="/" className="inline-flex items-center gap-2 font-sans text-sm font-medium text-white/50 hover:text-gold-400 transition-colors">
+              <ArrowLeft size={15} /> Kembali ke Beranda
+            </Link>
+          </motion.div>
+
+          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease }}
+            className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em] mb-5"
+            style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
+          >
+            Berita <em className="italic gold-shimmer not-italic">Terbaru</em>
+          </motion.h1>
+
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3, ease }}
+            className="font-sans text-white/50 text-sm md:text-base max-w-lg mx-auto leading-relaxed"
+          >
+            Informasi terkini seputar kegiatan, pengumuman, dan berita dari Gereja DSCM Batu.
+          </motion.p>
+        </div>
+      </section>
+
+      {/* ── Content ── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-8 relative z-20 pb-16">
+        {loading ? (
+          <GridPageSkeleton count={6} />
+        ) : (
+          <div className="space-y-6">
+            {/* Search */}
+            <div className="relative">
+              <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-ink-300" />
               <input
                 type="text"
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1) }}
-                placeholder="🔍  Cari berita atau pengumuman..."
-                className="w-full px-5 py-4 rounded-2xl bg-slate-800 border border-slate-700 text-white text-lg placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition"
+                placeholder="Cari berita atau pengumuman..."
+                className="w-full pl-12 pr-5 py-4 rounded-2xl bg-white border border-ivory-200 text-ink-900 text-base placeholder-ink-300 focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 transition shadow-sm"
               />
+            </div>
 
-              {kategoriList.length > 1 && (
-                <div className="flex flex-wrap gap-2">
-                  {kategoriList.map(k => (
-                    <button
-                      key={k}
-                      onClick={() => { setFilterKategori(k); setPage(1) }}
-                      className={`px-5 py-2.5 rounded-xl text-base font-semibold transition ${
-                        filterKategori === k
-                          ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30'
-                          : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700 hover:border-slate-600'
-                      }`}
-                    >
-                      {k === 'Semua' ? '\uD83D\uDCCB Semua' : k}
-                    </button>
-                  ))}
-                </div>
-              )}
+            {/* Kategori filter */}
+            {kategoriList.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {kategoriList.map(k => (
+                  <button key={k} onClick={() => { setFilterKategori(k); setPage(1) }}
+                    className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                      filterKategori === k
+                        ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
+                        : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
+                    }`}
+                  >
+                    {k === 'Semua' ? '\uD83D\uDCCB Semua' : k}
+                  </button>
+                ))}
+              </div>
+            )}
 
-              {filtered.length === 0 ? (
-                <div className="glass p-14 text-center">
-                  <p className="text-6xl mb-5">{'\uD83D\uDCF0'}</p>
-                  <p className="text-white font-bold text-2xl">
-                    {berita.length === 0 ? 'Belum ada berita yang diterbitkan' : 'Berita tidak ditemukan'}
-                  </p>
-                  <p className="text-slate-400 mt-3 text-lg">
-                    {berita.length === 0
-                      ? 'Berita gereja akan tampil di sini setelah diterbitkan oleh pengurus.'
-                      : 'Tidak ada hasil untuk kata kunci atau kategori yang dipilih.'}
-                  </p>
-                  {(search || filterKategori !== 'Semua') && (
-                    <button
-                      onClick={() => { setSearch(''); setFilterKategori('Semua'); setPage(1) }}
-                      className="mt-5 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-base font-semibold transition"
+            {/* Empty */}
+            {filtered.length === 0 ? (
+              <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
+                <p className="text-6xl mb-5">{'\uD83D\uDCF0'}</p>
+                <p className="text-ink-950 font-bold text-2xl">
+                  {berita.length === 0 ? 'Belum ada berita yang diterbitkan' : 'Berita tidak ditemukan'}
+                </p>
+                <p className="text-ink-400 mt-3 text-base">
+                  {berita.length === 0
+                    ? 'Berita gereja akan tampil di sini setelah diterbitkan oleh pengurus.'
+                    : 'Tidak ada hasil untuk kata kunci atau kategori yang dipilih.'}
+                </p>
+                {(search || filterKategori !== 'Semua') && (
+                  <button onClick={() => { setSearch(''); setFilterKategori('Semua'); setPage(1) }}
+                    className="mt-5 px-6 py-3 bg-gold-600 hover:bg-gold-500 text-white rounded-xl text-base font-semibold transition"
+                  >
+                    Reset Filter
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Featured News */}
+                {featured && safePage === 1 && !search && filterKategori === 'Semua' && (
+                  <Link to={`/berita/${featured.id}`} className="block">
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.7, ease }}
+                      className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer"
+                      style={{ minHeight: 380 }}
                     >
-                      Reset Filter
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {paginated.map(b => (
-                      <article key={b.id} className="glass p-7 flex flex-col hover:scale-[1.01] transition-transform duration-200">
-                        <div className="flex items-center justify-between mb-4">
-                          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${WARNA[b.kategori] ?? WARNA.Lainnya}`}>{b.kategori}</span>
-                          <span className="text-slate-500 text-sm">
-                            {new Date(b.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
-                          </span>
+                      <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/20 to-transparent" />
+                      <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
+
+                      <div className="absolute top-6 left-6">
+                        <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-3 py-1.5 rounded-full ${WARNA[featured.kategori] || WARNA.Lainnya}`}>
+                          {featured.kategori}
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-8 left-8 right-8">
+                        <div className="flex items-center gap-2 text-white/40 text-xs font-sans mb-3">
+                          <Calendar size={12} />
+                          {new Date(featured.tanggal).toLocaleDateString('id-ID', {
+                            day: 'numeric', month: 'long', year: 'numeric',
+                          })}
                         </div>
-                        <h2 className="text-xl font-bold text-white leading-snug">{b.judul}</h2>
-                        <p className="text-slate-400 mt-3 text-base leading-relaxed flex-1">{b.ringkasan}</p>
-                      </article>
+                        <h3 className="font-display text-white font-bold text-[1.8rem] leading-[1.1] mb-3 group-hover:text-gold-300 transition-colors">
+                          {featured.judul}
+                        </h3>
+                        {featured.ringkasan && (
+                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.ringkasan}</p>
+                        )}
+                        <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-5 pt-5 border-t border-white/8 group-hover:text-gold-300 transition-colors">
+                          Baca Selengkapnya <ChevronRight size={12} />
+                        </div>
+                      </div>
+                    </motion.div>
+                  </Link>
+                )}
+
+                {/* Grid items */}
+                {gridItems.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {gridItems.map((b, i) => (
+                      <motion.div
+                        key={b.id}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: i * 0.05, ease }}
+                      >
+                        <Link to={`/berita/${b.id}`} className="block h-full">
+                          <article className="bg-white border border-ivory-200 rounded-2xl p-7 h-full hover:shadow-[0_4px_24px_rgba(18,18,17,0.06)] hover:-translate-y-0.5 transition-all duration-300 group">
+                            <div className="flex items-center justify-between mb-4">
+                              <span className={`px-3 py-1 rounded-full text-sm font-semibold ${WARNA[b.kategori] ?? WARNA.Lainnya}`}>{b.kategori}</span>
+                              <span className="text-ink-400 text-sm">
+                                {new Date(b.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+                              </span>
+                            </div>
+                            <h2 className="text-xl font-bold text-ink-950 leading-snug mb-3 group-hover:text-gold-700 transition-colors">{b.judul}</h2>
+                            <p className="text-ink-500 text-sm leading-relaxed line-clamp-3">{b.ringkasan}</p>
+                            <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-5 pt-4 border-t border-ivory-100 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                              Baca <ChevronRight size={11} />
+                            </div>
+                          </article>
+                        </Link>
+                      </motion.div>
                     ))}
                   </div>
+                )}
 
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-2 pt-4">
-                      <button
-                        onClick={() => handlePageChange(safePage - 1)}
-                        disabled={safePage <= 1}
-                        className="px-5 py-3 rounded-xl bg-slate-800 text-white font-semibold border border-slate-700 hover:border-indigo-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                      >
-                        &larr; Sebelumnya
-                      </button>
-                      <div className="flex items-center gap-1.5">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                          <button key={p} onClick={() => handlePageChange(p)}
-                            className={`w-11 h-11 rounded-xl font-semibold text-sm transition ${
-                              p === safePage
-                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30'
-                                : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
-                            }`}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        onClick={() => handlePageChange(safePage + 1)}
-                        disabled={safePage >= totalPages}
-                        className="px-5 py-3 rounded-xl bg-slate-800 text-white font-semibold border border-slate-700 hover:border-indigo-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                      >
-                        Selanjutnya &rarr;
-                      </button>
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 pt-4">
+                    <button onClick={() => handlePageChange(safePage - 1)} disabled={safePage <= 1}
+                      className="px-5 py-3 rounded-xl bg-white text-ink-700 font-semibold border border-ivory-200 hover:border-gold-400 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5"
+                    >
+                      <ArrowLeft size={15} /> Sebelumnya
+                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                        <button key={p} onClick={() => handlePageChange(p)}
+                          className={`w-11 h-11 rounded-xl font-semibold text-sm transition ${
+                            p === safePage
+                              ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
+                              : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200'
+                          }`}
+                        >{p}</button>
+                      ))}
                     </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
+                    <button onClick={() => handlePageChange(safePage + 1)} disabled={safePage >= totalPages}
+                      className="px-5 py-3 rounded-xl bg-white text-ink-700 font-semibold border border-ivory-200 hover:border-gold-400 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5"
+                    >
+                      Selanjutnya <ArrowRight size={15} />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
+
+      <ExploreNav />
     </PublicLayout>
   )
 }

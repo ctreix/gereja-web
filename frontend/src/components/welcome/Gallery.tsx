@@ -1,140 +1,113 @@
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { ChevronRight, AlertTriangle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
+import { GallerySkeleton } from './LoadingSkeleton'
+import api from '@/lib/api'
 import type { GaleriAlbum } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-interface GalleryProps {
-  albums: GaleriAlbum[]
-  loading?: boolean
-}
+export default function Gallery() {
+  const [albums, setAlbums] = useState<GaleriAlbum[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-export default function Gallery({ albums, loading }: GalleryProps) {
-  if (loading) {
-    return (
-      <section id="gallery" className="py-36 md:py-48 bg-ink-950">
-        <div className="max-w-7xl mx-auto px-6 sm:px-12">
-          <div className="flex justify-center py-20">
-            <div className="w-8 h-8 border-4 border-gold-600 border-t-transparent rounded-full animate-spin" />
-          </div>
-        </div>
-      </section>
-    )
-  }
+  useEffect(() => {
+    api.get<GaleriAlbum[]>('/galeri')
+      .then(res => setAlbums(res.data.filter((a: GaleriAlbum) => a.status === 'publish')))
+      .catch(() => setError('Gagal memuat galeri.'))
+      .finally(() => setLoading(false))
+  }, [])
 
-  // Fallback data
-  const displayAlbums = albums.length > 0 ? albums.slice(0, 4) : [
-    { id: 0, judul: 'Ibadah Raya & Penyembahan', foto: [] as any[], cover_image: '/assets/hero.png' },
-    { id: 1, judul: 'Youth Impact Retreat 2026', foto: [] as any[], cover_image: '/assets/youth.png' },
-    { id: 2, judul: 'Esther Ministry', foto: [] as any[], cover_image: '/assets/women.png' },
-    { id: 3, judul: 'Sekolah Minggu Joy Kids', foto: [] as any[], cover_image: '/assets/kids.png' },
-  ] as GaleriAlbum[]
+  const displayAlbums = loading ? [] : albums.slice(0, 4)
+  const count = displayAlbums.length
 
   return (
-    <section id="gallery" className="py-36 md:py-48 bg-ink-950">
+    <section id="galeri" className="py-36 md:py-48 bg-ink-950">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
-        <FadeUp className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
-          <div>
-            <Label light>Galeri Jemaat</Label>
-            <h2
-              className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em]"
-              style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}
-            >
-              Momen{' '}
-              <em className="italic gold-text not-italic">Bersama Kami</em>
-            </h2>
-          </div>
-          <p className="font-sans text-white/38 text-[0.9rem] max-w-xs leading-relaxed">
-            Mengabadikan kebersamaan, sukacita, dan pelayanan di Gereja DSCM Batu.
-          </p>
-        </FadeUp>
-
-        {/* Bento grid: large (2×2) + 3 smaller */}
-        <div
-          className="grid grid-cols-2 md:grid-cols-4 gap-4"
-          style={{ gridAutoRows: '216px' }}
-        >
-          {/* Large featured: 2 cols × 2 rows */}
-          <motion.div
-            initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.1, ease }}
-            className="col-span-2 row-span-2 relative rounded-3xl overflow-hidden group cursor-pointer"
-          >
-            <img src={displayAlbums[0]?.cover_image || '/assets/hero.png'} alt={displayAlbums[0]?.judul || 'Galeri DSCM'}
-              className="ministry-img absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/18 to-transparent" />
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-3xl transition-colors duration-500" />
-            <div className="absolute bottom-7 left-7">
-              <div className="font-sans text-gold-400 text-[10px] uppercase tracking-[0.3em] font-bold mb-2">{displayAlbums[0] && 'foto' in displayAlbums[0] && Array.isArray((displayAlbums[0] as any).foto) ? `${(displayAlbums[0] as any).foto.length} Foto` : 'Galeri'}</div>
-              <h3 className="font-display text-white font-bold" style={{ fontSize: '1.6rem', lineHeight: 1.15 }}>
-                {displayAlbums[0]?.judul || 'Galeri DSCM'}
-              </h3>
-            </div>
-          </motion.div>
-
-          {/* Youth */}
-          <motion.div
-            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.0, delay: 0.08, ease }}
-            className="relative rounded-2xl overflow-hidden group cursor-pointer"
-          >
-            <img src={displayAlbums[1]?.cover_image || '/assets/youth.png'} alt={displayAlbums[1]?.judul || 'Youth'}
-              className="ministry-img absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent" />
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
-            <div className="absolute bottom-4 left-4">
-              <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
-                {displayAlbums[1] && 'foto' in displayAlbums[1] && Array.isArray((displayAlbums[1] as any).foto) ? `${(displayAlbums[1] as any).foto.length} Foto` : 'Galeri'}
+        {loading ? <GallerySkeleton /> : (
+          <>
+            {error && (
+              <div className="mb-8 p-4 rounded-2xl bg-gold-50/10 border border-gold-500/20 text-ink-300 text-sm flex items-center gap-3">
+                <AlertTriangle size={16} className="text-gold-400 shrink-0" />
+                <span>{error}</span>
               </div>
-              <h3 className="font-display text-white font-semibold text-[1.05rem] leading-tight">{displayAlbums[1]?.judul || 'Youth Impact'}</h3>
-            </div>
-          </motion.div>
+            )}
 
-          {/* Women */}
-          <motion.div
-            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.0, delay: 0.14, ease }}
-            className="relative rounded-2xl overflow-hidden group cursor-pointer"
-          >
-            <img src={displayAlbums[2]?.cover_image || '/assets/women.png'} alt={displayAlbums[2]?.judul || 'Wanita'}
-              className="ministry-img absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent" />
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
-            <div className="absolute bottom-4 left-4">
-              <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
-                {displayAlbums[2] && 'foto' in displayAlbums[2] && Array.isArray((displayAlbums[2] as any).foto) ? `${(displayAlbums[2] as any).foto.length} Foto` : 'Galeri'}
+            <FadeUp className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
+              <div>
+                <Label light>Galeri Jemaat</Label>
+                <h2 className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em]" style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}>
+                  Momen <em className="italic gold-text not-italic">Bersama Kami</em>
+                </h2>
               </div>
-              <h3 className="font-display text-white font-semibold text-[1.05rem] leading-tight">{displayAlbums[2]?.judul || 'Esther Ministry'}</h3>
-            </div>
-          </motion.div>
+              <p className="font-sans text-white/38 text-[0.9rem] max-w-xs leading-relaxed">
+                Mengabadikan kebersamaan, sukacita, dan pelayanan di Gereja DSCM Batu.
+              </p>
+            </FadeUp>
 
-          {/* Kids — spans 2 cols */}
-          <motion.div
-            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.0, delay: 0.2, ease }}
-            className="col-span-2 relative rounded-2xl overflow-hidden group cursor-pointer"
-          >
-            <img src={displayAlbums[3]?.cover_image || '/assets/kids.png'} alt={displayAlbums[3]?.judul || 'Joy Kids'}
-              className="ministry-img absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent" />
-            <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
-            <div className="absolute bottom-4 left-5">
-              <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
-                {displayAlbums[3] && 'foto' in displayAlbums[3] && Array.isArray((displayAlbums[3] as any).foto) ? `${(displayAlbums[3] as any).foto.length} Foto` : 'Galeri'}
+            {count === 0 ? (
+              <div className="text-center py-16">
+                <div className="text-5xl mb-4">📸</div>
+                <p className="font-display font-bold text-white text-xl mb-2">Belum Ada Galeri</p>
+                <p className="font-sans text-white/40 text-sm">Foto dan momen kebersamaan akan tampil di sini setelah ditambahkan.</p>
               </div>
-              <h3 className="font-display text-white font-semibold text-[1.05rem] leading-tight">{displayAlbums[3]?.judul || 'Joy Kids'}</h3>
-            </div>
-          </motion.div>
-        </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4" style={{ gridAutoRows: '216px' }}>
+                  {displayAlbums.map((album, i) => {
+                    let spanClass = ''
+                    if (i === 0 && count >= 2) spanClass = 'col-span-2 row-span-2'
+                    else if (i === 3) spanClass = 'col-span-2'
+
+                    const imageSrc = album.image_url || album.foto?.[0]?.image_url || ''
+
+                    return (
+                      <motion.div
+                        key={album.id}
+                        initial={{ opacity: 0, y: i === 0 ? 20 : 18, filter: i === 0 ? 'blur(8px)' : 'blur(6px)' }}
+                        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                        viewport={{ once: true }}
+                        transition={{ duration: i === 0 ? 1.1 : 1.0, delay: i * 0.08, ease }}
+                        className={`relative rounded-2xl overflow-hidden group cursor-pointer hover:-translate-y-1 transition-transform duration-400 ${spanClass}`}
+                      >
+                        {imageSrc ? (
+                          <img src={imageSrc} alt={album.judul || ''} className="absolute inset-0 w-full h-full object-cover" loading="lazy"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                        ) : (
+                          <div className="absolute inset-0 bg-ivory-100 flex items-center justify-center">
+                            <span className="text-5xl opacity-20">🖼️</span>
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/18 to-transparent" />
+                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
+                        <div className={`absolute ${i === 0 && count >= 2 ? 'bottom-7 left-7' : 'bottom-4 left-4'}`}>
+                          <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
+                            {album.foto?.length ? `${album.foto.length} Foto` : ''}
+                          </div>
+                          <h3 className={`font-display text-white font-bold leading-tight ${i === 0 && count >= 2 ? 'text-[1.6rem]' : 'text-[1.05rem]'}`}>
+                            {album.judul || ''}
+                          </h3>
+                        </div>
+                      </motion.div>
+                    )
+                  })}
+                </div>
+
+                {count > 0 && (
+                  <div className="text-center mt-12">
+                    <Link to="/galeri" className="inline-flex items-center gap-2 font-sans text-sm font-semibold text-white/50 hover:text-gold-400 transition-colors">
+                      Lihat Semua Galeri <ChevronRight size={14} />
+                    </Link>
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
       </div>
     </section>
   )

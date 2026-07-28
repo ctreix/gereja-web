@@ -55,6 +55,11 @@
     scroll-behavior: smooth;
   }
 
+  /* Offset untuk anchor scroll agar tidak tertutup navbar sticky */
+  section[id] {
+    scroll-margin-top: 80px;
+  }
+
   body {
     @apply bg-ivory-100 text-ink-900 font-sans antialiased;
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
@@ -108,7 +113,7 @@
   font-weight: 600;
   font-size: 0.875rem;
   letter-spacing: 0.025em;
-  transition: box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
+  transition: box-shadow 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
   box-shadow: 0 2px 8px rgba(166, 110, 18, 0.25), 0 8px 24px rgba(166, 110, 18, 0.18);
   position: relative;
   overflow: hidden;
@@ -139,7 +144,7 @@
   font-weight: 500;
   font-size: 0.875rem;
   letter-spacing: 0.02em;
-  transition: all 0.35s ease;
+  transition: all 0.25s ease;
   background: rgba(255,255,255,0.06);
   backdrop-filter: blur(12px);
 }
@@ -147,6 +152,8 @@
   border-color: rgba(255,255,255,0.5);
   background: rgba(255,255,255,0.14);
   color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.12);
 }
 
 .btn-ghost-dark {
@@ -161,7 +168,7 @@
   font-weight: 500;
   font-size: 0.875rem;
   letter-spacing: 0.02em;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
 .btn-ghost-dark:hover {
   border-color: #636362;
@@ -357,6 +364,14 @@
     transform: translateX(0);
     opacity: 1;
   }
+}
+
+/* ── Focus visible — aksesibilitas keyboard ────────────── */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #CA9118;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* ── Scrollbar ─────────────────────────────────────────── */

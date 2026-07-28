@@ -12,6 +12,8 @@ export default function AdminKomisiPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Komisi | null>(null)
   const [form, setForm] = useState(defaultForm)
+  const [fotoFile, setFotoFile] = useState<File | null>(null)
+  const [filePreview, setFilePreview] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -24,15 +26,30 @@ export default function AdminKomisiPage() {
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '' }); setFormOpen(true) }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '' }); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      if (editing) { await api.put(`/admin/komisi/${editing.id}`, form); flash('Komisi berhasil diperbarui.') }
-      else { await api.post('/admin/komisi', form); flash('Komisi berhasil ditambahkan.') }
-      setFormOpen(false); setEditing(null); setForm(defaultForm); await loadData()
+      const fd = new FormData()
+      fd.append('nama', form.nama)
+      fd.append('icon', form.icon)
+      fd.append('warna', form.warna)
+      fd.append('border', form.border)
+      fd.append('badge', form.badge)
+      fd.append('deskripsi', form.deskripsi)
+      fd.append('profil', form.profil)
+      if (fotoFile) fd.append('foto', fotoFile)
+
+      if (editing) {
+        await api.put(`/admin/komisi/${editing.id}`, fd)
+        flash('Komisi berhasil diperbarui.')
+      } else {
+        await api.post('/admin/komisi', fd)
+        flash('Komisi berhasil ditambahkan.')
+      }
+      setFormOpen(false); setEditing(null); setForm(defaultForm); setFotoFile(null); setFilePreview(null); await loadData()
     } catch (err) { flash(getApiError(err, 'Gagal menyimpan komisi.')) }
   }
 
@@ -57,7 +74,7 @@ export default function AdminKomisiPage() {
           </button>
         </div>
 
-        {successMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{successMsg}</div>}
+        {successMsg && <div className="p-3 rounded-xl bg-gold-50 border border-gold-200 text-gold-700 text-sm">{successMsg}</div>}
         {errorMsg && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{errorMsg}</div>}
 
         {formOpen && (
@@ -78,6 +95,30 @@ export default function AdminKomisiPage() {
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Komisi</label>
                 <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Komisi Pemuda / Tim Musik / dll." className="input-admin" />
+              </div>
+              <div>
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Foto / Gambar</label>
+                <input type="file" accept="image/*" onChange={e => {
+                  const f = e.target.files?.[0] || null
+                  setFotoFile(f)
+                  if (f) {
+                    const reader = new FileReader()
+                    reader.onload = (ev) => setFilePreview(ev.target?.result as string)
+                    reader.readAsDataURL(f)
+                  } else {
+                    setFilePreview(null)
+                  }
+                }} className="input-admin" />
+                {(editing?.foto && !fotoFile) && (
+                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
+                    <img src={editing.foto} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                )}
+                {filePreview && (
+                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
+                    <img src={filePreview} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi Singkat</label>

@@ -13,9 +13,9 @@ Frontend (Vercel)            Backend (Render)
   /api/* ───────────────────>  /api/*
 ```
 
-- **Frontend**: Vercel — Static SPA (React + Vite)
-- **Backend**: Render — PHP 8.3 + Laravel 13 + Sanctum
-- **Database**: Render MySQL (or any external MySQL)
+- **Frontend**: Vercel — Static SPA (React + Vite) - **Backend**: Render — PHP 8.3 + Laravel 13 + Sanctum
+   ATAU Hostinger (shared hosting — PHP 8.3 + MySQL via cPanel)
+- **Database**: Render MySQL / Hostinger MySQL (or any external MySQL)
 - **Auth**: Sanctum stateful (cookie-based) — session stored in database
 
 ---
@@ -24,7 +24,7 @@ Frontend (Vercel)            Backend (Render)
 
 ### Prerequisites
 
-- Render account (or any PHP 8.3+ host)
+- Render account
 - MySQL database (Render MySQL, Aiven, or PlanetScale)
 
 ### 1. Environment Variables
@@ -63,18 +63,19 @@ composer install --no-dev --optimize-autoloader
 
 **Start Command** (Render):
 ```bash
+php artisan key:generate --force && \
 php artisan migrate --force && \
+php artisan config:cache && \
+php artisan route:cache && \
 php artisan storage:link && \
 php artisan db:seed --class=DatabaseSeeder --force && \
-php artisan optimize && \
 php artisan serve --host=0.0.0.0 --port=$PORT
 ```
 
-> **Note**: If using Render's free tier, you might need a `start.sh` script instead.
+> **Note**: Gunakan `start.sh` jika prefer script langsung (sudah include semua langkah di atas).
 >
-> **Views cache note**: `php artisan optimize` will fail on views:cache because this is an
-> API-only backend (no Blade views). Config, events, and route caching all succeed.
-> This is expected and harmless — the important caches (config, routes, events) work correctly.
+> **⚠️ Jangan gunakan `php artisan optimize`**: Karena proyek ini API-only (tanpa Blade views),
+> `views:cache` dalam `optimize` akan gagal. Gunakan `config:cache` + `route:cache` secara terpisah.
 
 ### 3. After Deploy — Verify
 
@@ -83,6 +84,91 @@ php artisan serve --host=0.0.0.0 --port=$PORT
 curl https://api.dscmbatu.org/api/pengaturan-website
 
 # Test login (should return 200 + CSRF cookie)
+curl -I https://api.dscmbatu.org/sanctum/csrf-cookie
+```
+
+---
+
+## Backend — Deploy ke Hostinger (Shared Hosting)
+
+### Prerequisites
+
+- Hostinger shared hosting dengan PHP 8.3+ dan MySQL
+- Akses cPanel atau SSH
+- Domain untuk backend (misal: `api.dscmbatu.org`) atau subdomain
+
+### 1. Upload via cPanel
+
+1. **Backend**:
+   - Buat subdomain `api.dscmbatu.org` → arahkan ke folder `backend/public/`
+   - Upload seluruh folder `backend/` ke Hostinger
+     - Bisa via File Manager cPanel atau SSH `rsync`
+     - Pastikan folder tujuan adalah root subdomain (biasanya `public_html/api/` atau subdomain folder)
+
+2. **Frontend**:
+   - Build: `cd frontend && npm install && npm run build`
+   - Upload isi `frontend/dist/` ke folder utama domain (misal: `public_html/`)
+   - Atau deploy ke Vercel (lihat bagian Frontend — Vercel)
+
+### 2. Database
+
+1. Buat database MySQL via cPanel → **MySQL Databases**
+2. Import database dari file `.sql` (jika ada) atau jalankan migration via SSH
+3. Catat: DB name, username, password, host
+
+### 3. Environment (.env)
+
+```bash
+# Copy template
+cp .env.example .env
+
+# Generate APP_KEY
+php artisan key:generate
+
+# Edit .env — sesuaikan dengan credentials Hostinger:
+#   DB_DATABASE, DB_USERNAME, DB_PASSWORD, DB_HOST
+#   APP_URL=https://api.dscmbatu.org
+#   FRONTEND_URL=https://dscmbatu.org
+#   SANCTUM_STATEFUL_DOMAINS=dscmbatu.org,api.dscmbatu.org
+#   SESSION_DOMAIN=.dscmbatu.org
+#   ADMIN_PASSWORD=your_secure_password
+```
+
+### 4. Migration & Setup (via SSH)
+
+```bash
+# SSH ke Hostinger, masuk ke folder backend
+cd backend
+
+# Run migrations
+php artisan migrate --force
+
+# Storage link (symlink)
+php artisan storage:link
+
+# Seeder (admin account)
+php artisan db:seed --class=DatabaseSeeder --force
+
+# Cache
+php artisan config:cache
+php artisan route:cache
+
+# Hapus file cache stale (jika ada)
+rm -f bootstrap/cache/config.php
+```
+
+> **Catatan**: Hostinger menggunakan PHP-FPM + nginx/Apache, jadi `php artisan serve`
+> TIDAK diperlukan. Pastikan Document Root/Subdomain mengarah ke folder `backend/public/`.
+
+### 5. Storage di Hostinger
+
+✅ **Keuntungan**: Hostinger punya persistent storage — file upload tidak hilang
+seperti di Render. Cukup jalankan `php artisan storage:link` sekali.
+
+### 6. Verify
+
+```bash
+curl https://api.dscmbatu.org/api/pengaturan-website
 curl -I https://api.dscmbatu.org/sanctum/csrf-cookie
 ```
 
@@ -140,8 +226,10 @@ php artisan storage:link
 # In Render, this runs automatically on every deploy via start command
 ```
 
-> **Important**: Render's ephemeral filesystem means uploaded images will be lost on restart.
-> For production, configure `FILESYSTEM_DISK=s3` and use AWS S3 / DigitalOcean Spaces.
+> **⚠️ Render**: Render's ephemeral filesystem means uploaded images will be lost on restart.
+> Untuk Render, configure `FILESYSTEM_DISK=s3` dan gunakan AWS S3 / DigitalOcean Spaces.
+>
+> **✅ Hostinger**: Persistent storage — upload aman, `storage:link` cukup dijalankan sekali.
 
 ---
 
@@ -275,7 +363,7 @@ php artisan optimize
 - [ ] `https://api.dscmbatu.org/api/pengaturan-website` → returns JSON ✅
 - [ ] `https://dscmbatu.org` → landing page loads ✅
 - [ ] Login admin → redirect ke `/admin/dashboard` ✅
-- [ ] Login member → redirect ke `/` ✅
+- [ ] Session login bekerja (cek cookie) ✅
 - [ ] CRUD Berita/Galeri/Jadwal/Komisi → semua bekerja ✅
 - [ ] Upload gambar → file tersimpan ✅
 - [ ] Halaman publik (jadwal, berita, galeri) → data muncul ✅

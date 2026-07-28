@@ -63,14 +63,14 @@ export default function AdminLaporanKeuanganPage() {
         <div className="flex items-center justify-between page-header">
           <div>
             <h1>Laporan Keuangan</h1>
-            <p>Transparansi keuangan gereja kepada jemaat &bull; <span className="text-emerald-600 font-semibold">{items.filter(i => i.status === 'publish').length} laporan dipublikasikan</span></p>
+            <p>Transparansi keuangan gereja kepada jemaat &bull; <span className="text-gold-600 font-semibold">{items.filter(i => i.status === 'publish').length} laporan dipublikasikan</span></p>
           </div>
           <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate} className="btn-admin btn-admin-primary">
             {formOpen && !editing ? 'Batal' : '+ Tambah Laporan'}
           </button>
         </div>
 
-        {successMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{successMsg}</div>}
+        {successMsg && <div className="p-3 rounded-xl bg-gold-50 border border-gold-200 text-gold-700 text-sm">{successMsg}</div>}
 
         {formOpen && (
           <div className="glass p-6">
@@ -94,10 +94,10 @@ export default function AdminLaporanKeuanganPage() {
                   <input type="number" value={form.total_pengeluaran} onChange={e => set('total_pengeluaran', e.target.value)} min="0" placeholder="0" className="input-admin" />
                 </div>
               </div>
-              <div className={`p-4 rounded-xl border flex items-center justify-between ${saldoCalc >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+              <div className={`p-4 rounded-xl border flex items-center justify-between ${saldoCalc >= 0 ? 'bg-gold-50 border-gold-200' : 'bg-red-50 border-red-200'}`}>
                 <div>
                   <p className="text-xs text-ink-400 uppercase tracking-wider font-semibold">Saldo (otomatis)</p>
-                  <p className={`text-2xl font-bold mt-0.5 font-display ${saldoCalc >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{formatRupiah(saldoCalc)}</p>
+                  <p className={`text-2xl font-bold mt-0.5 font-display ${saldoCalc >= 0 ? 'text-gold-700' : 'text-red-700'}`}>{formatRupiah(saldoCalc)}</p>
                 </div>
                 <p className="text-ink-400 text-xs text-right max-w-xs">Pemasukan &minus; Pengeluaran<br /><span className="text-ink-500">{formatRupiah(pemasukan)} &minus; {formatRupiah(pengeluaran)}</span></p>
               </div>
@@ -139,7 +139,7 @@ export default function AdminLaporanKeuanganPage() {
                 {items.map(item => (
                   <tr key={item.id}>
                     <td><p className="font-semibold text-ink-900">{item.judul}</p><p className="text-ink-400 text-xs mt-0.5">{item.periode}</p></td>
-                    <td className="font-semibold text-emerald-700">{formatRupiah(item.total_pemasukan)}</td>
+                    <td className="font-semibold text-gold-700">{formatRupiah(item.total_pemasukan)}</td>
                     <td className="font-semibold text-red-700">{formatRupiah(item.total_pengeluaran)}</td>
                     <td className={`font-bold font-display ${item.saldo >= 0 ? 'text-ink-900' : 'text-red-700'}`}>{formatRupiah(item.saldo)}</td>
                     <td>

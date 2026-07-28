@@ -17,7 +17,7 @@ class AdminController extends Controller
      */
     public function dashboard(): JsonResponse
     {
-        $totalJemaat  = User::where('role', 'member')->count();
+        $totalJemaat  = User::count();
         $totalJadwal  = JadwalIbadah::count();
         $totalBerita  = Berita::count();
         $totalKomisi  = Komisi::count();

@@ -6,7 +6,6 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<User>
-  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -45,22 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.data.user
   }
 
-  const register = async (
-    name: string,
-    email: string,
-    password: string,
-    passwordConfirmation: string
-  ) => {
-    await getCsrfCookie()
-    const res = await api.post<{ user: User }>('/register', {
-      name,
-      email,
-      password,
-      password_confirmation: passwordConfirmation,
-    })
-    setUser(res.data.user)
-  }
-
   const logout = async () => {
     await api.post('/logout')
     setUser(null)
@@ -72,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )

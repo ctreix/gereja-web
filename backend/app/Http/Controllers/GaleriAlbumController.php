@@ -11,8 +11,15 @@ class GaleriAlbumController extends Controller
 {
     public function index(): JsonResponse
     {
-        $albums = GaleriAlbum::with('foto')->orderBy('created_at', 'desc')->get();
-        return response()->json($albums);
+        $query = GaleriAlbum::with('foto')->orderBy('created_at', 'desc');
+
+        // Public: hanya tampilkan yang published
+        // Admin (via /admin prefix): tampilkan semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request): JsonResponse
@@ -26,7 +33,7 @@ class GaleriAlbumController extends Controller
         // Handle cover_image upload via Laravel Storage
         if ($request->hasFile('cover_image')) {
             $request->validate(['cover_image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
-            $path = $request->file('cover_image')->store('gallery', 'public');
+            $path = $request->file('cover_image')->store('galeri', 'public');
             $validated['cover_image'] = $path;
         }
 
@@ -39,6 +46,14 @@ class GaleriAlbumController extends Controller
 
     public function show(GaleriAlbum $galeriAlbum): JsonResponse
     {
+        // Public: cek status published
+        // Admin: bisa lihat draft sekalipun
+        if ($galeriAlbum->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Album tidak ditemukan.');
+            }
+        }
+
         $galeriAlbum->load('foto');
         return response()->json($galeriAlbum);
     }
@@ -59,7 +74,7 @@ class GaleriAlbumController extends Controller
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);
             }
-            $path = $request->file('cover_image')->store('gallery', 'public');
+            $path = $request->file('cover_image')->store('galeri', 'public');
             $validated['cover_image'] = $path;
         }
 

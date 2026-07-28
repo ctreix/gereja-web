@@ -52,11 +52,4 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    /**
-     * Check if user is member (jemaat).
-     */
-    public function isMember(): bool
-    {
-        return $this->role === 'member';
-    }
 }

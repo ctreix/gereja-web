@@ -1,91 +1,70 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { GridPageSkeleton } from '@/components/PageSkeleton'
+import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
-import type { GaleriAlbum, GaleriFoto } from '@/types'
+import type { GaleriAlbum } from '@/types'
 
-// ─── Lightbox Modal ───────────────────────────────────────────────────────────
-
-function Lightbox({ foto, albumJudul, onClose }: { foto: GaleriFoto; albumJudul: string; onClose: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(16px)' }}
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-4xl animate-[fadeIn_0.2s_ease]"
-        onClick={e => e.stopPropagation()}
-      >
-        <button
-          onClick={onClose}
-          aria-label="Tutup"
-          className="absolute -top-16 right-0 w-14 h-14 rounded-2xl bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white text-2xl font-bold transition"
-        >
-          ✕
-        </button>
-
-        <div className="rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 shadow-2xl">
-          <img
-            src={foto.data_url}
-            alt={foto.filename}
-            className="w-full max-h-[70vh] object-contain"
-          />
-        </div>
-
-        <p className="text-center text-white font-bold mt-6 text-2xl">{albumJudul}</p>
-        <p className="text-center text-slate-400 mt-2 text-lg">{foto.filename}</p>
-        <p className="text-center text-slate-600 text-sm mt-4">
-          Klik di luar foto atau tombol ✕ untuk menutup
-        </p>
-      </div>
-    </div>
-  )
-}
+const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 // ─── Album Card ───────────────────────────────────────────────────────────────
 
-function AlbumCard({ album, onClick }: { album: GaleriAlbum; onClick: () => void }) {
+function AlbumCard({ album, index }: { album: GaleriAlbum; index: number }) {
   return (
-    <button
-      onClick={onClick}
-      className="glass overflow-hidden hover:scale-[1.02] transition-transform duration-200 cursor-pointer w-full text-left group"
-    >
-      {/* Cover */}
-      <div className="aspect-[4/3] bg-slate-800 relative overflow-hidden">
-        {album.cover_image ? (
-          <img
-            src={album.cover_image}
-            alt={album.judul}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-5xl opacity-30">🖼️</span>
+    <Link to={`/galeri/${album.id}`} className="block">
+      <motion.div
+        initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.8, delay: index * 0.06, ease }}
+        className="bg-white border border-ivory-200 rounded-2xl overflow-hidden hover:shadow-[0_8px_32px_rgba(18,18,17,0.08)] hover:-translate-y-1 transition-all duration-400 group cursor-pointer"
+      >
+        {/* Cover */}
+        <div className="aspect-[4/3] bg-ivory-200 relative overflow-hidden">
+          {(album.image_url || album.foto?.[0]?.image_url) ? (
+            <img
+              src={album.image_url || album.foto?.[0]?.image_url || ''}
+              alt={album.judul}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <span className="text-5xl opacity-30">🖼️</span>
+            </div>
+          )}
+          {/* Photo count badge */}
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-ink-950/70 text-white text-xs font-medium backdrop-blur-sm">
+            {album.foto.length} foto
           </div>
-        )}
-        {/* Photo count badge */}
-        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-white text-xs font-medium backdrop-blur-sm">
-          {album.foto.length} foto
+          {/* Hover overlay */}
+          <div className="absolute inset-0 bg-gold-600/0 group-hover:bg-gold-600/10 transition-colors duration-500" />
         </div>
-      </div>
 
-      {/* Info */}
-      <div className="p-5">
-        <h3 className="font-bold text-white text-lg leading-snug mb-1 group-hover:text-indigo-300 transition-colors">
-          {album.judul}
-        </h3>
-        <p className="text-slate-500 text-sm">
-          {new Date(album.created_at).toLocaleDateString('id-ID', {
-            day: '2-digit', month: 'long', year: 'numeric',
-          })}
-        </p>
-        {album.deskripsi && (
-          <p className="text-slate-400 text-sm leading-relaxed line-clamp-2 mt-2">
-            {album.deskripsi}
+        {/* Info */}
+        <div className="p-5">
+          <h3 className="font-display font-bold text-ink-950 text-lg leading-snug mb-1 group-hover:text-gold-700 transition-colors">
+            {album.judul}
+          </h3>
+          <p className="text-ink-400 text-sm">
+            {new Date(album.created_at).toLocaleDateString('id-ID', {
+              day: '2-digit', month: 'long', year: 'numeric',
+            })}
           </p>
-        )}
-      </div>
-    </button>
+          {album.deskripsi && (
+            <p className="text-ink-500 text-sm leading-relaxed line-clamp-2 mt-2">
+              {album.deskripsi}
+            </p>
+          )}
+          <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-4 opacity-0 group-hover:opacity-100 transition-all duration-300">
+            Lihat Album <ChevronRight size={11} />
+          </div>
+        </div>
+      </motion.div>
+    </Link>
   )
 }
 
@@ -94,13 +73,11 @@ function AlbumCard({ album, onClick }: { album: GaleriAlbum; onClick: () => void
 export default function JemaatGaleriPage() {
   useEffect(() => {
     document.title = 'Galeri Foto - DSCM Batu'
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Dokumentasi foto kegiatan gereja DSCM Batu. Lihat momen-momen berharga ibadah, persekutuan, dan pelayanan.')
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Dokumentasi foto kegiatan gereja DSCM Batu.')
   }, [])
 
   const [albums, setAlbums] = useState<GaleriAlbum[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedAlbum, setSelectedAlbum] = useState<GaleriAlbum | null>(null)
-  const [lightboxFoto, setLightboxFoto] = useState<GaleriFoto | null>(null)
 
   useEffect(() => {
     api.get<GaleriAlbum[]>('/galeri')
@@ -111,100 +88,89 @@ export default function JemaatGaleriPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
-        {/* Lightbox */}
-        {lightboxFoto && selectedAlbum && (
-          <Lightbox
-            foto={lightboxFoto}
-            albumJudul={selectedAlbum.judul}
-            onClose={() => setLightboxFoto(null)}
-          />
+      {/* ── Small Hero ── */}
+      <section className="relative bg-ink-950 overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
+        <div className="absolute inset-0">
+          <div className="absolute inset-0 bg-gradient-to-b from-ink-950/60 via-ink-950/40 to-ink-950" />
+          <div className="absolute inset-0" style={{
+            background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(202,145,24,0.07) 0%, transparent 68%)',
+          }} />
+        </div>
+        <div className="absolute inset-0 pointer-events-none" style={{
+          backgroundImage: 'radial-gradient(circle, rgba(237,188,34,0.04) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }} />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}
+            className="flex items-center justify-center gap-4 mb-6"
+          >
+            <span className="h-px w-8 bg-gold-500/50" />
+            <span className="font-sans text-gold-400 text-[10px] font-bold tracking-[0.38em] uppercase">
+              Galeri Jemaat
+            </span>
+            <span className="h-px w-8 bg-gold-500/50" />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease }}
+          >
+            <nav className="flex items-center gap-2 text-sm font-sans mb-5">
+              <Link to="/" className="text-white/50 hover:text-gold-400 transition-colors">Beranda</Link>
+              <span className="text-white/30">›</span>
+              <span className="text-gold-400 font-medium">Galeri</span>
+            </nav>
+            <Link to="/" className="inline-flex items-center gap-2 font-sans text-sm font-medium text-white/50 hover:text-gold-400 transition-colors">
+              <ArrowLeft size={15} /> Kembali ke Beranda
+            </Link>
+          </motion.div>
+
+          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease }}
+            className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em] mb-5"
+            style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
+          >
+            Momen <em className="italic gold-shimmer not-italic">Bersama Kami</em>
+          </motion.h1>
+
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3, ease }}
+            className="font-sans text-white/50 text-sm md:text-base max-w-lg mx-auto leading-relaxed"
+          >
+            Mengabadikan kebersamaan, sukacita, dan pelayanan di Gereja DSCM Batu.
+          </motion.p>
+        </div>
+      </section>
+
+      {/* ── Content ── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-8 relative z-20 pb-16">
+        {/* Loading */}
+        {loading && (
+          <GridPageSkeleton count={6} />
         )}
 
-        <div className="space-y-6">
-          {/* Header */}
-          <div>
-            <h1 className="text-3xl font-bold text-white">Galeri Foto</h1>
-            <p className="text-slate-400 mt-1 text-lg">
-              {selectedAlbum
-                ? `Foto dalam album "${selectedAlbum.judul}"`
-                : `Momen-momen berharga kegiatan gereja • ${albums.length} album`}
+        {/* Empty */}
+        {!loading && albums.length === 0 && (
+          <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
+            <p className="text-6xl mb-5">🖼️</p>
+            <p className="text-ink-950 font-bold text-2xl">Belum ada album galeri</p>
+            <p className="text-ink-400 mt-3 text-lg">
+              Foto kegiatan gereja akan tampil di sini setelah diterbitkan oleh pengurus.
             </p>
           </div>
+        )}
 
-          {/* Loading */}
-          {loading && (
-            <div className="flex justify-center py-20">
-              <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-          )}
-
-          {/* Back button when viewing album */}
-          {selectedAlbum && !loading && (
-            <button
-              onClick={() => { setSelectedAlbum(null); setLightboxFoto(null) }}
-              className="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-medium transition"
-            >
-              ← Kembali ke Album
-            </button>
-          )}
-
-          {/* Album grid view */}
-          {!selectedAlbum && !loading && albums.length === 0 && (
-            <div className="glass p-14 text-center">
-              <p className="text-6xl mb-5">🖼️</p>
-              <p className="text-white font-bold text-2xl">Belum ada album galeri</p>
-              <p className="text-slate-400 mt-3 text-lg">
-                Foto kegiatan gereja akan tampil di sini setelah diterbitkan oleh pengurus.
-              </p>
-            </div>
-          )}
-
-          {!selectedAlbum && !loading && albums.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {albums.map(album => (
-                <AlbumCard
-                  key={album.id}
-                  album={album}
-                  onClick={() => setSelectedAlbum(album)}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Foto grid inside album */}
-          {selectedAlbum && !loading && (
-            <div className="space-y-4">
-              {selectedAlbum.deskripsi && (
-                <p className="text-slate-400 text-base leading-relaxed">{selectedAlbum.deskripsi}</p>
-              )}
-
-              {selectedAlbum.foto.length === 0 ? (
-                <div className="glass p-14 text-center">
-                  <p className="text-6xl mb-5">📸</p>
-                  <p className="text-white font-bold text-2xl">Belum ada foto dalam album ini</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {selectedAlbum.foto.map(foto => (
-                    <button
-                      key={foto.id}
-                      onClick={() => setLightboxFoto(foto)}
-                      className="aspect-square rounded-2xl overflow-hidden bg-slate-800 border border-slate-700 hover:border-indigo-500/50 hover:scale-[1.04] transition-all duration-200 cursor-pointer group"
-                    >
-                      <img
-                        src={foto.data_url}
-                        alt={foto.filename}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        {/* Album grid */}
+        {!loading && albums.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {albums.map((album, i) => (
+              <AlbumCard key={album.id} album={album} index={i} />
+            ))}
+          </div>
+        )}
       </div>
+
+      <ExploreNav />
     </PublicLayout>
   )
 }

@@ -35,9 +35,9 @@ class GaleriFotoController extends Controller
         // Handle file upload via Laravel Storage
         if ($request->hasFile('image')) {
             $request->validate(['image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
-            $path = $request->file('image')->store('gallery', 'public');
+            $path = $request->file('image')->store('galeri', 'public');
             $data['image_path'] = $path;
-            $data['data_url'] = $path; // store path, accessor will convert to URL
+            $data['data_url'] = $path; // simpan path mentah, accessor akan konversi ke URL
             $data['filename'] = $request->file('image')->getClientOriginalName();
         }
 

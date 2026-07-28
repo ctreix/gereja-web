@@ -4,29 +4,40 @@ import { useAuth } from '@/contexts/AuthContext'
 
 interface ProtectedRouteProps {
   children: ReactNode
-  requiredRole?: 'admin' | 'member'
+  requiredRole?: 'admin'
 }
 
+/**
+ * Route protection — hanya Guest dan Admin.
+ *
+ * Matrix akses:
+ * ┌────────────────┬─────────┬─────────┐
+ * │ Route          │ Guest   │ Admin   │
+ * ├────────────────┼─────────┼─────────┤
+ * │ Halaman publik │ ✅      │ ✅      │
+ * │ /login         │ ✅      │ ✅      │
+ * │ /admin/*       │ ❌→login│ ✅      │
+ * └────────────────┴─────────┴─────────┘
+ */
 export default function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, loading } = useAuth()
 
+  // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center min-h-screen bg-ivory-100">
+        <div className="w-10 h-10 border-4 border-gold-600 border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
 
-  if (!user) return <Navigate to="/login" replace />
-
-  const isAdminRole = user.role === 'admin'
-
-  if (requiredRole === 'admin' && !isAdminRole) {
-    return <Navigate to="/" replace />
+  // Guest → redirect ke login
+  if (!user) {
+    return <Navigate to="/login" replace />
   }
 
-  if (requiredRole === 'member' && user.role !== 'member') {
+  // Admin-only route — guest sudah ditangkep di atas
+  if (requiredRole === 'admin' && user.role !== 'admin') {
     return <Navigate to="/" replace />
   }
 

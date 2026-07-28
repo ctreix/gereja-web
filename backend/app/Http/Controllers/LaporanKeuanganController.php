@@ -10,8 +10,15 @@ class LaporanKeuanganController extends Controller
 {
     public function index(): JsonResponse
     {
-        $laporan = LaporanKeuangan::orderBy('created_at', 'desc')->get();
-        return response()->json($laporan);
+        $query = LaporanKeuangan::orderBy('created_at', 'desc');
+
+        // Member: hanya tampilkan yang published
+        // Admin: tampilkan semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request): JsonResponse

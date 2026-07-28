@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Komisi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class KomisiController extends Controller
 {
@@ -24,6 +25,12 @@ class KomisiController extends Controller
             'deskripsi' => 'nullable|string',
             'profil'    => 'nullable|string',
         ]);
+
+        // Handle foto upload
+        if ($request->hasFile('foto')) {
+            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $validated['foto'] = $request->file('foto')->store('komisi', 'public');
+        }
 
         $komisi = Komisi::create($validated);
 
@@ -47,6 +54,16 @@ class KomisiController extends Controller
             'profil'    => 'nullable|string',
         ]);
 
+        // Handle foto upload — hapus yang lama jika ada
+        if ($request->hasFile('foto')) {
+            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $oldRaw = $komisi->getRawOriginal('foto');
+            if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+                Storage::disk('public')->delete($oldRaw);
+            }
+            $validated['foto'] = $request->file('foto')->store('komisi', 'public');
+        }
+
         $komisi->update($validated);
 
         return response()->json(['message' => 'Komisi berhasil diperbarui.', 'data' => $komisi]);
@@ -54,8 +71,13 @@ class KomisiController extends Controller
 
     public function destroy(Komisi $komisi): JsonResponse
     {
+        // Hapus file foto jika ada
+        $oldRaw = $komisi->getRawOriginal('foto');
+        if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+            Storage::disk('public')->delete($oldRaw);
+        }
+
         $komisi->delete();
         return response()->json(['message' => 'Komisi berhasil dihapus.']);
     }
 }
-

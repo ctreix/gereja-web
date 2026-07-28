@@ -46,7 +46,7 @@ function getContacts(settings: KontakProps['settings']) {
 
 export default function Kontak({ settings }: KontakProps) {
   return (
-    <section id="contact" className="py-36 md:py-48 bg-white">
+    <section id="kontak" className="py-36 md:py-48 bg-white">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 lg:gap-32">
           {/* Left — Info */}
@@ -112,7 +112,7 @@ export default function Kontak({ settings }: KontakProps) {
                     href={settings?.google_maps || 'https://maps.google.com/?q=Jl.+Raya+Batu+No.+123+Kota+Batu'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 font-sans font-bold text-sm px-6 py-3 rounded-xl bg-ink-950 text-white hover:bg-gold-700 transition-all duration-300"
+                    className="inline-flex items-center gap-2 font-sans font-bold text-sm px-6 py-3 rounded-xl bg-ink-950 text-white transition-all duration-250 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(18,18,17,0.18)] hover:bg-gold-700"
                   >
                     <MapPin size={15} /> Buka di Google Maps
                   </a>

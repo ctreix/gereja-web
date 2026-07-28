@@ -68,7 +68,7 @@ export default function AdminBeritaPage() {
         <div className="flex items-center justify-between page-header">
           <div>
             <h1>Berita Gereja</h1>
-            <p>Kelola berita dan pengumuman gereja &bull; <span className="text-emerald-600 font-semibold">{items.filter(i => i.status === 'publish').length} dipublikasikan</span></p>
+            <p>Kelola berita dan pengumuman gereja &bull; <span className="text-gold-600 font-semibold">{items.filter(i => i.status === 'publish').length} dipublikasikan</span></p>
           </div>
           <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate}
             className="btn-admin btn-admin-primary">
@@ -76,7 +76,7 @@ export default function AdminBeritaPage() {
           </button>
         </div>
 
-        {successMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{successMsg}</div>}
+        {successMsg && <div className="p-3 rounded-xl bg-gold-50 border border-gold-200 text-gold-700 text-sm">{successMsg}</div>}
         {errorMsg && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{errorMsg}</div>}
 
         {formOpen && (
@@ -139,7 +139,7 @@ export default function AdminBeritaPage() {
                       <p className="font-semibold text-ink-900">{item.judul}</p>
                       <p className="text-ink-400 text-xs mt-0.5 max-w-sm truncate">{item.ringkasan}</p>
                     </td>
-                    <td><span className="badge-admin bg-amber-50 text-amber-700 border border-amber-200">{item.kategori}</span></td>
+                    <td><span className="badge-admin bg-gold-50 text-gold-700 border border-gold-200">{item.kategori}</span></td>
                     <td className="text-ink-400">{new Date(item.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</td>
                     <td>
                       <button onClick={() => togglePublish(item)}

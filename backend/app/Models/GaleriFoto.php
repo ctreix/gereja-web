@@ -15,29 +15,44 @@ class GaleriFoto extends Model
         'urutan',
     ];
 
+    protected $appends = ['image_url'];
+
     public function album()
     {
         return $this->belongsTo(GaleriAlbum::class, 'album_id');
     }
 
     /**
-     * Accessor: ubah path data_url menjadi URL penuh.
-     * Prioritas: gunakan image_path jika ada, baru fallback ke data_url.
-     * Kompatibel dengan data legacy (base64 atau full URL).
+     * Resolve URL gambar dari image_path atau data_url legacy.
+     */
+    private function resolveImageUrl(?string $path): ?string
+    {
+        if (!$path) return null;
+        if (str_starts_with($path, 'data:') || str_starts_with($path, 'http')) {
+            return $path;
+        }
+        return Storage::disk('public')->url($path);
+    }
+
+    /**
+     * Accessor: data_url — untuk backward compatibility frontend.
+     * Prioritas: image_path, fallback ke data_url column.
      */
     public function getDataUrlAttribute($value): ?string
     {
-        // Prioritas 1: image_path (kolom untuk file upload baru)
         $imagePath = $this->attributes['image_path'] ?? null;
         if ($imagePath) {
-            return Storage::url($imagePath);
+            return Storage::disk('public')->url($imagePath);
         }
+        return $this->resolveImageUrl($value);
+    }
 
-        // Prioritas 2: data_url — kalau path relatif, konversi ke URL
-        if (!$value) return null;
-        if (str_starts_with($value, 'data:') || str_starts_with($value, 'http')) {
-            return $value;
-        }
-        return Storage::url($value);
+    /**
+     * Accessor: image_url — alias dari data_url.
+     * Digunakan frontend yang menginginkan field bernama 'image_url'.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->data_url;
     }
 }

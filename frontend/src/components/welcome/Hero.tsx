@@ -1,5 +1,8 @@
+import { type MouseEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Clock, MapPin, BookOpen, ArrowRight } from 'lucide-react'
+import { scrollToSection } from '@/lib/utils'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -15,13 +18,15 @@ interface HeroProps {
 
 export default function Hero({ settings }: HeroProps) {
   return (
-    <section className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden">
+    <section id="home" className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden">
       {/* Photograph */}
       <div className="absolute inset-0">
         <img
-          src="/assets/hero.png"
+          src={settings?.hero_image || '/assets/hero.png'}
           alt="Sanctuary Gereja DSCM Batu"
           className="w-full h-full object-cover object-center"
+          loading="lazy"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
         />
         {/* Layered cinematic overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/55 via-ink-950/50 to-ink-950/90" />
@@ -106,10 +111,13 @@ export default function Hero({ settings }: HeroProps) {
             transition={{ duration: 0.8, delay: 0.62, ease }}
             className="flex flex-wrap justify-center gap-4"
           >
-            <a href="#schedule" className="btn-primary">
+            <Link to="/jadwal" className="btn-primary">
               <Clock size={16} /> Jadwal Ibadah
-            </a>
-            <a href="#about" className="btn-ghost-light">
+            </Link>
+            <Link to="/berita" className="btn-primary">
+              <BookOpen size={16} /> Lihat Berita
+            </Link>
+            <a href="#tentang" onClick={(e: MouseEvent<HTMLAnchorElement>) => scrollToSection(e, 'tentang')} className="btn-ghost-light">
               Tentang Kami <ArrowRight size={15} />
             </a>
           </motion.div>

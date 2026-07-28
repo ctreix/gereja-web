@@ -3,14 +3,18 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/Toast'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import ProtectedRoute from '@/components/ProtectedRoute'
+import ScrollToTop from '@/components/ScrollToTop'
 import PublicLayout from '@/components/PublicLayout'
 import WelcomePage from '@/pages/public/WelcomePage'
 import FinanceReportPage from '@/pages/public/FinanceReportPage'
+import KomisiPage from '@/pages/public/KomisiPage'
+import KomisiDetailPage from '@/pages/public/KomisiDetailPage'
+import RenunganPage from '@/pages/public/RenunganPage'
+import BeritaDetailPage from '@/pages/public/BeritaDetailPage'
+import GaleriDetailPage from '@/pages/public/GaleriDetailPage'
 
 // Auth Pages
 import LoginPage from '@/pages/auth/LoginPage'
-import RegisterPage from '@/pages/auth/RegisterPage'
-
 // Admin Pages
 import AdminDashboardPage from '@/pages/admin/AdminDashboardPage'
 import AdminPengaturanPage from '@/pages/admin/AdminPengaturanPage'
@@ -25,13 +29,10 @@ import AdminKomisiPage from '@/pages/admin/AdminKomisiPage'
 import AdminGaleriPage from '@/pages/admin/AdminGaleriPage'
 import AdminLaporanKeuanganPage from '@/pages/admin/AdminLaporanKeuanganPage'
 
-// Jemaat Pages
-import JemaatKeuanganPage from '@/pages/jemaat/JemaatKeuanganPage'
+// Jemaat Pages — semua sudah publik kecuali profil
 import JemaatJadwalPage from '@/pages/jemaat/JemaatJadwalPage'
 import JemaatBeritaPage from '@/pages/jemaat/JemaatBeritaPage'
-
 import JemaatGaleriPage from '@/pages/jemaat/JemaatGaleriPage'
-import JemaatProfilPage from '@/pages/jemaat/JemaatProfilPage'
 
 // ─── 404 Page ────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,6 @@ function AppRoutes() {
 
       {/* Auth */}
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
 
       {/* Admin */}
       <Route path="/admin/dashboard" element={
@@ -113,22 +113,17 @@ function AppRoutes() {
         <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>
       } />
 
-      {/* Authenticated Pages (member & admin) */}
-      <Route path="/keuangan" element={
-        <ProtectedRoute requiredRole="member"><FinanceReportPage /></ProtectedRoute>
-      } />
+      {/* Public Pages */}
+      <Route path="/laporan-keuangan" element={<FinanceReportPage />} />
       <Route path="/jadwal" element={<JemaatJadwalPage />} />
       <Route path="/berita" element={<JemaatBeritaPage />} />
+      <Route path="/berita/:id" element={<BeritaDetailPage />} />
+      <Route path="/renungan" element={<RenunganPage />} />
+      <Route path="/komisi" element={<KomisiPage />} />
+      <Route path="/komisi/:id" element={<KomisiDetailPage />} />
 
       <Route path="/galeri" element={<JemaatGaleriPage />} />
-
-      {/* Member-only Pages */}
-      <Route path="/jemaat/keuangan" element={
-        <ProtectedRoute requiredRole="member"><JemaatKeuanganPage /></ProtectedRoute>
-      } />
-      <Route path="/jemaat/profil" element={
-        <ProtectedRoute requiredRole="member"><JemaatProfilPage /></ProtectedRoute>
-      } />
+      <Route path="/galeri/:id" element={<GaleriDetailPage />} />
 
       {/* 404 */}
       <Route path="*" element={<NotFoundPage />} />
@@ -139,6 +134,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <ErrorBoundary>
         <AuthProvider>
           <ToastProvider>

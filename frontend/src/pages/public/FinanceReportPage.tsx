@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Calendar, ChevronRight } from 'lucide-react'
+import { TablePageSkeleton } from '@/components/PageSkeleton'
+import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
-import BackToTop from '@/components/welcome/BackToTop'
 import api from '@/lib/api'
 import { formatRupiah } from '@/lib/utils'
 import type { LaporanKeuangan } from '@/types'
@@ -31,21 +32,25 @@ export default function FinanceReportPage() {
 
   if (loading) {
     return (
-      <PublicLayout hideNav hideFooter>
-        <div className="min-h-screen bg-ivory-100 flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-gold-600 border-t-transparent rounded-full animate-spin" />
+      <PublicLayout>
+        <div className="min-h-screen bg-ivory-100 pt-24">
+          <TablePageSkeleton rows={5} />
         </div>
       </PublicLayout>
     )
   }
 
   return (
-    <PublicLayout hideNav hideFooter>
-      <BackToTop />
-      <div className="min-h-screen bg-ivory-100 pt-28 pb-24">
+    <PublicLayout>
+      <div className="min-h-screen bg-ivory-100 pt-8 pb-16">
         <div className="max-w-5xl mx-auto px-6 sm:px-12">
 
-          {/* Header with back link */}
+          {/* Breadcrumb + Header */}
+          <nav className="flex items-center gap-2 text-sm font-sans mb-5">
+            <Link to="/" className="text-ink-400 hover:text-gold-600 transition-colors">Beranda</Link>
+            <span className="text-ink-300">›</span>
+            <span className="text-gold-700 font-medium">Laporan Keuangan</span>
+          </nav>
           <div className="flex items-center justify-between mb-12">
             <Link
               to="/"
@@ -128,7 +133,7 @@ export default function FinanceReportPage() {
                               <span className="font-sans text-ink-400 text-[11px] block mt-0.5 ml-8">{r.judul}</span>
                             )}
                           </td>
-                          <td className="py-5 px-7 font-sans text-sm font-semibold text-emerald-700">
+                          <td className="py-5 px-7 font-sans text-sm font-semibold text-gold-700">
                             + {formatRupiah(r.total_pemasukan)}
                           </td>
                           <td className="py-5 px-7 font-sans text-sm text-ink-500">
@@ -152,10 +157,10 @@ export default function FinanceReportPage() {
                 className="flex flex-wrap items-center gap-8 text-ink-400 text-xs font-sans px-2"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Pemasukan
+                  <span className="w-2.5 h-2.5 rounded-full bg-gold-600" /> Pemasukan
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-gold-600" /> Pengeluaran
+                  <span className="w-2.5 h-2.5 rounded-full bg-ink-400" /> Pengeluaran
                 </span>
                 <span>Laporan diverifikasi oleh pengurus gereja DSCM Batu</span>
               </motion.div>
@@ -163,6 +168,8 @@ export default function FinanceReportPage() {
           )}
         </div>
       </div>
+
+      <ExploreNav />
     </PublicLayout>
   )
 }

@@ -4,14 +4,13 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\GaleriAlbumController;
 use App\Http\Controllers\GaleriFotoController;
+use App\Http\Controllers\RenunganController;
 use App\Http\Controllers\JadwalIbadahController;
 use App\Http\Controllers\PengaturanWebsiteController;
-use App\Http\Controllers\JemaatController;
 use App\Http\Controllers\KomisiController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,15 +25,17 @@ use Illuminate\Support\Facades\Route;
 */
 
 // ─── Public Routes (no auth required) ────────────────────────────────────────
-Route::post('/register', [RegisteredUserController::class, 'store']);
 Route::post('/login',    [AuthenticatedSessionController::class, 'store']);
 
 // Public: content lists that anyone can view
 Route::get('/jadwal',              [JadwalIbadahController::class, 'index']);
 Route::get('/berita',              [BeritaController::class, 'index']);
+Route::get('/berita/{berita}',       [BeritaController::class, 'show']);
 Route::get('/galeri',              [GaleriAlbumController::class, 'index']);
 Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
 Route::get('/komisi',              [KomisiController::class, 'index']);
+Route::get('/komisi/{komisi}',       [KomisiController::class, 'show']);
+Route::get('/renungan',            [RenunganController::class, 'index']);
 Route::get('/pengaturan-website',  [PengaturanWebsiteController::class, 'show']);
 
 // ─── Authenticated Routes ────────────────────────────────────────────────────
@@ -52,11 +53,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // Laporan keuangan — member & admin bisa lihat
     Route::get('/laporan-keuangan', [LaporanKeuanganController::class, 'index']);
 
-    // ─── Jemaat (member) Routes ───────────────────────────────────────────────
-    Route::middleware('role:member')->group(function () {
-        Route::get('/jemaat/dashboard', [JemaatController::class, 'dashboard']);
-    });
-
     // ─── Admin Routes ─────────────────────────────────────────────────────────
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
@@ -71,6 +67,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Komisi - CRUD
         Route::apiResource('/komisi', KomisiController::class);
+
+        // Renungan - CRUD
+        Route::apiResource('/renungan', RenunganController::class);
 
         // Galeri Albums - CRUD
         Route::apiResource('/galeri', GaleriAlbumController::class);

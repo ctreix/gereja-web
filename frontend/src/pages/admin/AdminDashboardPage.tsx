@@ -209,11 +209,11 @@ export default function AdminDashboardPage() {
             <div>
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Ringkasan Data</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                <StatCard icon={<Users size={22} />} label="Jumlah Jemaat" value={data.total_jemaat} color="bg-amber-50 text-amber-600" delay={0} />
-                <StatCard icon={<Newspaper size={22} />} label="Jumlah Berita" value={data.total_berita} color="bg-sky-50 text-sky-600" delay={0.05} />
-                <StatCard icon={<CalendarDays size={22} />} label="Jumlah Jadwal" value={data.total_jadwal} color="bg-emerald-50 text-emerald-600" delay={0.1} />
-                <StatCard icon={<Images size={22} />} label="Jumlah Galeri" value={data.total_album} color="bg-rose-50 text-rose-600" delay={0.15} />
-                <StatCard icon={<Building2 size={22} />} label="Jumlah Komisi" value={data.total_komisi} color="bg-violet-50 text-violet-600" delay={0.2} />
+                <StatCard icon={<Users size={22} />} label="Jumlah Jemaat" value={data.total_jemaat} color="bg-gold-50 text-gold-600" delay={0} />
+                <StatCard icon={<Newspaper size={22} />} label="Jumlah Berita" value={data.total_berita} color="bg-ivory-200 text-ink-600" delay={0.05} />
+                <StatCard icon={<CalendarDays size={22} />} label="Jumlah Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.1} />
+                <StatCard icon={<Images size={22} />} label="Jumlah Galeri" value={data.total_album} color="bg-ivory-300 text-ink-700" delay={0.15} />
+                <StatCard icon={<Building2 size={22} />} label="Jumlah Komisi" value={data.total_komisi} color="bg-gold-50 text-gold-600" delay={0.2} />
               </div>
             </div>
 
@@ -222,31 +222,31 @@ export default function AdminDashboardPage() {
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Aksi Cepat</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <QuickAction
-                  icon={<Newspaper size={16} className="text-sky-600" />}
+                  icon={<Newspaper size={16} className="text-gold-600" />}
                   label="Tambah Berita"
                   to="/admin/berita"
-                  color="bg-sky-50"
+                  color="bg-gold-50"
                   delay={0.05}
                 />
                 <QuickAction
-                  icon={<CalendarDays size={16} className="text-emerald-600" />}
+                  icon={<CalendarDays size={16} className="text-gold-600" />}
                   label="Tambah Jadwal"
                   to="/admin/jadwal/create"
-                  color="bg-emerald-50"
+                  color="bg-gold-50/80"
                   delay={0.1}
                 />
                 <QuickAction
-                  icon={<Images size={16} className="text-rose-600" />}
+                  icon={<Images size={16} className="text-ink-600" />}
                   label="Tambah Galeri"
                   to="/admin/galeri"
-                  color="bg-rose-50"
+                  color="bg-ivory-200"
                   delay={0.15}
                 />
                 <QuickAction
-                  icon={<Building2 size={16} className="text-violet-600" />}
+                  icon={<Building2 size={16} className="text-gold-600" />}
                   label="Tambah Komisi"
                   to="/admin/komisi"
-                  color="bg-violet-50"
+                  color="bg-gold-50"
                   delay={0.2}
                 />
               </div>
@@ -268,10 +268,10 @@ export default function AdminDashboardPage() {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <KeuanganCard
-                  icon={<TrendingUp size={18} className="text-emerald-600" />}
+                  icon={<TrendingUp size={18} className="text-gold-600" />}
                   label="Total Pemasukan"
                   value={data.ringkasan_keuangan.total_pemasukan}
-                  color="bg-emerald-50"
+                  color="bg-gold-50"
                   delay={0.25}
                 />
                 <KeuanganCard

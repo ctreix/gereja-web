@@ -1,5 +1,7 @@
+import { type MouseEvent } from 'react'
 import { Clock, MapPin, Phone, Mail } from 'lucide-react'
 import FadeUp from './FadeUp'
+import { scrollToSection } from '@/lib/utils'
 
 interface JoinUsProps {
   settings?: {
@@ -33,10 +35,10 @@ export default function JoinUs({ settings }: JoinUsProps) {
           </p>
 
           <div className="flex flex-wrap justify-center gap-4 mb-20">
-            <a href="#schedule" className="btn-primary" style={{ padding: '17px 36px', fontSize: '0.95rem' }}>
+            <a href="#jadwal" onClick={(e: MouseEvent<HTMLAnchorElement>) => scrollToSection(e, 'jadwal')} className="btn-primary" style={{ padding: '17px 36px', fontSize: '0.95rem' }}>
               <Clock size={18} /> Jadwal Ibadah Minggu Ini
             </a>
-            <a href="#about" className="btn-ghost-dark" style={{ padding: '17px 36px', fontSize: '0.95rem' }}>
+            <a href="#tentang" onClick={(e: MouseEvent<HTMLAnchorElement>) => scrollToSection(e, 'tentang')} className="btn-ghost-dark" style={{ padding: '17px 36px', fontSize: '0.95rem' }}>
               Pelajari Selengkapnya
             </a>
           </div>

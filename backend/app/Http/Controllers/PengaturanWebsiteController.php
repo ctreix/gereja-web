@@ -46,21 +46,29 @@ class PengaturanWebsiteController extends Controller
             'deskripsi_singkat' => 'nullable|string',
         ]);
 
-        // Handle logo upload
+        // Ambil settings sekali saja untuk reuse
+        $settings = PengaturanWebsite::first();
+
+        // Handle logo upload — hapus file lama jika ada
         if ($request->hasFile('logo')) {
             $request->validate(['logo' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
-            $path = $request->file('logo')->store('settings', 'public');
+            if ($settings && $settings->getRawOriginal('logo')) {
+                Storage::disk('public')->delete($settings->getRawOriginal('logo'));
+            }
+            $path = $request->file('logo')->store('logo', 'public');
             $validated['logo'] = $path;
         }
 
-        // Handle hero_image upload
+        // Handle hero_image upload — hapus file lama jika ada
         if ($request->hasFile('hero_image')) {
             $request->validate(['hero_image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
-            $path = $request->file('hero_image')->store('settings', 'public');
+            if ($settings && $settings->getRawOriginal('hero_image')) {
+                Storage::disk('public')->delete($settings->getRawOriginal('hero_image'));
+            }
+            $path = $request->file('hero_image')->store('hero', 'public');
             $validated['hero_image'] = $path;
         }
 
-        $settings = PengaturanWebsite::first();
         if (!$settings) {
             $settings = PengaturanWebsite::create($validated);
         } else {
@@ -78,7 +86,10 @@ class PengaturanWebsiteController extends Controller
         $request->validate(['logo' => 'required|file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
 
         $settings = PengaturanWebsite::first() ?? PengaturanWebsite::create([]);
-        $path = $request->file('logo')->store('settings', 'public');
+        if ($settings->getRawOriginal('logo')) {
+            Storage::disk('public')->delete($settings->getRawOriginal('logo'));
+        }
+        $path = $request->file('logo')->store('logo', 'public');
         $settings->update(['logo' => $path]);
 
         return response()->json(['message' => 'Logo berhasil diupload.', 'data' => $settings]);
@@ -92,7 +103,10 @@ class PengaturanWebsiteController extends Controller
         $request->validate(['hero_image' => 'required|file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
 
         $settings = PengaturanWebsite::first() ?? PengaturanWebsite::create([]);
-        $path = $request->file('hero_image')->store('settings', 'public');
+        if ($settings->getRawOriginal('hero_image')) {
+            Storage::disk('public')->delete($settings->getRawOriginal('hero_image'));
+        }
+        $path = $request->file('hero_image')->store('hero', 'public');
         $settings->update(['hero_image' => $path]);
 
         return response()->json(['message' => 'Hero image berhasil diupload.', 'data' => $settings]);

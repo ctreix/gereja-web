@@ -10,8 +10,15 @@ class BeritaController extends Controller
 {
     public function index(): JsonResponse
     {
-        $berita = Berita::orderBy('tanggal', 'desc')->get();
-        return response()->json($berita);
+        $query = Berita::orderBy('tanggal', 'desc');
+
+        // Public: hanya tampilkan yang published
+        // Admin (via /admin prefix): tampilkan semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request): JsonResponse

@@ -15,6 +15,8 @@ class GaleriAlbum extends Model
         'user_id',
     ];
 
+    protected $appends = ['image_url'];
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -26,17 +28,30 @@ class GaleriAlbum extends Model
     }
 
     /**
-     * Accessor: ubah path cover_image menjadi URL penuh.
-     * Kompatibel dengan data legacy (base64 atau full URL).
+     * Resolve URL gambar dari path.
+     */
+    private function resolveImageUrl(?string $path): ?string
+    {
+        if (!$path) return null;
+        if (str_starts_with($path, 'data:') || str_starts_with($path, 'http')) {
+            return $path;
+        }
+        return Storage::disk('public')->url($path);
+    }
+
+    /**
+     * Accessor: cover_image — URL cover album penuh.
      */
     public function getCoverImageAttribute($value): ?string
     {
-        if (!$value) return null;
-        // Legacy base64 atau full URL — kembalikan apa adanya
-        if (str_starts_with($value, 'data:') || str_starts_with($value, 'http')) {
-            return $value;
-        }
-        // Path relatif → konversi ke URL
-        return Storage::url($value);
+        return $this->resolveImageUrl($value);
+    }
+
+    /**
+     * Accessor: image_url — alias dari cover_image.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->cover_image;
     }
 }

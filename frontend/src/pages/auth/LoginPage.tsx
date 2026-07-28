@@ -111,15 +111,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="font-sans text-ink-400 text-sm">
-              Belum punya akun?{' '}
-              <Link to="/register" className="text-gold-700 hover:text-gold-600 font-semibold transition-colors">
-                Daftar di sini
-              </Link>
-            </p>
-          </div>
-
           {/* Back to home */}
           <div className="mt-6 pt-6 border-t border-ivory-200 text-center">
             <Link

@@ -2,7 +2,7 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'member'
+  role: 'admin'
 }
 
 export interface JadwalIbadah {
@@ -55,24 +55,28 @@ export interface ApiError {
 export interface GaleriFoto {
   id: number
   album_id: number
-  data_url: string
+  data_url: string | null
+  image_url: string | null
   filename: string
   urutan: number
   created_at?: string
   updated_at?: string
 }
 
+
 export interface GaleriAlbum {
   id: number
   judul: string
   deskripsi: string
-  cover_image: string
+  cover_image: string | null
+  image_url: string | null
   status: 'publish' | 'draft'
   user_id?: number
   created_at: string
   updated_at: string
   foto: GaleriFoto[]
 }
+
 
 export interface Berita {
   id: number

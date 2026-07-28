@@ -1,7 +1,9 @@
+import { type MouseEvent } from 'react'
 import { Quote } from 'lucide-react'
 import { ArrowRight } from 'lucide-react'
 import FadeUp from './FadeUp'
 import Label from './Label'
+import { scrollToSection } from '@/lib/utils'
 
 interface AboutProps {
   settings?: {
@@ -15,7 +17,7 @@ interface AboutProps {
 
 export default function About({ settings }: AboutProps) {
   return (
-    <section id="about" className="py-36 md:py-48 bg-white">
+    <section id="tentang" className="py-36 md:py-48 bg-white">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
 
         {/* Stats — clean grid */}
@@ -53,6 +55,8 @@ export default function About({ settings }: AboutProps) {
                   src="/assets/about.png"
                   alt="Gereja DSCM Batu"
                   className="w-full h-full object-cover"
+                  loading="lazy"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                 />
               </div>
 
@@ -119,7 +123,7 @@ export default function About({ settings }: AboutProps) {
               ))}
             </div>
 
-            <a href="#schedule" className="btn-primary">
+            <a href="#jadwal" onClick={(e: MouseEvent<HTMLAnchorElement>) => scrollToSection(e, 'jadwal')} className="btn-primary">
               Lihat Jadwal Ibadah <ArrowRight size={15} />
             </a>
           </FadeUp>

@@ -74,9 +74,10 @@ function FotoLightbox({
         {/* Image */}
         <div className="flex items-center justify-center max-h-[80vh] overflow-hidden rounded-2xl bg-ink-950 border border-ivory-200/20">
           <img
-            src={foto.data_url}
+            src={foto.image_url}
             alt={foto.filename}
             className="max-w-full max-h-[80vh] object-contain rounded-2xl"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         </div>
 
@@ -134,11 +135,12 @@ function AlbumCard({
       {/* Cover */}
       <button onClick={onView} className="w-full cursor-pointer">
         <div className="aspect-[4/3] bg-ivory-200 relative overflow-hidden">
-          {album.cover_image ? (
+          {(album.image_url || album.foto?.[0]?.image_url) ? (
             <img
-              src={album.cover_image}
+              src={album.image_url || album.foto?.[0]?.image_url || ''}
               alt={album.judul}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -179,7 +181,7 @@ function AlbumCard({
           </button>
           <button
             onClick={onToggleStatus}
-            className={`btn-admin btn-admin-sm flex-1 ${album.status === 'publish' ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'}`}
+            className={`btn-admin btn-admin-sm flex-1 ${album.status === 'publish' ? 'text-ink-500 bg-ivory-200 hover:bg-ivory-300' : 'text-gold-600 bg-gold-50 hover:bg-gold-100'}`}
           >
             {album.status === 'publish' ? 'Unpublish' : 'Publish'}
           </button>
@@ -238,9 +240,10 @@ function AlbumFotoGrid({
               className="aspect-square rounded-xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 transition-all duration-200 cursor-pointer group"
             >
               <img
-                src={foto.data_url}
+                src={foto.image_url}
                 alt={foto.filename}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
               />
             </button>
           ))}
@@ -320,7 +323,7 @@ export default function AdminGaleriPage() {
       deskripsi: album.deskripsi || '',
       status: album.status,
     })
-    setExistingCover(album.cover_image || '')
+    setExistingCover(album.image_url || album.foto?.[0]?.image_url || '')
     coverUpload.clear()
     setNewImageFiles([])
   }
@@ -393,13 +396,12 @@ export default function AdminGaleriPage() {
         fd.append('judul', form.judul)
         fd.append('deskripsi', form.deskripsi)
         fd.append('status', form.status)
-        fd.append('_method', 'PUT')
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
         } else if (existingCover) {
           fd.append('cover_image', existingCover)
         }
-        await api.post(`/admin/galeri/${editingId}`, fd)
+        await api.put(`/admin/galeri/${editingId}`, fd)
 
         // Upload new photos if any via FormData
         for (const item of newImageFiles) {
@@ -707,7 +709,7 @@ export default function AdminGaleriPage() {
         </div>
 
         {successMsg && (
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+          <div className="p-3 rounded-xl bg-gold-50 border border-gold-200 text-gold-700 text-sm">
             {successMsg}
           </div>
         )}
@@ -819,12 +821,12 @@ export default function AdminGaleriPage() {
                   <p className="text-sm text-ink-500 mb-2">Klik foto untuk menghapus:</p>
                   <div className="flex flex-wrap gap-2">
                     {viewingAlbum.foto.map(foto => (
-                      <div key={foto.id} className="relative group">
-                        <img
-                          src={foto.data_url}
-                          alt={foto.filename}
-                          className="h-16 w-16 object-cover rounded-lg border border-ivory-200"
-                        />
+                      <div key={foto.id} className="relative group">                          <img
+                            src={foto.image_url}
+                            alt={foto.filename}
+                            className="h-16 w-16 object-cover rounded-lg border border-ivory-200"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
                         <button
                           type="button"
                           onClick={() => handleDeleteFoto(foto.id)}

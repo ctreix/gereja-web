@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
-import { useToast } from '@/components/Toast'
-import type { JadwalIbadah, GaleriAlbum, Komisi } from '@/types'
 
-// Premium components from repo design
-import Navbar from '@/components/welcome/Navbar'
 import BackToTop from '@/components/welcome/BackToTop'
 import Hero from '@/components/welcome/Hero'
 import About from '@/components/welcome/About'
-import Scripture from '@/components/welcome/Scripture'
 import Schedule from '@/components/welcome/Schedule'
 import Ministry from '@/components/welcome/Ministry'
 import News from '@/components/welcome/News'
-import Renungan from '@/components/welcome/Renungan'
+import RenunganSection from '@/components/welcome/Renungan'
 import Gallery from '@/components/welcome/Gallery'
+import FinancePreview from '@/components/welcome/FinancePreview'
 import Kontak from '@/components/welcome/Kontak'
-import JoinUs from '@/components/welcome/JoinUs'
-import Footer from '@/components/welcome/Footer'
 
 interface WebsiteSettings {
   nama_gereja: string
@@ -42,14 +37,12 @@ interface WebsiteSettings {
 }
 
 export default function WelcomePage() {
-  const toast = useToast()
-  const [jadwal, setJadwal] = useState<JadwalIbadah[]>([])
-  const [berita, setBerita] = useState<any[]>([])
-  const [renungan, setRenungan] = useState<any[]>([])
-  const [galeri, setGaleri] = useState<GaleriAlbum[]>([])
-  const [komisi, setKomisi] = useState<Komisi[]>([])
+  const location = useLocation()
+  const navigate = useNavigate()
+  const scrollTo = (location.state as { scrollTo?: string } | null)?.scrollTo
+  const hashFromUrl = window.location.hash.replace('#', '')
+
   const [settings, setSettings] = useState<WebsiteSettings | null>(null)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     document.title = 'Gereja DSCM Batu - Komunitas Iman yang Berdampak'
@@ -59,56 +52,59 @@ export default function WelcomePage() {
     )
   }, [])
 
+  // Scroll ke section setelah mount — langsung, tanpa nunggu loading
   useEffect(() => {
-    setLoading(true)
-    Promise.all([
-      api.get<JadwalIbadah[]>('/jadwal').catch(() => ({ data: [] as JadwalIbadah[] })),
-      api.get<any[]>('/berita').catch(() => ({ data: [] as any[] })),
-      api.get<GaleriAlbum[]>('/galeri').catch(() => ({ data: [] as GaleriAlbum[] })),
-      api.get<Komisi[]>('/komisi').catch(() => ({ data: [] as Komisi[] })),
-      api.get<WebsiteSettings>('/pengaturan-website').catch(() => ({ data: null })),
-    ]).then(([jadwalRes, beritaRes, galeriRes, komisiRes, settingsRes]) => {
-      setJadwal(jadwalRes.data)
-      setBerita(beritaRes.data.filter((b: any) => b.status === 'publish'))
-      // Renungan: berita dengan kategori 'Rohani'
-      const allBerita = beritaRes.data
-      setRenungan(
-        allBerita
-          .filter((b: any) => b.status === 'publish' && b.kategori?.toLowerCase() === 'rohani')
-          .slice(0, 10)
-      )
-      setGaleri(galeriRes.data.filter((a: GaleriAlbum) => a.status === 'publish'))
-      setKomisi(komisiRes.data)
-      setSettings(settingsRes.data)
-    }).catch(() => {
-      console.warn('Gagal memuat data, menggunakan data statis.')
-      toast.warning('Gagal memuat data dari server. Menampilkan data contoh.')
-    }).finally(() => setLoading(false))
+    const scrollToSection = (targetId: string) => {
+      const el = document.getElementById(targetId)
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY - 80
+        window.scrollTo({ top, behavior: 'smooth' })
+      }
+    }
+
+    // Prioritas: location.state.scrollTo
+    if (scrollTo) {
+      // Gunakan rAF untuk nunggu render selesai, tanpa nunggu API
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          scrollToSection(scrollTo)
+          navigate('/', { replace: true, state: {} })
+        })
+      })
+      return
+    }
+
+    // URL hash
+    if (hashFromUrl) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          scrollToSection(hashFromUrl)
+        })
+      })
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return (
-    <PublicLayout hideNav hideFooter>
-      {/* Premium fixed navbar */}
-      <Navbar settings={settings} />
+  useEffect(() => {
+    // Fetch settings — digunakan Hero, About, Kontak
+    api.get<WebsiteSettings>('/pengaturan-website')
+      .then(res => setSettings(res.data))
+      .catch(() => {}) // fallback values already exist
+  }, [])
 
-      {/* Back to top floating button */}
+  return (
+    <PublicLayout>
       <BackToTop />
 
-      {/* Landing page sections */}
       <Hero settings={settings} />
       <About settings={settings} />
-      <Scripture />
-      <Schedule items={jadwal} loading={loading} />
-      <Ministry items={komisi} loading={loading} />
-      <News items={berita} loading={loading} />
-      <Renungan items={renungan} loading={loading} />
-      <Gallery albums={galeri} loading={loading} />
+      <Schedule />
+      <Ministry />
+      <News />
+      <RenunganSection />
+      <Gallery />
+      <FinancePreview />
       <Kontak settings={settings} />
-      <JoinUs settings={settings} />
-
-      {/* Premium footer */}
-      <Footer settings={settings} />
     </PublicLayout>
   )
 }
