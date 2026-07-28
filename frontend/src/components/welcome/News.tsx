@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import { NewsSkeleton } from './LoadingSkeleton'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -84,8 +85,8 @@ export default function News() {
                       className="relative rounded-3xl overflow-hidden group cursor-pointer bg-ink-950"
                       style={{ minHeight: 460 }}
                     >
-                      {featured.thumbnail ? (
-                        <img src={featured.thumbnail} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />
+                      {getImageUrl(featured.thumbnail) ? (
+                        <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />
                       ) : (
                         <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
                       )}

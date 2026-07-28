@@ -111,38 +111,38 @@ export default function RenunganPage() {
 
         {/* Grid */}
         {!loading && items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((item, i) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.8, delay: i * 0.08, ease }}
-                className="bg-white border border-ivory-200 rounded-2xl p-8 hover:shadow-[0_8px_32px_rgba(18,18,17,0.08)] hover:-translate-y-1 transition-all duration-400 group cursor-default"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-gold-50 flex items-center justify-center text-gold-600 mb-6 group-hover:bg-gold-600 group-hover:text-white transition-all duration-400">
-                  <BookOpen size={20} />
-                </div>
-                <div className="flex items-center gap-2 text-ink-400 text-xs mb-3">
-                  <Calendar size={12} />
-                  {new Date(item.tanggal).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </div>
-                <h3 className="font-display font-bold text-ink-950 text-xl leading-snug mb-4 group-hover:text-gold-700 transition-colors">
-                  {item.judul}
-                </h3>
-                {item.ringkasan && (
-                  <p className="font-sans text-ink-500 text-sm leading-relaxed line-clamp-4">
-                    {item.ringkasan}
-                  </p>
-                )}
-                <div className="flex items-center gap-1 text-gold-600 text-xs font-bold uppercase tracking-[0.15em] mt-6 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                  <BookOpen size={11} /> Baca Selengkapnya
-                </div>
-              </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">                {items.map((item, i) => (
+              <Link key={item.id} to={`/renungan/${item.id}`} className="block">
+                <motion.div
+                  initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{ duration: 0.8, delay: i * 0.08, ease }}
+                  className="bg-white border border-ivory-200 rounded-2xl p-8 hover:shadow-[0_8px_32px_rgba(18,18,17,0.08)] hover:-translate-y-1 transition-all duration-400 group"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-gold-50 flex items-center justify-center text-gold-600 mb-6 group-hover:bg-gold-600 group-hover:text-white transition-all duration-400">
+                    <BookOpen size={20} />
+                  </div>
+                  <div className="flex items-center gap-2 text-ink-400 text-xs mb-3">
+                    <Calendar size={12} />
+                    {new Date(item.tanggal).toLocaleDateString('id-ID', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </div>
+                  <h3 className="font-display font-bold text-ink-950 text-xl leading-snug mb-4 group-hover:text-gold-700 transition-colors">
+                    {item.judul}
+                  </h3>
+                  {item.ringkasan && (
+                    <p className="font-sans text-ink-500 text-sm leading-relaxed line-clamp-4">
+                      {item.ringkasan}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-1 text-gold-600 text-xs font-bold uppercase tracking-[0.15em] mt-6 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                    <BookOpen size={11} /> Baca Selengkapnya
+                  </div>
+                </motion.div>
+              </Link>
             ))}
           </div>
         )}

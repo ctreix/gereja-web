@@ -24,6 +24,7 @@ class RenunganController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        
         $validated = $request->validate([
             'judul'     => 'required|string|max:255',
             'ringkasan' => 'nullable|string',

@@ -1,12 +1,15 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
+import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
 
 interface Berita {
   id: number
   judul: string
   kategori: string
   ringkasan: string
+  thumbnail?: string | null
   tanggal: string
   status: 'draft' | 'publish'
   created_at: string
@@ -27,26 +30,52 @@ export default function AdminBeritaPage() {
   const [form, setForm] = useState(defaultForm)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  const [saving, setSaving] = useState(false)
+  const thumbnail = useImageUpload()
 
   const loadData = async () => {
-    try { const res = await api.get<Berita[]>('/admin/berita'); setItems(res.data) }
-    catch { setErrorMsg('Gagal memuat data berita.') }
+    try { const res = await api.get<Berita[]>('/admin/berita'); setItems(res.data); return res.data }
+    catch { setErrorMsg('Gagal memuat data berita.'); return [] }
     finally { setLoading(false) }
   }
   useEffect(() => { loadData() }, [])
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); setFormOpen(true) }
-  const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, ringkasan: item.ringkasan, tanggal: item.tanggal, status: item.status }); setFormOpen(true) }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); thumbnail.clear(); setFormOpen(true) }
+  const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, ringkasan: item.ringkasan, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setSaving(true)
     try {
-      if (editing) { await api.put(`/admin/berita/${editing.id}`, form); flash('Berita berhasil diperbarui.') }
-      else { await api.post('/admin/berita', form); flash('Berita berhasil ditambahkan.') }
-      setFormOpen(false); setEditing(null); setForm(defaultForm); await loadData()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan berita.')) }
+      const isUpdate = !!editing
+      const fd = createUploadFormData(
+        { judul: form.judul, kategori: form.kategori, ringkasan: form.ringkasan, tanggal: form.tanggal, status: form.status },
+        'thumbnail',
+        thumbnail.file,
+        isUpdate
+      )
+
+      const endpoint = isUpdate ? `/admin/berita/${editing!.id}` : '/admin/berita'
+      await sendUploadRequest(endpoint, fd, isUpdate)
+
+      flash(isUpdate ? 'Berita berhasil diperbarui.' : 'Berita berhasil ditambahkan.')
+      const fresh = await loadData()
+
+      // ── Post-upload verification (Requirement #11) ─────────────────
+      const target = editing ? fresh.find(i => i.id === editing.id) : fresh[0]
+      if (target && !target.thumbnail) {
+        console.warn('[UPLOAD WARN] Berita saved but thumbnail field is empty after refetch')
+      }
+
+      setFormOpen(false); setEditing(null); setForm(defaultForm); thumbnail.clear()
+    } catch (err) {
+      flash(getApiError(err, 'Gagal menyimpan berita.'))
+      if (import.meta.env.DEV) console.error('[UPLOAD ERROR]', err)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleDelete = async (id: number) => {
@@ -110,9 +139,18 @@ export default function AdminBeritaPage() {
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Ringkasan</label>
                 <textarea value={form.ringkasan} onChange={e => set('ringkasan', e.target.value)} required rows={4} placeholder="Isi ringkasan berita..." className="input-admin" />
               </div>
+              <UploadField
+                label="Thumbnail (opsional)"
+                upload={thumbnail}
+                existingUrl={editing?.thumbnail}
+                hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+                saving={saving}
+              />
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
-                <button type="submit" className="btn-admin btn-admin-primary flex-1">{editing ? 'Perbarui Berita' : 'Simpan Berita'}</button>
+                <button type="submit" disabled={saving} className="btn-admin btn-admin-primary flex-1 disabled:opacity-60">
+                  {saving ? 'Mengunggah...' : (editing ? 'Perbarui Berita' : 'Simpan Berita')}
+                </button>
               </div>
             </form>
           </div>

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import { GallerySkeleton } from './LoadingSkeleton'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { GaleriAlbum } from '@/types'
 
@@ -63,7 +64,7 @@ export default function Gallery() {
                     if (i === 0 && count >= 2) spanClass = 'col-span-2 row-span-2'
                     else if (i === 3) spanClass = 'col-span-2'
 
-                    const imageSrc = album.image_url || album.foto?.[0]?.image_url || ''
+                    const imageSrc = getImageUrl(album.image_url) || getImageUrl(album.foto?.[0]?.image_url)
 
                     return (
                       <Link key={album.id} to={`/galeri/${album.id}`} className={`block ${spanClass}`}>

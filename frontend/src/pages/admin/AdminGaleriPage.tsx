@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent, type ChangeEvent, useRef } from 'react'
 import AppLayout from '@/components/AppLayout'
+import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useImageUpload, formatFileSize } from '@/hooks/useImageUpload'
 import type { GaleriAlbum, GaleriFoto } from '@/types'
@@ -281,7 +282,6 @@ export default function AdminGaleriPage() {
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const coverInputRef = useRef<HTMLInputElement>(null)
 
   const flash = (msg: string) => {
     setSuccessMsg(msg)
@@ -336,10 +336,6 @@ export default function AdminGaleriPage() {
 
   // ── Handle cover upload ─────────────────────────────────────────────────
   const coverUpload = useImageUpload()
-
-  const handleCoverUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    coverUpload.handleFile(e.target.files?.[0])
-  }
 
   // ── Validate a single file (reusable for multi-upload) ──────────────
   const validateImageFile = (file: File): string | null => {
@@ -398,10 +394,10 @@ export default function AdminGaleriPage() {
         fd.append('status', form.status)
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
-        } else if (existingCover) {
-          fd.append('cover_image', existingCover)
         }
-        await api.put(`/admin/galeri/${editingId}`, fd)
+        // Use POST + _method: PUT for album updates with cover file upload (Laravel compatibility)
+        fd.append('_method', 'PUT')
+        await api.post(`/admin/galeri/${editingId}`, fd)
 
         // Upload new photos if any via FormData
         for (const item of newImageFiles) {
@@ -439,6 +435,18 @@ export default function AdminGaleriPage() {
 
       // Reload albums
       await fetchAlbums()
+
+      // ── Post-upload verification (Requirement #11) ─────────────────
+      if (editingId) {
+        try {
+          const verify = await api.get<GaleriAlbum>(`/admin/galeri/${editingId}`)
+          const savedUrl = (verify.data as any).image_url || (verify.data as any).cover_image
+          if (!savedUrl) {
+            console.warn('[UPLOAD WARN] Cover image saved but URL is empty in response')
+          }
+        } catch { /* silent */ }
+      }
+
       setView('list')
       setEditingId(null)
       setForm(emptyForm)
@@ -564,43 +572,14 @@ export default function AdminGaleriPage() {
         </div>
       </div>
 
-      {/* Cover Image */}
-      <div>
-        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Cover Album</label>
-        <input
-          ref={coverInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleCoverUpload}
-          className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
-        />
-        <p className="text-xs text-ink-400 mt-1">Format: JPG, PNG, WebP, GIF. Maks 5 MB.</p>
-        {coverUpload.error && (
-          <p className="mt-2 text-red-600 text-xs flex items-center gap-1">⚠️ {coverUpload.error}</p>
-        )}
-        {coverUpload.isProcessing && (
-          <p className="mt-2 text-gold-600 text-xs flex items-center gap-1">
-            <span className="w-3 h-3 border-2 border-gold-600 border-t-transparent rounded-full animate-spin" />
-            Memproses gambar...
-          </p>
-        )}
-        {(coverUpload.preview || existingCover) && (
-          <div className="mt-3 relative inline-block">
-            <img
-              src={coverUpload.preview || existingCover}
-              alt="Cover preview"
-              className="h-32 w-48 object-cover rounded-xl border border-ivory-200"
-            />
-            <button
-              type="button"
-              onClick={() => { coverUpload.clear() }}
-              className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-xs flex items-center justify-center transition"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Cover Image with UploadField */}
+      <UploadField
+        label="Cover Album"
+        upload={coverUpload}
+        existingUrl={existingCover || undefined}
+        hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+        saving={saving}
+      />
 
       {/* Multiple Images */}
       <div>

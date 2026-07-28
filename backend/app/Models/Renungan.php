@@ -37,6 +37,6 @@ class Renungan extends Model
         if (str_starts_with($value, 'data:') || str_starts_with($value, 'http')) {
             return $value;
         }
-        return Storage::url($value);
+        return Storage::disk('public')->url($value);
     }
 }

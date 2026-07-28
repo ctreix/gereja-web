@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Berita;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class BeritaController extends Controller
 {
@@ -30,6 +31,12 @@ class BeritaController extends Controller
             'tanggal'   => 'required|date',
             'status'    => 'required|in:draft,publish',
         ]);
+
+        // Handle thumbnail upload
+        if ($request->hasFile('thumbnail')) {
+            $request->validate(['thumbnail' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $validated['thumbnail'] = $request->file('thumbnail')->store('berita', 'public');
+        }
 
         $validated['user_id'] = auth()->id();
 
@@ -61,6 +68,16 @@ class BeritaController extends Controller
             'status'    => 'required|in:draft,publish',
         ]);
 
+        // Handle thumbnail upload — hapus yang lama jika ada
+        if ($request->hasFile('thumbnail')) {
+            $request->validate(['thumbnail' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $oldRaw = $berita->getRawOriginal('thumbnail');
+            if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+                Storage::disk('public')->delete($oldRaw);
+            }
+            $validated['thumbnail'] = $request->file('thumbnail')->store('berita', 'public');
+        }
+
         $berita->update($validated);
 
         return response()->json(['message' => 'Berita berhasil diperbarui.', 'data' => $berita]);
@@ -68,6 +85,12 @@ class BeritaController extends Controller
 
     public function destroy(Berita $berita): JsonResponse
     {
+        // Hapus file thumbnail jika ada
+        $oldRaw = $berita->getRawOriginal('thumbnail');
+        if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+            Storage::disk('public')->delete($oldRaw);
+        }
+
         $berita->delete();
         return response()->json(['message' => 'Berita berhasil dihapus.']);
     }

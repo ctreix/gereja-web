@@ -5,6 +5,7 @@ import { ArrowLeft, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { GaleriAlbum, GaleriFoto } from '@/types'
 
@@ -75,7 +76,7 @@ function Lightbox({
       <div className="relative w-full max-w-5xl max-h-[85vh]" onClick={e => e.stopPropagation()}>
         <div className="rounded-2xl overflow-hidden bg-ink-950 border border-white/8 shadow-2xl">
           <img
-            src={foto.image_url}
+            src={getImageUrl(foto.image_url) || ''}
             alt={foto.filename}
             className="w-full max-h-[75vh] object-contain"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
@@ -242,7 +243,7 @@ export default function GaleriDetailPage() {
                 className="break-inside-avoid relative rounded-2xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 hover:shadow-[0_4px_20px_rgba(18,18,17,0.08)] transition-all duration-300 cursor-pointer group w-full"
               >
                 <img
-                  src={foto.image_url}
+                  src={getImageUrl(foto.image_url) || ''}
                   alt={foto.filename}
                   loading="lazy"
                   className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500"

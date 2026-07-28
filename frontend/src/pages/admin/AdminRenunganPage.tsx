@@ -1,10 +1,10 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import UploadField from '@/components/UploadField'
 import { getApiError } from '@/lib/api'
+import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
 import {
   getAdminRenungan,
-  createRenungan,
-  updateRenungan,
   deleteRenungan,
   toggleRenunganStatus,
   type RenunganItem,
@@ -18,33 +18,60 @@ export default function AdminRenunganPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<RenunganItem | null>(null)
   const [form, setForm] = useState(defaultForm)
-  const [gambarFile, setGambarFile] = useState<File | null>(null)
-  const [gambarPreview, setGambarPreview] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  const [saving, setSaving] = useState(false)
+  const gambar = useImageUpload()
 
   const loadData = async () => {
     try {
       const data = await getAdminRenungan()
       setItems(data)
-    } catch { setErrorMsg('Gagal memuat data renungan.') }
+      return data
+    } catch {
+      setErrorMsg('Gagal memuat data renungan.')
+      return []
+    }
     finally { setLoading(false) }
   }
   useEffect(() => { loadData() }, [])
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); setGambarFile(null); setGambarPreview(null); setFormOpen(true) }
-  const openEdit = (item: RenunganItem) => { setEditing(item); setForm({ judul: item.judul, ringkasan: item.ringkasan || '', tanggal: item.tanggal, status: item.status }); setGambarFile(null); setGambarPreview(null); setFormOpen(true) }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); gambar.clear(); setFormOpen(true) }
+  const openEdit = (item: RenunganItem) => { setEditing(item); setForm({ judul: item.judul, ringkasan: item.ringkasan || '', tanggal: item.tanggal, status: item.status }); gambar.clear(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setSaving(true)
     try {
-      const body = { judul: form.judul, ringkasan: form.ringkasan, tanggal: form.tanggal, status: form.status, gambar: gambarFile }
-      if (editing) { await updateRenungan(editing.id, body); flash('Renungan berhasil diperbarui.') }
-      else { await createRenungan(body); flash('Renungan berhasil ditambahkan.') }
-      setFormOpen(false); setEditing(null); setForm(defaultForm); setGambarFile(null); setGambarPreview(null); await loadData()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan renungan.')) }
+      const isUpdate = !!editing
+      const fd = createUploadFormData(
+        { judul: form.judul, ringkasan: form.ringkasan, tanggal: form.tanggal, status: form.status },
+        'gambar',
+        gambar.file,
+        isUpdate
+      )
+
+      const endpoint = isUpdate ? `/admin/renungan/${editing!.id}` : '/admin/renungan'
+      await sendUploadRequest(endpoint, fd, isUpdate)
+
+      flash(isUpdate ? 'Renungan berhasil diperbarui.' : 'Renungan berhasil ditambahkan.')
+      const fresh = await loadData()
+
+      // ── Post-upload verification (Requirement #11) ─────────────────
+      const target = editing ? fresh.find(i => i.id === editing.id) : fresh[0]
+      if (target && !target.gambar) {
+        console.warn('[UPLOAD WARN] Renungan saved but gambar field is empty after refetch')
+      }
+
+      setFormOpen(false); setEditing(null); setForm(defaultForm); gambar.clear()
+    } catch (err) {
+      flash(getApiError(err, 'Gagal menyimpan renungan.'))
+      if (import.meta.env.DEV) console.error('[UPLOAD ERROR]', err)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleDelete = async (id: number) => {
@@ -105,37 +132,22 @@ export default function AdminRenunganPage() {
                   </select>
                 </div>
               </div>
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Gambar</label>
-                <input type="file" accept="image/*" onChange={e => {
-                  const f = e.target.files?.[0] || null
-                  setGambarFile(f)
-                  if (f) {
-                    const reader = new FileReader()
-                    reader.onload = (ev) => setGambarPreview(ev.target?.result as string)
-                    reader.readAsDataURL(f)
-                  } else {
-                    setGambarPreview(null)
-                  }
-                }} className="input-admin" />
-                {(editing?.gambar && !gambarFile) && (
-                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
-                    <img src={editing.gambar} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                {gambarPreview && (
-                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
-                    <img src={gambarPreview} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
+              <UploadField
+                label="Gambar"
+                upload={gambar}
+                existingUrl={editing?.gambar}
+                hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+                saving={saving}
+              />
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Ringkasan / Konten</label>
                 <textarea value={form.ringkasan} onChange={e => set('ringkasan', e.target.value)} required rows={5} placeholder="Isi ringkasan renungan..." className="input-admin" />
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
-                <button type="submit" className="btn-admin btn-admin-primary flex-1">{editing ? 'Perbarui Renungan' : 'Simpan Renungan'}</button>
+                <button type="submit" disabled={saving} className="btn-admin btn-admin-primary flex-1 disabled:opacity-60">
+                  {saving ? 'Mengunggah...' : (editing ? 'Perbarui Renungan' : 'Simpan Renungan')}
+                </button>
               </div>
             </form>
           </div>

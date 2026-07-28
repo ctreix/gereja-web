@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, BookOpen } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { RenunganItem } from '@/lib/renunganService'
 
@@ -133,10 +134,10 @@ export default function RenunganDetailPage() {
               transition={{ duration: 0.7, delay: 0.25, ease }}
               className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10"
             >
-              {item.gambar && (
+              {getImageUrl(item.gambar) && (
                 <div className="mb-8 rounded-2xl overflow-hidden">
                   <img
-                    src={item.gambar}
+                    src={getImageUrl(item.gambar)!}
                     alt={item.judul}
                     className="w-full h-auto max-h-96 object-cover"
                     onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}

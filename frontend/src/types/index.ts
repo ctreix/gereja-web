@@ -83,6 +83,7 @@ export interface Berita {
   id: number
   judul: string
   kategori: string
+  thumbnail?: string | null
   ringkasan: string
   tanggal: string
   status: 'draft' | 'publish'

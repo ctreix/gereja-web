@@ -225,46 +225,47 @@ export default function JemaatJadwalPage() {
                   const tag = getTag(j.nama_ibadah)
                   const tagColor = TAG_COLORS[tag] || 'bg-gold-50 text-gold-700'
                   return (
-                    <motion.div
-                      key={j.id}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: i * 0.04, ease }}
-                      className="bg-white border border-ivory-200 rounded-2xl p-6 hover:shadow-[0_4px_24px_rgba(18,18,17,0.06)] hover:-translate-y-0.5 transition-all duration-300 group"
-                    >
-                      {/* Tag badge */}
-                      <div className="flex items-center gap-2 mb-4">
-                        <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2.5 py-1 rounded-full ${tagColor}`}>
-                          {tag}
-                        </span>
-                      </div>
-
-                      <h3 className="font-display font-bold text-ink-950 text-lg leading-snug mb-5 group-hover:text-gold-700 transition-colors">
-                        {j.nama_ibadah}
-                      </h3>
-
-                      <div className="space-y-3 text-sm">
-                        <div className="flex items-center gap-3 text-ink-500">
-                          <Clock size={15} className="text-gold-600 shrink-0" />
-                          <span className="font-semibold text-ink-900">{j.jam_mulai.slice(0, 5)} WIB</span>
-                          <span className="text-ink-400">— {j.hari}</span>
+                    <Link key={j.id} to={`/jadwal/${j.id}`} className="block">
+                      <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: i * 0.04, ease }}
+                        className="bg-white border border-ivory-200 rounded-2xl p-6 hover:shadow-[0_4px_24px_rgba(18,18,17,0.06)] hover:-translate-y-0.5 transition-all duration-300 group"
+                      >
+                        {/* Tag badge */}
+                        <div className="flex items-center gap-2 mb-4">
+                          <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2.5 py-1 rounded-full ${tagColor}`}>
+                            {tag}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-3 text-ink-500">
-                          <MapPin size={15} className="text-gold-600 shrink-0" />
-                          <span className="text-ink-900">{j.lokasi}</span>
-                        </div>
-                        {j.pendeta && (
+
+                        <h3 className="font-display font-bold text-ink-950 text-lg leading-snug mb-5 group-hover:text-gold-700 transition-colors">
+                          {j.nama_ibadah}
+                        </h3>
+
+                        <div className="space-y-3 text-sm">
                           <div className="flex items-center gap-3 text-ink-500">
-                            <User size={15} className="text-gold-600 shrink-0" />
-                            <span className="text-ink-900">{j.pendeta}</span>
+                            <Clock size={15} className="text-gold-600 shrink-0" />
+                            <span className="font-semibold text-ink-900">{j.jam_mulai.slice(0, 5)} WIB</span>
+                            <span className="text-ink-400">— {j.hari}</span>
                           </div>
-                        )}
-                      </div>
+                          <div className="flex items-center gap-3 text-ink-500">
+                            <MapPin size={15} className="text-gold-600 shrink-0" />
+                            <span className="text-ink-900">{j.lokasi}</span>
+                          </div>
+                          {j.pendeta && (
+                            <div className="flex items-center gap-3 text-ink-500">
+                              <User size={15} className="text-gold-600 shrink-0" />
+                              <span className="text-ink-900">{j.pendeta}</span>
+                            </div>
+                          )}
+                        </div>
 
-                      <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-5 pt-4 border-t border-ivory-100 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                        Detail <ChevronRight size={11} />
-                      </div>
-                    </motion.div>
+                        <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-5 pt-4 border-t border-ivory-100 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                          Detail <ChevronRight size={11} />
+                        </div>
+                      </motion.div>
+                    </Link>
                   )
                 })}
               </div>

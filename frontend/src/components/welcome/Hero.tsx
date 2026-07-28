@@ -2,7 +2,7 @@ import { type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Clock, MapPin, BookOpen, ArrowRight } from 'lucide-react'
-import { scrollToSection } from '@/lib/utils'
+import { scrollToSection, getImageUrl } from '@/lib/utils'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -22,7 +22,7 @@ export default function Hero({ settings }: HeroProps) {
       {/* Photograph */}
       <div className="absolute inset-0">
         <img
-          src={settings?.hero_image || '/assets/hero.png'}
+          src={getImageUrl(settings?.hero_image) || '/assets/hero.png'}
           alt="Sanctuary Gereja DSCM Batu"
           className="w-full h-full object-cover object-center"
           loading="lazy"

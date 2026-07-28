@@ -1,6 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
+import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
 import type { Komisi } from '@/types'
 
 const ICON_OPTIONS = ['🔥', '🌸', '🕊️', '⭐', '🎵', '❤️', '👏', '✝️', '🌿', '🎭', '📖', '👑']
@@ -12,46 +14,54 @@ export default function AdminKomisiPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Komisi | null>(null)
   const [form, setForm] = useState(defaultForm)
-  const [fotoFile, setFotoFile] = useState<File | null>(null)
-  const [filePreview, setFilePreview] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  const [saving, setSaving] = useState(false)
+  const foto = useImageUpload()
 
   const loadData = async () => {
-    try { const res = await api.get<Komisi[]>('/admin/komisi'); setItems(res.data) }
-    catch { setErrorMsg('Gagal memuat data komisi.') }
+    try { const res = await api.get<Komisi[]>('/admin/komisi'); setItems(res.data); return res.data }
+    catch { setErrorMsg('Gagal memuat data komisi.'); return [] }
     finally { setLoading(false) }
   }
   useEffect(() => { loadData() }, [])
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setSaving(true)
     try {
-      const fd = new FormData()
-      fd.append('nama', form.nama)
-      fd.append('icon', form.icon)
-      fd.append('warna', form.warna)
-      fd.append('border', form.border)
-      fd.append('badge', form.badge)
-      fd.append('deskripsi', form.deskripsi)
-      fd.append('profil', form.profil)
-      fd.append('status', form.status)
-      if (fotoFile) fd.append('foto', fotoFile)
+      const isUpdate = !!editing
+      const fd = createUploadFormData(
+        { nama: form.nama, icon: form.icon, warna: form.warna, border: form.border, badge: form.badge, deskripsi: form.deskripsi, profil: form.profil, status: form.status },
+        'foto',
+        foto.file,
+        isUpdate
+      )
 
-      if (editing) {
-        await api.put(`/admin/komisi/${editing.id}`, fd)
-        flash('Komisi berhasil diperbarui.')
-      } else {
-        await api.post('/admin/komisi', fd)
-        flash('Komisi berhasil ditambahkan.')
+      const endpoint = isUpdate ? `/admin/komisi/${editing!.id}` : '/admin/komisi'
+      await sendUploadRequest(endpoint, fd, isUpdate)
+
+      flash(isUpdate ? 'Komisi berhasil diperbarui.' : 'Komisi berhasil ditambahkan.')
+      const fresh = await loadData()
+
+      // ── Post-upload verification (Requirement #11) ─────────────────
+      const target = editing ? fresh.find(i => i.id === editing.id) : fresh[0]
+      if (target && !target.foto) {
+        console.warn('[UPLOAD WARN] Komisi saved but foto field is empty after refetch')
       }
-      setFormOpen(false); setEditing(null); setForm(defaultForm); setFotoFile(null); setFilePreview(null); await loadData()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan komisi.')) }
+
+      setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
+    } catch (err) {
+      flash(getApiError(err, 'Gagal menyimpan komisi.'))
+      if (import.meta.env.DEV) console.error('[UPLOAD ERROR]', err)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleDelete = async (id: number) => {
@@ -97,30 +107,13 @@ export default function AdminKomisiPage() {
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Komisi</label>
                 <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Komisi Pemuda / Tim Musik / dll." className="input-admin" />
               </div>
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Foto / Gambar</label>
-                <input type="file" accept="image/*" onChange={e => {
-                  const f = e.target.files?.[0] || null
-                  setFotoFile(f)
-                  if (f) {
-                    const reader = new FileReader()
-                    reader.onload = (ev) => setFilePreview(ev.target?.result as string)
-                    reader.readAsDataURL(f)
-                  } else {
-                    setFilePreview(null)
-                  }
-                }} className="input-admin" />
-                {(editing?.foto && !fotoFile) && (
-                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
-                    <img src={editing.foto} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                {filePreview && (
-                  <div className="mt-2 relative w-20 h-20 rounded-xl overflow-hidden border border-ivory-200">
-                    <img src={filePreview} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-              </div>
+              <UploadField
+                label="Foto / Gambar"
+                upload={foto}
+                existingUrl={editing?.foto}
+                hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+                saving={saving}
+              />
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
                 <select value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
@@ -138,7 +131,9 @@ export default function AdminKomisiPage() {
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
-                <button type="submit" className="btn-admin btn-admin-primary flex-1">{editing ? 'Perbarui Komisi' : 'Simpan Komisi'}</button>
+                <button type="submit" disabled={saving} className="btn-admin btn-admin-primary flex-1 disabled:opacity-60">
+                  {saving ? 'Mengunggah...' : (editing ? 'Perbarui Komisi' : 'Simpan Komisi')}
+                </button>
               </div>
             </form>
           </div>

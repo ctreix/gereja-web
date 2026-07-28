@@ -42,6 +42,6 @@ class Artikel extends Model
             return $value;
         }
         // Path relatif → konversi ke URL
-        return Storage::url($value);
+        return Storage::disk('public')->url($value);
     }
 }

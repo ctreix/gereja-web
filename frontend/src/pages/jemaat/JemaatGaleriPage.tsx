@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { GaleriAlbum } from '@/types'
 
@@ -23,9 +24,9 @@ function AlbumCard({ album, index }: { album: GaleriAlbum; index: number }) {
       >
         {/* Cover */}
         <div className="aspect-[4/3] bg-ivory-200 relative overflow-hidden">
-          {(album.image_url || album.foto?.[0]?.image_url) ? (
+          {getImageUrl(album.image_url) || getImageUrl(album.foto?.[0]?.image_url) ? (
             <img
-              src={album.image_url || album.foto?.[0]?.image_url || ''}
+              src={getImageUrl(album.image_url) || getImageUrl(album.foto?.[0]?.image_url) || ''}
               alt={album.judul}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               loading="lazy"

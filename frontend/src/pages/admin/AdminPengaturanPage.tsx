@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { useImageUpload } from '@/hooks/useImageUpload'
@@ -57,7 +58,7 @@ export default function AdminPengaturanPage() {
       Object.entries(form).forEach(([key, value]) => { if (value !== null) fd.append(key, value) })
       if (logoUpload.file) fd.append('logo', logoUpload.file)
       if (heroUpload.file) fd.append('hero_image', heroUpload.file)
-      fd.append('_method', 'POST')
+      // Pengaturan always uses POST (upsert), no _method spoofing needed
       await api.post('/admin/pengaturan-website', fd)
       toast.success('Pengaturan website berhasil disimpan.')
       logoUpload.clear(); heroUpload.clear(); await loadData()
@@ -93,24 +94,20 @@ export default function AdminPengaturanPage() {
           <section className="glass p-6 space-y-5">
             <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">🖼️ Logo & Hero Image</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-2">Logo Gereja</label>
-                {(logoUpload.preview || form.logo) && (
-                  <img src={logoUpload.preview || form.logo!} alt="Preview" className="w-24 h-24 object-contain rounded-xl border border-ivory-200 mb-3 bg-white" />
-                )}
-                <input type="file" accept="image/*" onChange={e => logoUpload.handleFile(e.target.files?.[0])}
-                  className="block w-full text-sm text-ink-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-700 transition file:cursor-pointer cursor-pointer" />
-                {logoUpload.error && <p className="text-red-600 text-xs mt-1">{logoUpload.error}</p>}
-              </div>
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-2">Hero Image</label>
-                {(heroUpload.preview || form.hero_image) && (
-                  <img src={heroUpload.preview || form.hero_image!} alt="Preview" className="w-full h-28 object-cover rounded-xl border border-ivory-200 mb-3 bg-white" />
-                )}
-                <input type="file" accept="image/*" onChange={e => heroUpload.handleFile(e.target.files?.[0])}
-                  className="block w-full text-sm text-ink-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-700 transition file:cursor-pointer cursor-pointer" />
-                {heroUpload.error && <p className="text-red-600 text-xs mt-1">{heroUpload.error}</p>}
-              </div>
+              <UploadField
+                label="Logo Gereja"
+                upload={logoUpload}
+                existingUrl={form.logo}
+                hint="Format: JPG, PNG, WebP. Maks 5 MB."
+                saving={saving}
+              />
+              <UploadField
+                label="Hero Image"
+                upload={heroUpload}
+                existingUrl={form.hero_image}
+                hint="Format: JPG, PNG, WebP. Maks 5 MB. Recommended: 1920x1080"
+                saving={saving}
+              />
             </div>
           </section>
 
