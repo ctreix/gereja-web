@@ -9,7 +9,7 @@ const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 export default function AdminJadwalEditPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ nama_ibadah: '', hari: 'Minggu', jam_mulai: '09:00', pendeta: '', lokasi: '' })
+  const [form, setForm] = useState({ nama_ibadah: '', hari: 'Minggu', jam_mulai: '09:00', pendeta: '', lokasi: '', status: 'publish' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -18,7 +18,7 @@ export default function AdminJadwalEditPage() {
     api.get<JadwalIbadah>(`/admin/jadwal/${id}`)
       .then(res => {
         const j = res.data
-        setForm({ nama_ibadah: j.nama_ibadah, hari: j.hari, jam_mulai: j.jam_mulai.slice(0, 5), pendeta: j.pendeta, lokasi: j.lokasi ?? '' })
+        setForm({ nama_ibadah: j.nama_ibadah, hari: j.hari, jam_mulai: j.jam_mulai.slice(0, 5), pendeta: j.pendeta, lokasi: j.lokasi ?? '', status: j.status ?? 'publish' })
       })
       .catch(() => navigate('/admin/jadwal'))
       .finally(() => setLoading(false))
@@ -74,6 +74,13 @@ export default function AdminJadwalEditPage() {
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Lokasi</label>
               <input id="edit-lokasi" type="text" value={form.lokasi} onChange={e => set('lokasi', e.target.value)} placeholder="Main Hall Gereja" className="input-admin" />
+            </div>
+            <div>
+              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
+              <select id="edit-status" value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                <option value="publish">Published</option>
+                <option value="draft">Draft</option>
+              </select>
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => navigate('/admin/jadwal')} className="btn-admin btn-admin-ghost flex-1">Batal</button>

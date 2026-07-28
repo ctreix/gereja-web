@@ -12,6 +12,7 @@ export interface JadwalIbadah {
   jam_mulai: string
   pendeta: string
   lokasi: string
+  status?: 'draft' | 'publish'
   created_at?: string
   updated_at?: string
 }
@@ -97,6 +98,7 @@ export interface Komisi {
   badge: string
   deskripsi: string
   profil: string
+  status?: 'draft' | 'publish'
 }
 
 export interface LaporanKeuangan {

@@ -64,27 +64,28 @@ export default function Ministry() {
             ) : (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {displayItems.map((item, i) => (
-                <motion.div
-                  key={item.id || i}
-                  initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
-                  whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.9, delay: i * 0.08, ease }}
-                  className="ministry-card group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-950"
-                  style={{ aspectRatio: '3/4' }}
-                >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/15 to-transparent" />
-                  <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
-                  <div className="absolute inset-0 flex flex-col justify-end p-8">
-                    <div className="text-4xl mb-4">{item.icon || '✝️'}</div>
-                    <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
-                    <h3 className="font-display text-white font-bold leading-tight mb-2" style={{ fontSize: '1.45rem' }}>{item.nama}</h3>
-                    {item.deskripsi && (
-                      <p className="font-sans text-white/45 text-xs leading-relaxed ministry-text">{item.deskripsi}</p>
-                    )}
-                  </div>
-                </motion.div>
+                <Link key={item.id || i} to={`/komisi/${item.id}`} className="block">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
+                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.9, delay: i * 0.08, ease }}
+                    className="ministry-card group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-950"
+                    style={{ aspectRatio: '3/4' }}
+                  >
+                    <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/15 to-transparent" />
+                    <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
+                    <div className="absolute inset-0 flex flex-col justify-end p-8">
+                      <div className="text-4xl mb-4">{item.icon || '✝️'}</div>
+                      <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
+                      <h3 className="font-display text-white font-bold leading-tight mb-2" style={{ fontSize: '1.45rem' }}>{item.nama}</h3>
+                      {item.deskripsi && (
+                        <p className="font-sans text-white/45 text-xs leading-relaxed ministry-text">{item.deskripsi}</p>
+                      )}
+                    </div>
+                  </motion.div>
+                </Link>
               ))}
             </div>
             )}

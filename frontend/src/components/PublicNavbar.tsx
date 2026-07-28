@@ -9,7 +9,7 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 interface NavLink {
   name: string
-  /** ID dari section di Landing Page. '' berarti Home (scroll ke atas). */
+  /** ID dari section di Landing Page. 'home' untuk Hero (Home). */
   sectionId: string
   /**
    * Route untuk active state di halaman lain.
@@ -19,7 +19,7 @@ interface NavLink {
 }
 
 const links: NavLink[] = [
-  { name: 'Home',             sectionId: '',                 route: '' },
+  { name: 'Home',             sectionId: 'home',           route: '' },
   { name: 'Tentang',          sectionId: 'tentang',          route: '' },
   { name: 'Jadwal Ibadah',    sectionId: 'jadwal',           route: '/jadwal' },
   { name: 'Komisi',           sectionId: 'komisi',           route: '/komisi' },
@@ -38,16 +38,9 @@ export default function PublicNavbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeSection, setActiveSection] = useState<string>('')
-  const observerRef = useRef<IntersectionObserver | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const isLanding = location.pathname === '/'
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 48)
-    window.addEventListener('scroll', fn, { passive: true })
-    return () => window.removeEventListener('scroll', fn)
-  }, [])
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -60,51 +53,44 @@ export default function PublicNavbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside as any)
   }, [])
 
-  // IntersectionObserver: active section detection (only on landing)
+  // SATU scroll handler: scrolled state + distance-based active section detection
   useEffect(() => {
-    if (!isLanding) {
-      setActiveSection('')
-      observerRef.current?.disconnect()
-      observerRef.current = null
-      return
-    }
-
     const sectionIds = links.filter(l => l.sectionId).map(l => l.sectionId)
-    const elements = sectionIds
-      .map(id => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null)
 
-    if (elements.length === 0) return
+    const onScroll = () => {
+      setScrolled(window.scrollY > 48)
 
-    observerRef.current?.disconnect()
+      if (!isLanding) return
 
-    const visibleMap = new Map<string, IntersectionObserverEntry>()
+      const headerEl = document.querySelector('header')
+      const navbarHeight = headerEl?.offsetHeight || 80
 
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) visibleMap.set(entry.target.id, entry)
-          else visibleMap.delete(entry.target.id)
-        })
+      let bestId = ''
+      let minDist = Infinity
 
-        if (visibleMap.size > 0) {
-          const sorted = Array.from(visibleMap.values()).sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
-          )
-          setActiveSection(sorted[0].target.id)
-        } else if (window.scrollY < 100) {
-          setActiveSection('')
+      for (const id of sectionIds) {
+        const el = document.getElementById(id)
+        if (!el) continue
+
+        const top = el.getBoundingClientRect().top
+        const dist = Math.abs(top - navbarHeight)
+
+        if (dist < minDist) {
+          minDist = dist
+          bestId = id
         }
-      },
-      { rootMargin: '-80px 0px -40% 0px', threshold: 0 }
-    )
+      }
 
-    elements.forEach(el => observerRef.current?.observe(el))
-
-    return () => {
-      observerRef.current?.disconnect()
-      observerRef.current = null
+      if (bestId) {
+        setActiveSection(bestId)
+      } else if (window.scrollY < 50) {
+        setActiveSection('home')
+      }
     }
+
+    onScroll() // initial
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [isLanding])
 
   const handleLogout = async () => {
@@ -119,7 +105,7 @@ export default function PublicNavbar() {
 
   /**
    * Active state:
-   * - Landing → berdasarkan IntersectionObserver (section terlihat).
+   * - Landing → berdasarkan distance-based scroll algorithm.
    * - Halaman lain → berdasarkan route (pathname cocok).
    *   Section-only links (Home, Tentang, Kontak) tidak pernah aktif di page lain.
    */
@@ -132,10 +118,18 @@ export default function PublicNavbar() {
   const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, link: NavLink) => {
     e.preventDefault()
 
-    if (isLanding) setActiveSection(link.sectionId)
-
-    // Section selalu di DOM — scroll langsung berhasil
-    navigateToSection(link.sectionId, navigate, isLanding)
+    if (isLanding) {
+      // Landing mode: smooth scroll — scroll event menentukan active menu
+      navigateToSection(link.sectionId, navigate, true)
+    } else {
+      // Inner page mode: langsung navigasi ke halaman tujuan
+      if (link.route) {
+        navigate(link.route)
+      } else {
+        // Section-only (Home, Tentang, Kontak) → landing
+        navigate('/', { state: link.sectionId ? { scrollTo: link.sectionId } : undefined })
+      }
+    }
 
     setOpen(false)
     setDropdownOpen(false)

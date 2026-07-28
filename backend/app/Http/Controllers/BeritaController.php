@@ -40,6 +40,14 @@ class BeritaController extends Controller
 
     public function show(Berita $berita): JsonResponse
     {
+        // Public: hanya boleh lihat yang published
+        // Admin: bisa lihat draft
+        if ($berita->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Berita tidak ditemukan.');
+            }
+        }
+
         return response()->json($berita);
     }
 

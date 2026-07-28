@@ -11,7 +11,15 @@ class KomisiController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Komisi::all());
+        $query = Komisi::orderBy('created_at', 'desc');
+
+        // Public: hanya tampilkan yang published
+        // Admin (via /admin prefix): tampilkan semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request): JsonResponse
@@ -24,6 +32,7 @@ class KomisiController extends Controller
             'badge'     => 'nullable|string|max:100',
             'deskripsi' => 'nullable|string',
             'profil'    => 'nullable|string',
+            'status'    => 'required|in:draft,publish',
         ]);
 
         // Handle foto upload
@@ -39,6 +48,14 @@ class KomisiController extends Controller
 
     public function show(Komisi $komisi): JsonResponse
     {
+        // Public: hanya boleh lihat yang published
+        // Admin: bisa lihat draft
+        if ($komisi->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Komisi tidak ditemukan.');
+            }
+        }
+
         return response()->json($komisi);
     }
 
@@ -52,6 +69,7 @@ class KomisiController extends Controller
             'badge'     => 'nullable|string|max:100',
             'deskripsi' => 'nullable|string',
             'profil'    => 'nullable|string',
+            'status'    => 'required|in:draft,publish',
         ]);
 
         // Handle foto upload — hapus yang lama jika ada

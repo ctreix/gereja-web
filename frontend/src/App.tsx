@@ -12,6 +12,8 @@ import KomisiDetailPage from '@/pages/public/KomisiDetailPage'
 import RenunganPage from '@/pages/public/RenunganPage'
 import BeritaDetailPage from '@/pages/public/BeritaDetailPage'
 import GaleriDetailPage from '@/pages/public/GaleriDetailPage'
+import JadwalDetailPage from '@/pages/public/JadwalDetailPage'
+import RenunganDetailPage from '@/pages/public/RenunganDetailPage'
 
 // Auth Pages
 import LoginPage from '@/pages/auth/LoginPage'
@@ -122,6 +124,8 @@ function AppRoutes() {
       <Route path="/komisi" element={<KomisiPage />} />
       <Route path="/komisi/:id" element={<KomisiDetailPage />} />
 
+      <Route path="/jadwal/:id" element={<JadwalDetailPage />} />
+      <Route path="/renungan/:id" element={<RenunganDetailPage />} />
       <Route path="/galeri" element={<JemaatGaleriPage />} />
       <Route path="/galeri/:id" element={<GaleriDetailPage />} />
 

@@ -4,7 +4,7 @@ import api, { getApiError } from '@/lib/api'
 import type { Komisi } from '@/types'
 
 const ICON_OPTIONS = ['🔥', '🌸', '🕊️', '⭐', '🎵', '❤️', '👏', '✝️', '🌿', '🎭', '📖', '👑']
-const defaultForm = { nama: '', icon: '✝️', warna: '', border: '', badge: '', deskripsi: '', profil: '' }
+const defaultForm = { nama: '', icon: '✝️', warna: '', border: '', badge: '', deskripsi: '', profil: '', status: 'publish' }
 
 export default function AdminKomisiPage() {
   const [items, setItems] = useState<Komisi[]>([])
@@ -27,7 +27,7 @@ export default function AdminKomisiPage() {
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
   const openCreate = () => { setEditing(null); setForm(defaultForm); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '' }); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); setFotoFile(null); setFilePreview(null); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,6 +40,7 @@ export default function AdminKomisiPage() {
       fd.append('badge', form.badge)
       fd.append('deskripsi', form.deskripsi)
       fd.append('profil', form.profil)
+      fd.append('status', form.status)
       if (fotoFile) fd.append('foto', fotoFile)
 
       if (editing) {
@@ -119,6 +120,13 @@ export default function AdminKomisiPage() {
                     <img src={filePreview} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
+              </div>
+              <div>
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
+                <select value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                  <option value="publish">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
               </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi Singkat</label>

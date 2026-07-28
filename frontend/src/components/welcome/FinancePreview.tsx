@@ -14,10 +14,7 @@ export default function FinancePreview() {
 
   useEffect(() => {
     api.get<LaporanKeuangan[]>('/laporan-keuangan')
-      .then(res => {
-        const published = res.data.filter((l: LaporanKeuangan) => l.status === 'publish')
-        setLaporan(published)
-      })
+      .then(res => setLaporan(res.data))
       .catch(() => setError('Gagal memuat laporan keuangan.'))
       .finally(() => setLoading(false))
   }, [])

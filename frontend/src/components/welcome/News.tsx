@@ -33,7 +33,7 @@ export default function News() {
 
   useEffect(() => {
     api.get<NewsItem[]>('/berita')
-      .then(res => setItems(res.data.filter((b: NewsItem) => b.status === 'publish')))
+      .then(res => setItems(res.data))
       .catch(() => setError('Gagal memuat berita.'))
       .finally(() => setLoading(false))
   }, [])

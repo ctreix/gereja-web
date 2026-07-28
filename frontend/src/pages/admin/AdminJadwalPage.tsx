@@ -66,6 +66,7 @@ export default function AdminJadwalPage() {
                   <th>Hari</th>
                   <th>Jam</th>
                   <th>Pendeta</th>
+                  <th>Status</th>
                   <th className="text-right">Aksi</th>
                 </tr>
               </thead>
@@ -76,6 +77,11 @@ export default function AdminJadwalPage() {
                     <td className="text-ink-600">{j.hari}</td>
                     <td className="text-ink-600">{j.jam_mulai.slice(0, 5)}</td>
                     <td className="text-ink-600">{j.pendeta}</td>
+                    <td>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${j.status === 'publish' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
+                        {j.status || 'publish'}
+                      </span>
+                    </td>
                     <td className="text-right space-x-2">
                       <Link to={`/admin/jadwal/${j.id}/edit`} className="btn-admin btn-admin-ghost btn-admin-sm">Edit</Link>
                       <button onClick={() => handleDelete(j.id)} disabled={deleting === j.id}

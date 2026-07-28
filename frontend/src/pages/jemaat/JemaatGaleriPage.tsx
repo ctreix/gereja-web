@@ -81,7 +81,7 @@ export default function JemaatGaleriPage() {
 
   useEffect(() => {
     api.get<GaleriAlbum[]>('/galeri')
-      .then(res => setAlbums(res.data.filter(a => a.status === 'publish')))
+      .then(res => setAlbums(res.data))
       .catch(() => setAlbums([]))
       .finally(() => setLoading(false))
   }, [])

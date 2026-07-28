@@ -34,7 +34,7 @@ export default function JemaatBeritaPage() {
 
   useEffect(() => {
     api.get<Berita[]>('/berita')
-      .then(res => setBerita(res.data.filter(b => b.status === 'publish')))
+      .then(res => setBerita(res.data))
       .catch(() => setBerita([]))
       .finally(() => setLoading(false))
   }, [])

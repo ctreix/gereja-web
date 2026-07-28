@@ -17,7 +17,7 @@ export default function Gallery() {
 
   useEffect(() => {
     api.get<GaleriAlbum[]>('/galeri')
-      .then(res => setAlbums(res.data.filter((a: GaleriAlbum) => a.status === 'publish')))
+      .then(res => setAlbums(res.data))
       .catch(() => setError('Gagal memuat galeri.'))
       .finally(() => setLoading(false))
   }, [])
@@ -66,33 +66,34 @@ export default function Gallery() {
                     const imageSrc = album.image_url || album.foto?.[0]?.image_url || ''
 
                     return (
-                      <motion.div
-                        key={album.id}
-                        initial={{ opacity: 0, y: i === 0 ? 20 : 18, filter: i === 0 ? 'blur(8px)' : 'blur(6px)' }}
-                        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                        viewport={{ once: true }}
-                        transition={{ duration: i === 0 ? 1.1 : 1.0, delay: i * 0.08, ease }}
-                        className={`relative rounded-2xl overflow-hidden group cursor-pointer hover:-translate-y-1 transition-transform duration-400 ${spanClass}`}
-                      >
-                        {imageSrc ? (
-                          <img src={imageSrc} alt={album.judul || ''} className="absolute inset-0 w-full h-full object-cover" loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
-                        ) : (
-                          <div className="absolute inset-0 bg-ivory-100 flex items-center justify-center">
-                            <span className="text-5xl opacity-20">🖼️</span>
+                      <Link key={album.id} to={`/galeri/${album.id}`} className={`block ${spanClass}`}>
+                        <motion.div
+                          initial={{ opacity: 0, y: i === 0 ? 20 : 18, filter: i === 0 ? 'blur(8px)' : 'blur(6px)' }}
+                          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                          viewport={{ once: true }}
+                          transition={{ duration: i === 0 ? 1.1 : 1.0, delay: i * 0.08, ease }}
+                          className="relative h-full w-full rounded-2xl overflow-hidden group cursor-pointer hover:-translate-y-1 transition-transform duration-400"
+                        >
+                          {imageSrc ? (
+                            <img src={imageSrc} alt={album.judul || ''} className="absolute inset-0 w-full h-full object-cover" loading="lazy"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                          ) : (
+                            <div className="absolute inset-0 bg-ivory-100 flex items-center justify-center">
+                              <span className="text-5xl opacity-20">🖼️</span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/18 to-transparent" />
+                          <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
+                          <div className={`absolute ${i === 0 && count >= 2 ? 'bottom-7 left-7' : 'bottom-4 left-4'}`}>
+                            <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
+                              {album.foto?.length ? `${album.foto.length} Foto` : ''}
+                            </div>
+                            <h3 className={`font-display text-white font-bold leading-tight ${i === 0 && count >= 2 ? 'text-[1.6rem]' : 'text-[1.05rem]'}`}>
+                              {album.judul || ''}
+                            </h3>
                           </div>
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/18 to-transparent" />
-                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-2xl transition-colors duration-500" />
-                        <div className={`absolute ${i === 0 && count >= 2 ? 'bottom-7 left-7' : 'bottom-4 left-4'}`}>
-                          <div className="font-sans text-gold-400 text-[9.5px] uppercase tracking-[0.28em] font-bold mb-1">
-                            {album.foto?.length ? `${album.foto.length} Foto` : ''}
-                          </div>
-                          <h3 className={`font-display text-white font-bold leading-tight ${i === 0 && count >= 2 ? 'text-[1.6rem]' : 'text-[1.05rem]'}`}>
-                            {album.judul || ''}
-                          </h3>
-                        </div>
-                      </motion.div>
+                        </motion.div>
+                      </Link>
                     )
                   })}
                 </div>

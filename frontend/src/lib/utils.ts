@@ -12,13 +12,10 @@ export const formatRupiah = (val: number): string =>
     minimumFractionDigits: 0,
   }).format(val)
 
-/** Tinggi navbar sticky (px) — digunakan sebagai offset scroll */
-const NAVBAR_OFFSET = 80
-
 /**
- * Smooth scroll ke section landing page (hanya untuk CTA di dalam landing).
+ * Smooth scroll ke section landing page (CTA buttons di dalam Hero, About).
+ * - Gunakan CSS `scroll-margin-top` pada section untuk offset navbar.
  * - Jika hash kosong → scroll ke atas (Home).
- * - Jika hash berisi ID section → scroll dengan offset navbar.
  * - Jika tidak di halaman utama (/) → biarkan navigasi browser default.
  */
 export function scrollToSection(e: MouseEvent<HTMLAnchorElement>, hash: string) {
@@ -33,21 +30,19 @@ export function scrollToSection(e: MouseEvent<HTMLAnchorElement>, hash: string) 
 
   const el = document.getElementById(hash)
   if (el) {
-    const top = el.getBoundingClientRect().top + window.scrollY - NAVBAR_OFFSET
-    window.scrollTo({ top, behavior: 'smooth' })
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 
 /**
  * SATU helper untuk navigasi navbar.
- * Semua menu wajib memakai fungsi ini.
+ * Semua menu landing wajib memakai fungsi ini.
  *
- * - Jika user di landing → smooth scroll ke sectionId.
+ * - Gunakan CSS `scroll-margin-top` pada section untuk offset navbar,
+ *   bukan perhitungan offset manual.
+ * - Jika user di landing → scrollIntoView ke sectionId.
  * - Jika user di halaman lain → navigate("/") dengan state.scrollTo agar
  *   WelcomePage otomatis scroll setelah mount.
- *
- * @returns true jika aksi selesai, false jika element belum tersedia (pemanggil
- *          bisa fallback ke MutationObserver).
  */
 export function navigateToSection(
   sectionId: string,
@@ -62,12 +57,10 @@ export function navigateToSection(
 
     const el = document.getElementById(sectionId)
     if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - NAVBAR_OFFSET
-      window.scrollTo({ top, behavior: 'smooth' })
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return true
     }
 
-    // Element belum ada di DOM → caller perlu fallback
     return false
   }
 

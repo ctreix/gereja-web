@@ -7,7 +7,7 @@ const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 
 export default function AdminJadwalCreatePage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ nama_ibadah: '', hari: 'Minggu', jam_mulai: '09:00', pendeta: '', lokasi: '' })
+  const [form, setForm] = useState({ nama_ibadah: '', hari: 'Minggu', jam_mulai: '09:00', pendeta: '', lokasi: '', status: 'publish' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
 
@@ -59,6 +59,13 @@ export default function AdminJadwalCreatePage() {
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Lokasi <span className="text-ink-400">(opsional)</span></label>
               <input id="lokasi" type="text" value={form.lokasi} onChange={e => set('lokasi', e.target.value)} placeholder="Main Hall Gereja" className="input-admin" />
+            </div>
+            <div>
+              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
+              <select id="status" value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                <option value="publish">Published</option>
+                <option value="draft">Draft</option>
+              </select>
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => navigate('/admin/jadwal')} className="btn-admin btn-admin-ghost flex-1">Batal</button>

@@ -12,7 +12,7 @@ import News from '@/components/welcome/News'
 import RenunganSection from '@/components/welcome/Renungan'
 import Gallery from '@/components/welcome/Gallery'
 import FinancePreview from '@/components/welcome/FinancePreview'
-import Kontak from '@/components/welcome/Kontak'
+import CallToAction from '@/components/welcome/CallToAction'
 
 interface WebsiteSettings {
   nama_gereja: string
@@ -104,7 +104,7 @@ export default function WelcomePage() {
       <RenunganSection />
       <Gallery />
       <FinancePreview />
-      <Kontak settings={settings} />
+      <CallToAction />
     </PublicLayout>
   )
 }

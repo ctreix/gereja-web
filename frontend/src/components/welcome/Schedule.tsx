@@ -78,33 +78,35 @@ export default function Schedule() {
                 const tagColor = TAG_COLORS[tag] || 'bg-gold-50 text-gold-700'
                 return (
                   <FadeUp key={item.id || i} delay={i * 0.06}>
-                    <div className="schedule-card group">
-                      <div className="schedule-bar" />
-                      <div className="schedule-content flex gap-5">
-                        <div className="flex flex-col items-center shrink-0">
-                          <div className="font-display font-bold text-gold-600 text-[1.6rem] leading-none mt-1">
-                            {item.jam_mulai.slice(0, 5)}
+                    <Link to={`/jadwal/${item.id}`} className="block">
+                      <div className="schedule-card group">
+                        <div className="schedule-bar" />
+                        <div className="schedule-content flex gap-5">
+                          <div className="flex flex-col items-center shrink-0">
+                            <div className="font-display font-bold text-gold-600 text-[1.6rem] leading-none mt-1">
+                              {item.jam_mulai.slice(0, 5)}
+                            </div>
+                            <div className="font-sans text-ink-400 text-[9.5px] font-bold tracking-[0.2em] uppercase mt-1">WIB</div>
                           </div>
-                          <div className="font-sans text-ink-400 text-[9.5px] font-bold tracking-[0.2em] uppercase mt-1">WIB</div>
-                        </div>
-                        <div className="w-px bg-ivory-200 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2 py-0.5 rounded-full ${tagColor}`}>
-                              {tag}
-                            </span>
+                          <div className="w-px bg-ivory-200 shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1.5">
+                              <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2 py-0.5 rounded-full ${tagColor}`}>
+                                {tag}
+                              </span>
+                            </div>
+                            <h3 className="font-display font-bold text-ink-950 text-[1.15rem] leading-snug mb-4">{item.nama_ibadah}</h3>
+                            <div className="flex items-center gap-4 text-ink-400 text-xs font-sans">
+                              <span className="flex items-center gap-1.5"><Clock size={12} /> {item.hari}</span>
+                              <span className="flex items-center gap-1.5"><MapPin size={12} /> {item.lokasi}</span>
+                            </div>
                           </div>
-                          <h3 className="font-display font-bold text-ink-950 text-[1.15rem] leading-snug mb-4">{item.nama_ibadah}</h3>
-                          <div className="flex items-center gap-4 text-ink-400 text-xs font-sans">
-                            <span className="flex items-center gap-1.5"><Clock size={12} /> {item.hari}</span>
-                            <span className="flex items-center gap-1.5"><MapPin size={12} /> {item.lokasi}</span>
+                          <div className="hidden sm:flex items-center shrink-0 text-ink-300 group-hover:text-gold-600 transition-colors">
+                            <ChevronRight size={18} />
                           </div>
-                        </div>
-                        <div className="hidden sm:flex items-center shrink-0 text-ink-300 group-hover:text-gold-600 transition-colors">
-                          <ChevronRight size={18} />
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   </FadeUp>
                 )
               })}

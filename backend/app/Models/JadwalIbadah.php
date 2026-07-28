@@ -14,7 +14,15 @@ class JadwalIbadah extends Model
         'jam_mulai',
         'pendeta',
         'lokasi',
+        'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => 'string',
+        ];
+    }
 
     public function absensis()
     {

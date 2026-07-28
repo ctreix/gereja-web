@@ -21,7 +21,7 @@ export default function FinanceReportPage() {
 
   useEffect(() => {
     api.get<LaporanKeuangan[]>('/laporan-keuangan')
-      .then(res => setLaporan(res.data.filter(l => l.status === 'publish')))
+      .then(res => setLaporan(res.data))
       .catch(() => setLaporan([]))
       .finally(() => setLoading(false))
   }, [])

@@ -36,6 +36,9 @@ Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
 Route::get('/komisi',              [KomisiController::class, 'index']);
 Route::get('/komisi/{komisi}',       [KomisiController::class, 'show']);
 Route::get('/renungan',            [RenunganController::class, 'index']);
+Route::get('/renungan/{renungan}',   [RenunganController::class, 'show']);
+Route::get('/jadwal/{jadwal}',       [JadwalIbadahController::class, 'show']);
+Route::get('/laporan-keuangan',    [LaporanKeuanganController::class, 'index']);
 Route::get('/pengaturan-website',  [PengaturanWebsiteController::class, 'show']);
 
 // ─── Authenticated Routes ────────────────────────────────────────────────────
@@ -49,9 +52,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile',    [ProfileController::class, 'edit']);
     Route::patch('/profile',  [ProfileController::class, 'update']);
     Route::delete('/profile', [ProfileController::class, 'destroy']);
-
-    // Laporan keuangan — member & admin bisa lihat
-    Route::get('/laporan-keuangan', [LaporanKeuanganController::class, 'index']);
 
     // ─── Admin Routes ─────────────────────────────────────────────────────────
     Route::middleware('role:admin')->prefix('admin')->group(function () {

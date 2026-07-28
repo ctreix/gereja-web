@@ -16,7 +16,15 @@ class Komisi extends Model
         'badge',
         'deskripsi',
         'profil',
+        'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => 'string',
+        ];
+    }
 
     /**
      * Accessor: ubah path foto menjadi URL penuh.

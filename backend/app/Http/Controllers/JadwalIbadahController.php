@@ -13,9 +13,15 @@ class JadwalIbadahController extends Controller
      */
     public function index(): JsonResponse
     {
-        $jadwal = JadwalIbadah::all();
+        $query = JadwalIbadah::orderBy('hari', 'asc')->orderBy('jam_mulai', 'asc');
 
-        return response()->json($jadwal);
+        // Public: hanya tampilkan yang published
+        // Admin (via /admin prefix): tampilkan semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
     }
 
     /**
@@ -29,9 +35,11 @@ class JadwalIbadahController extends Controller
             'jam_mulai'    => 'required',
             'pendeta'      => 'required|string|max:255',
             'lokasi'       => 'nullable|string|max:255',
+            'status'       => 'nullable|in:draft,publish',
         ]);
 
         $validated['lokasi'] = $validated['lokasi'] ?? 'Main Hall Gereja';
+        $validated['status'] = $validated['status'] ?? 'publish';
 
         $jadwal = JadwalIbadah::create($validated);
 
@@ -62,10 +70,12 @@ class JadwalIbadahController extends Controller
             'jam_mulai'    => 'required',
             'pendeta'      => 'required|string|max:255',
             'lokasi'       => 'nullable|string|max:255',
+            'status'       => 'nullable|in:draft,publish',
         ]);
 
         $jadwal              = JadwalIbadah::findOrFail($id);
         $validated['lokasi'] = $validated['lokasi'] ?? 'Main Hall Gereja';
+        $validated['status'] = $validated['status'] ?? $jadwal->status ?? 'publish';
         $jadwal->update($validated);
 
         return response()->json([
