@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GaleriFoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class GaleriFotoController extends Controller
 {
@@ -19,25 +20,39 @@ class GaleriFotoController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $request->validate([
             'album_id' => 'required|exists:galeri_albums,id',
-            'data_url' => 'nullable|string',
             'filename' => 'nullable|string|max:255',
             'urutan'   => 'nullable|integer|min:0',
         ]);
 
-        if (!isset($validated['urutan'])) {
-            $max = GaleriFoto::where('album_id', $validated['album_id'])->max('urutan');
-            $validated['urutan'] = ($max ?? -1) + 1;
+        $data = [
+            'album_id' => $request->album_id,
+            'filename' => $request->filename ?? 'foto-' . time(),
+            'urutan'   => $request->urutan ?? (($max = GaleriFoto::where('album_id', $request->album_id)->max('urutan')) !== null ? $max + 1 : 0),
+        ];
+
+        // Handle file upload via Laravel Storage
+        if ($request->hasFile('image')) {
+            $request->validate(['image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $path = $request->file('image')->store('gallery', 'public');
+            $data['image_path'] = $path;
+            $data['data_url'] = $path; // store path, accessor will convert to URL
+            $data['filename'] = $request->file('image')->getClientOriginalName();
         }
 
-        $foto = GaleriFoto::create($validated);
+        $foto = GaleriFoto::create($data);
 
         return response()->json(['message' => 'Foto berhasil ditambahkan.', 'data' => $foto], 201);
     }
 
     public function destroy(GaleriFoto $galeriFoto): JsonResponse
     {
+        // Hapus file dari storage
+        $rawPath = $galeriFoto->getRawOriginal('image_path') ?: $galeriFoto->getRawOriginal('data_url');
+        if ($rawPath && !str_starts_with($rawPath, 'data:') && !str_starts_with($rawPath, 'http')) {
+            Storage::disk('public')->delete($rawPath);
+        }
         $galeriFoto->delete();
         return response()->json(['message' => 'Foto berhasil dihapus.']);
     }

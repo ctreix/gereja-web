@@ -2,7 +2,7 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'anggota'
+  role: 'admin' | 'member'
 }
 
 export interface JadwalIbadah {
@@ -16,21 +16,10 @@ export interface JadwalIbadah {
   updated_at?: string
 }
 
-export interface Absensi {
-  id: number
-  user_id: number
-  jadwal_ibadah_id: number
-  waktu_hadir: string
-  user?: User
-  jadwal_ibadah?: JadwalIbadah
-}
-
 export interface AdminDashboard {
   total_jemaat: number
   total_jadwal: number
-  total_absensi: number
   total_berita: number
-  total_artikel: number
   total_komisi: number
   total_album: number
   ringkasan_keuangan: {
@@ -38,15 +27,6 @@ export interface AdminDashboard {
     total_pengeluaran: number
     saldo: number
   }
-  statistik_jadwal: {
-    id: number
-    nama_ibadah: string
-    jumlah_hadir: number
-  }[]
-  tren_kehadiran?: {
-    tanggal: string
-    jumlah: number
-  }[]
 }
 
 export interface JemaatDashboard {
@@ -57,7 +37,6 @@ export interface JemaatDashboard {
     total_pengeluaran: number
     saldo: number
   }
-  riwayat_absensi: Absensi[]
 }
 
 export interface PaginatedResponse<T> {
@@ -99,18 +78,6 @@ export interface Berita {
   id: number
   judul: string
   kategori: string
-  ringkasan: string
-  tanggal: string
-  status: 'draft' | 'publish'
-  created_at?: string
-}
-
-export interface Artikel {
-  id: number
-  judul: string
-  penulis: string
-  kategori: string
-  thumbnail: string
   ringkasan: string
   tanggal: string
   status: 'draft' | 'publish'

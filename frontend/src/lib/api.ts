@@ -1,7 +1,11 @@
 import axios from 'axios'
 
+// VITE_API_URL — in production, set this to the backend's full URL (e.g. https://api.domain.com)
+// In development with Vite proxy, leaving it empty falls back to '/api' (proxied by Vite)
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE,
   withCredentials: true,
   headers: {
     'Accept': 'application/json',
@@ -86,7 +90,7 @@ export function getApiError(err: unknown, fallback = 'Terjadi kesalahan. Silakan
     // 500 Internal Server Error — add upload-specific hint
     if (status === 500) {
       const url = (err as any)?.config?.url || ''
-      if (url.includes('galeri') || url.includes('artikel')) {
+      if (url.includes('galeri')) {
         return 'Gagal menyimpan gambar. File terlalu besar atau format tidak didukung server. Coba gunakan gambar berukuran lebih kecil.'
       }
       return data?.message || 'Terjadi kesalahan server. Silakan coba lagi nanti.'
@@ -127,8 +131,18 @@ export function getApiError(err: unknown, fallback = 'Terjadi kesalahan. Silakan
 
 /**
  * Get a fresh CSRF cookie from Sanctum before state-changing requests.
+ *
+ * The Sanctum CSRF endpoint lives at /sanctum/csrf-cookie (NOT under /api/),
+ * so we construct the URL manually using VITE_API_URL (stripping '/api' suffix).
+ *
+ * Development (no VITE_API_URL):  GET /sanctum/csrf-cookie  (proxied by Vite)
+ * Production (VITE_API_URL set):  GET https://backend/sanctum/csrf-cookie
  */
-export const getCsrfCookie = () =>
-  axios.get('/sanctum/csrf-cookie', { withCredentials: true })
+export const getCsrfCookie = () => {
+  const csrfBase = import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
+    : ''
+  return axios.get(`${csrfBase}/sanctum/csrf-cookie`, { withCredentials: true })
+}
 
 export default api

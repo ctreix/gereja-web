@@ -17,9 +17,8 @@ class JemaatController extends Controller
     {
         $user = auth()->user();
 
-        // Jadwal ibadah berdasarkan jenis
-        $jadwalRaya   = JadwalIbadah::where('jenis_ibadah', 'raya')->get();
-        $jadwalHarian = JadwalIbadah::where('jenis_ibadah', 'harian')->get();
+        // Jadwal ibadah (all schedules, jenis_ibadah column removed)
+        $jadwalIbadah = JadwalIbadah::all();
 
         // Ringkasan keuangan (hanya angka total, bukan detail per transaksi)
         $totalPemasukan   = Keuangan::where('jenis', 'pemasukan')->sum('nominal');
@@ -40,10 +39,7 @@ class JemaatController extends Controller
                 'email' => $user->email,
                 'role'  => $user->role,
             ],
-            'jadwal'  => [
-                'raya'   => $jadwalRaya,
-                'harian' => $jadwalHarian,
-            ],
+            'jadwal'  => $jadwalIbadah,
             'keuangan' => [
                 'total_pemasukan'   => $totalPemasukan,
                 'total_pengeluaran' => $totalPengeluaran,

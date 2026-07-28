@@ -5,26 +5,41 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
+    <!-- Google Fonts: Cormorant Garamond (display/serif) + Inter (sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
     <!-- SEO Meta Tags -->
-    <title>Gereja DSCM Batu - Keluarga Allah di Kota Batu</title>
-    <meta name="description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
+    <title>Gereja DSCM Batu - Komunitas Iman yang Berdampak</title>
+    <meta name="description" content="Gereja DSCM Batu - Komunitas yang berakar pada kasih dan kebenaran. Ibadah Raya setiap Minggu pukul 08.00 & 17.00 WIB." />
     <meta name="robots" content="index, follow" />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="http://localhost:5173/" />
+    <meta property="og:url" content="https://dscmbatu.org/" />
     <meta property="og:title" content="Gereja DSCM Batu - Keluarga Allah di Kota Batu" />
     <meta property="og:description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
     <meta property="og:image" content="/icons.svg" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="http://localhost:5173/" />
+    <meta property="twitter:url" content="https://dscmbatu.org/" />
     <meta property="twitter:title" content="Gereja DSCM Batu - Keluarga Allah di Kota Batu" />
     <meta property="twitter:description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
+
+    <!-- Dynamic OG URL override (sets correct URL on page load) -->
+    <script>
+      (function() {
+        var url = location.origin;
+        document.querySelectorAll('meta[property="og:url"], meta[property="twitter:url"]').forEach(function(el) {
+          el.setAttribute('content', url + '/');
+        });
+      })();
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

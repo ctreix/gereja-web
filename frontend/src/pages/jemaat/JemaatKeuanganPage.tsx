@@ -1,15 +1,11 @@
 import { useState, useEffect } from 'react'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
+import { formatRupiah } from '@/lib/utils'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 import type { LaporanKeuangan } from '@/types'
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const formatRupiah = (val: number) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val)
 
 // ─── Component ────────────────────────────────────────────────────────────────
 

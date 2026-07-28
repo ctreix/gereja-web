@@ -12,9 +12,11 @@ interface ImageUploadResult {
   isProcessing: boolean
   /** File name (if available) */
   fileName: string
+  /** Raw File object for FormData upload (null if no file or validation failed) */
+  file: File | null
   /** Process a File object */
   handleFile: (file: File | null | undefined) => void
-  /** Clear the preview, error, and fileName */
+  /** Clear the preview, error, fileName, and file */
   clear: () => void
 }
 
@@ -29,11 +31,13 @@ export function useImageUpload(): ImageUploadResult {
   const [error, setError] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
   const [fileName, setFileName] = useState('')
+  const [file, setFile] = useState<File | null>(null)
 
   const clear = useCallback(() => {
     setPreview('')
     setError('')
     setFileName('')
+    setFile(null)
     setIsProcessing(false)
   }, [])
 
@@ -42,6 +46,7 @@ export function useImageUpload(): ImageUploadResult {
     setError('')
     setPreview('')
     setFileName('')
+    setFile(null)
     setIsProcessing(false)
 
     if (!file) return
@@ -65,6 +70,7 @@ export function useImageUpload(): ImageUploadResult {
 
     setIsProcessing(true)
     setFileName(file.name)
+    setFile(file)
 
     const reader = new FileReader()
     reader.onload = () => {
@@ -78,7 +84,7 @@ export function useImageUpload(): ImageUploadResult {
     reader.readAsDataURL(file)
   }, [])
 
-  return { preview, error, isProcessing, fileName, handleFile, clear }
+  return { preview, error, isProcessing, fileName, file, handleFile, clear }
 }
 
 /**

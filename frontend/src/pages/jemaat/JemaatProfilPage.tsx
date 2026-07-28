@@ -78,7 +78,7 @@ export default function JemaatProfilPage() {
             <p className="text-2xl font-bold text-white">{user?.name}</p>
             <p className="text-slate-400 text-lg mt-0.5">{user?.email}</p>
             <span className="inline-block mt-3 px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-sm font-semibold capitalize">
-              {user?.role === 'anggota' ? '🙏 Jemaat' : `⚙️ ${user?.role}`}
+              {user?.role === 'member' ? '🙏 Jemaat' : `⚙️ ${user?.role}`}
             </span>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function JemaatProfilPage() {
               </label>
               <input
                 type="text"
-                value={user?.role === 'anggota' ? 'Jemaat' : user?.role ?? ''}
+                value={user?.role === 'member' ? 'Jemaat' : user?.role ?? ''}
                 disabled
                 className={inputClass + ' opacity-40 cursor-not-allowed select-none'}
               />

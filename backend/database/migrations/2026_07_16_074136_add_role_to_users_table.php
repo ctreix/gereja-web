@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
 {
     Schema::table('users', function (Blueprint $table) {
-        // Mengubah default value dari 'jemaat' menjadi 'anggota'
-        $table->string('role')->default('anggota')->after('email');
+        // Mengubah default value menjadi 'member' (bukan 'jemaat' atau 'anggota')
+        $table->string('role')->default('member')->after('email');
     });
 }
 

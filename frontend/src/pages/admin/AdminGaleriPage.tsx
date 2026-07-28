@@ -12,9 +12,6 @@ const emptyForm = {
   status: 'draft' as 'publish' | 'draft',
 }
 
-const inputClass =
-  'w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition'
-
 const ALLOWED_FORMATS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -69,13 +66,13 @@ function FotoLightbox({
         <button
           onClick={onClose}
           aria-label="Tutup"
-          className="absolute -top-14 right-0 w-12 h-12 rounded-2xl bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white text-xl font-bold transition z-10"
+          className="absolute -top-14 right-0 w-12 h-12 rounded-2xl bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-xl font-bold transition z-10"
         >
           ✕
         </button>
 
         {/* Image */}
-        <div className="flex items-center justify-center max-h-[80vh] overflow-hidden rounded-2xl bg-slate-900 border border-slate-700">
+        <div className="flex items-center justify-center max-h-[80vh] overflow-hidden rounded-2xl bg-ink-950 border border-ivory-200/20">
           <img
             src={foto.data_url}
             alt={foto.filename}
@@ -87,7 +84,7 @@ function FotoLightbox({
         <p className="text-center text-white font-semibold mt-4 text-lg truncate px-4">
           {foto.filename}
         </p>
-        <p className="text-center text-slate-500 text-sm">
+        <p className="text-center text-ivory-400 text-sm">
           {albumJudul}
         </p>
 
@@ -96,7 +93,7 @@ function FotoLightbox({
           {hasPrev && onPrev && (
             <button
               onClick={onPrev}
-              className="pointer-events-auto w-12 h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center text-white text-2xl transition"
+              className="pointer-events-auto w-12 h-12 rounded-full bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-2xl transition"
               aria-label="Sebelumnya"
             >
               ‹
@@ -105,7 +102,7 @@ function FotoLightbox({
           {hasNext && onNext && (
             <button
               onClick={onNext}
-              className="pointer-events-auto w-12 h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center text-white text-2xl transition"
+              className="pointer-events-auto w-12 h-12 rounded-full bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-2xl transition"
               aria-label="Berikutnya"
             >
               ›
@@ -133,15 +130,15 @@ function AlbumCard({
   onView: () => void
 }) {
   return (
-    <div className="glass overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+    <div className="glass overflow-hidden group hover:shadow-lg hover:shadow-ink-950/10 transition-all duration-300">
       {/* Cover */}
       <button onClick={onView} className="w-full cursor-pointer">
-        <div className="aspect-[4/3] bg-slate-800 relative overflow-hidden">
+        <div className="aspect-[4/3] bg-ivory-200 relative overflow-hidden">
           {album.cover_image ? (
             <img
               src={album.cover_image}
               alt={album.judul}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -149,18 +146,12 @@ function AlbumCard({
             </div>
           )}
           {/* Photo count badge */}
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-white text-xs font-medium backdrop-blur-sm">
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-ink-950/70 text-white text-xs font-medium backdrop-blur-sm">
             {album.foto.length} foto
           </div>
           {/* Status badge */}
           <div className="absolute top-3 left-3">
-            <span
-              className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                album.status === 'publish'
-                  ? 'bg-emerald-500/80 text-white'
-                  : 'bg-amber-500/80 text-white'
-              }`}
-            >
+            <span className={`badge-admin ${album.status === 'publish' ? 'badge-publish' : 'badge-draft'}`}>
               {album.status === 'publish' ? 'Published' : 'Draft'}
             </span>
           </div>
@@ -170,39 +161,29 @@ function AlbumCard({
       {/* Info */}
       <div className="p-4">
         <button onClick={onView} className="cursor-pointer w-full text-left">
-          <h3 className="font-bold text-white text-base leading-snug mb-1 group-hover:text-indigo-300 transition-colors">
+          <h3 className="font-display font-bold text-ink-950 text-base leading-snug mb-1 group-hover:text-gold-600 transition-colors">
             {album.judul}
           </h3>
-          <p className="text-slate-500 text-xs mb-2">{formatDate(album.created_at)}</p>
+          <p className="text-ink-400 text-xs mb-2">{formatDate(album.created_at)}</p>
           {album.deskripsi && (
-            <p className="text-slate-400 text-sm leading-relaxed line-clamp-2 mb-3">
+            <p className="text-ink-500 text-sm leading-relaxed line-clamp-2 mb-3">
               {album.deskripsi}
             </p>
           )}
         </button>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-700/50">
-          <button
-            onClick={onEdit}
-            className="flex-1 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white text-xs font-medium transition"
-          >
+        <div className="flex items-center gap-2 pt-2 border-t border-ivory-200/60">
+          <button onClick={onEdit} className="btn-admin btn-admin-ghost btn-admin-sm flex-1">
             Edit
           </button>
           <button
             onClick={onToggleStatus}
-            className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              album.status === 'publish'
-                ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400'
-                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400'
-            }`}
+            className={`btn-admin btn-admin-sm flex-1 ${album.status === 'publish' ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'}`}
           >
             {album.status === 'publish' ? 'Unpublish' : 'Publish'}
           </button>
-          <button
-            onClick={onDelete}
-            className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-medium transition"
-          >
+          <button onClick={onDelete} className="btn-admin btn-admin-danger btn-admin-sm">
             Hapus
           </button>
         </div>
@@ -227,15 +208,12 @@ function AlbumFotoGrid({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <button
-            onClick={onBack}
-            className="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition"
-          >
+          <button onClick={onBack} className="btn-admin btn-admin-ghost">
             ← Kembali
           </button>
           <div>
-            <h2 className="text-xl font-bold text-white">{album.judul}</h2>
-            <p className="text-slate-400 text-sm">
+            <h2 className="font-display font-bold text-ink-950 text-xl">{album.judul}</h2>
+            <p className="text-ink-400 text-sm">
               {album.foto.length} foto • {formatDate(album.created_at)}
             </p>
           </div>
@@ -243,14 +221,13 @@ function AlbumFotoGrid({
       </div>
 
       {album.deskripsi && (
-        <p className="text-slate-400 text-sm leading-relaxed">{album.deskripsi}</p>
+        <p className="text-ink-500 text-sm leading-relaxed">{album.deskripsi}</p>
       )}
 
       {/* Foto Grid */}
-      {album.foto.length === 0 ? (
-        <div className="glass p-12 text-center">
+      {album.foto.length === 0 ? (            <div className="glass p-8 text-center">
           <p className="text-4xl mb-3">📸</p>
-          <p className="text-slate-400 font-medium">Belum ada foto dalam album ini.</p>
+          <p className="text-ink-500 font-medium">Belum ada foto dalam album ini.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -258,7 +235,7 @@ function AlbumFotoGrid({
             <button
               key={foto.id}
               onClick={() => onFotoClick(foto)}
-              className="aspect-square rounded-xl overflow-hidden bg-slate-800 border border-slate-700 hover:border-indigo-500/50 transition-all duration-200 cursor-pointer group"
+              className="aspect-square rounded-xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 transition-all duration-200 cursor-pointer group"
             >
               <img
                 src={foto.data_url}
@@ -411,41 +388,48 @@ export default function AdminGaleriPage() {
 
     try {
       if (editingId) {
-        // Update album
-        await api.put(`/admin/galeri/${editingId}`, {
-          judul: form.judul,
-          deskripsi: form.deskripsi,
-          cover_image: coverUpload.preview || existingCover || null,
-          status: form.status,
-        })
+        // Update album via FormData
+        const fd = new FormData()
+        fd.append('judul', form.judul)
+        fd.append('deskripsi', form.deskripsi)
+        fd.append('status', form.status)
+        fd.append('_method', 'PUT')
+        if (coverUpload.file) {
+          fd.append('cover_image', coverUpload.file)
+        } else if (existingCover) {
+          fd.append('cover_image', existingCover)
+        }
+        await api.post(`/admin/galeri/${editingId}`, fd)
 
-        // Upload new photos if any
+        // Upload new photos if any via FormData
         for (const item of newImageFiles) {
-          await api.post('/admin/galeri-foto', {
-            album_id: editingId,
-            data_url: item.dataUrl,
-            filename: item.file.name,
-          })
+          const fotoFd = new FormData()
+          fotoFd.append('album_id', String(editingId))
+          fotoFd.append('image', item.file)
+          fotoFd.append('filename', item.file.name)
+          await api.post('/admin/galeri-foto', fotoFd)
         }
 
         flash('Album berhasil diperbarui.')
       } else {
-        // Create album
-        const res = await api.post<{ data: GaleriAlbum }>('/admin/galeri', {
-          judul: form.judul,
-          deskripsi: form.deskripsi,
-          cover_image: coverUpload.preview || null,
-          status: form.status,
-        })
+        // Create album via FormData
+        const fd = new FormData()
+        fd.append('judul', form.judul)
+        fd.append('deskripsi', form.deskripsi)
+        fd.append('status', form.status)
+        if (coverUpload.file) {
+          fd.append('cover_image', coverUpload.file)
+        }
+        const res = await api.post<{ data: GaleriAlbum }>('/admin/galeri', fd)
         const newAlbum = res.data.data
 
-        // Upload photos
+        // Upload photos via FormData
         for (const item of newImageFiles) {
-          await api.post('/admin/galeri-foto', {
-            album_id: newAlbum.id,
-            data_url: item.dataUrl,
-            filename: item.file.name,
-          })
+          const fotoFd = new FormData()
+          fotoFd.append('album_id', String(newAlbum.id))
+          fotoFd.append('image', item.file)
+          fotoFd.append('filename', item.file.name)
+          await api.post('/admin/galeri-foto', fotoFd)
         }
 
         flash('Album berhasil ditambahkan.')
@@ -541,36 +525,36 @@ export default function AdminGaleriPage() {
   const renderForm = () => (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">Judul Album *</label>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Judul Album *</label>
         <input
           type="text"
           value={form.judul}
           onChange={e => setForm(f => ({ ...f, judul: e.target.value }))}
           required
           placeholder="Ibadah Raya Minggu / Youth Camp 2026 / dll."
-          className={inputClass}
+          className="input-admin"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">Deskripsi</label>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi</label>
         <textarea
           value={form.deskripsi}
           onChange={e => setForm(f => ({ ...f, deskripsi: e.target.value }))}
           rows={3}
           placeholder="Cerita singkat tentang kegiatan ini..."
-          className={inputClass}
+          className="input-admin"
           style={{ resize: 'vertical' }}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Status</label>
+          <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
           <select
             value={form.status}
             onChange={e => setForm(f => ({ ...f, status: e.target.value as 'publish' | 'draft' }))}
-            className={inputClass}
+            className="input-admin"
           >
             <option value="draft">Draft (Tidak tampil)</option>
             <option value="publish">Published (Tampil)</option>
@@ -580,23 +564,21 @@ export default function AdminGaleriPage() {
 
       {/* Cover Image */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">Cover Album</label>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Cover Album</label>
         <input
           ref={coverInputRef}
           type="file"
           accept="image/*"
           onChange={handleCoverUpload}
-          className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 file:cursor-pointer cursor-pointer"
+          className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
         />
-        <p className="text-xs text-slate-500 mt-1">Format: JPG, PNG, WebP, GIF. Maks 5 MB.</p>
+        <p className="text-xs text-ink-400 mt-1">Format: JPG, PNG, WebP, GIF. Maks 5 MB.</p>
         {coverUpload.error && (
-          <p className="mt-2 text-red-400 text-xs flex items-center gap-1">
-            <span>⚠️</span> {coverUpload.error}
-          </p>
+          <p className="mt-2 text-red-600 text-xs flex items-center gap-1">⚠️ {coverUpload.error}</p>
         )}
         {coverUpload.isProcessing && (
-          <p className="mt-2 text-indigo-400 text-xs flex items-center gap-1">
-            <span className="w-3 h-3 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+          <p className="mt-2 text-gold-600 text-xs flex items-center gap-1">
+            <span className="w-3 h-3 border-2 border-gold-600 border-t-transparent rounded-full animate-spin" />
             Memproses gambar...
           </p>
         )}
@@ -605,7 +587,7 @@ export default function AdminGaleriPage() {
             <img
               src={coverUpload.preview || existingCover}
               alt="Cover preview"
-              className="h-32 w-48 object-cover rounded-xl border border-slate-700"
+              className="h-32 w-48 object-cover rounded-xl border border-ivory-200"
             />
             <button
               type="button"
@@ -620,7 +602,7 @@ export default function AdminGaleriPage() {
 
       {/* Multiple Images */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">
           Upload Foto ({newImageFiles.length} foto dipilih)
         </label>
         <input
@@ -629,27 +611,25 @@ export default function AdminGaleriPage() {
           accept="image/*"
           multiple
           onChange={handleImagesUpload}
-          className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 file:cursor-pointer cursor-pointer"
+          className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
         />
-        <p className="text-xs text-slate-600 mt-1">Bisa pilih banyak foto sekaligus (CTRL+klik / Shift+klik). Format: JPG, PNG, WebP, GIF. Maks 5 MB per foto.</p>
+        <p className="text-xs text-ink-400 mt-1">Bisa pilih banyak foto sekaligus (CTRL+klik / Shift+klik). Format: JPG, PNG, WebP, GIF. Maks 5 MB per foto.</p>
 
         {multiUploadError && (
-          <p className="mt-2 text-red-400 text-xs flex items-center gap-1">
-            <span>⚠️</span> {multiUploadError}
-          </p>
+          <p className="mt-2 text-red-600 text-xs flex items-center gap-1">⚠️ {multiUploadError}</p>
         )}
 
         {/* New images preview */}
         {newImageFiles.length > 0 && (
           <div className="mt-3">
-            <p className="text-xs text-slate-500 mb-2">Foto baru akan ditambahkan:</p>
+            <p className="text-xs text-ink-400 mb-2">Foto baru akan ditambahkan:</p>
             <div className="flex flex-wrap gap-2">
               {newImageFiles.map((item, idx) => (
                 <div key={idx} className="relative group">
                   <img
                     src={item.dataUrl}
                     alt={item.file.name}
-                    className="h-20 w-20 object-cover rounded-lg border border-indigo-500/50"
+                    className="h-20 w-20 object-cover rounded-lg border border-gold-400/50"
                   />
                   <button
                     type="button"
@@ -671,14 +651,14 @@ export default function AdminGaleriPage() {
           type="button"
           onClick={() => { setView('list'); setEditingId(null); setForm(emptyForm); setExistingCover(''); coverUpload.clear(); setNewImageFiles([]); setMultiUploadError('') }}
           disabled={saving}
-          className="flex-1 py-3 rounded-xl border border-slate-700 text-slate-400 hover:text-white hover:border-slate-600 font-medium transition disabled:opacity-50"
+          className="btn-admin btn-admin-ghost flex-1"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-semibold rounded-xl transition hover:shadow-lg hover:shadow-indigo-500/30"
+          className="btn-admin btn-admin-primary flex-1"
         >
           {saving ? 'Menyimpan...' : (editingId ? 'Perbarui Album' : 'Simpan Album')}
         </button>
@@ -708,8 +688,10 @@ export default function AdminGaleriPage() {
         {/* ── Header ─────────────────────────────────────────────── */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Galeri</h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <h1 className="page-header">
+              <span>Galeri</span>
+            </h1>
+            <p className="text-ink-400 text-sm mt-1">
               {view === 'list'
                 ? `Kelola album dokumentasi kegiatan • ${albums.length} album`
                 : view === 'fotos'
@@ -718,31 +700,28 @@ export default function AdminGaleriPage() {
             </p>
           </div>
           {view === 'list' && (
-            <button
-              onClick={openCreate}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all duration-200 hover:shadow-lg hover:shadow-indigo-500/30"
-            >
+            <button onClick={openCreate} className="btn-admin btn-admin-primary">
               + Album Baru
             </button>
           )}
         </div>
 
         {successMsg && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
             {successMsg}
           </div>
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
             {errorMsg}
           </div>
         )}
 
         {/* Loading */}
         {loading && view === 'list' && (
-          <div className="flex items-center gap-3 text-slate-400 py-10">
-            <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="flex items-center gap-3 text-ink-400 py-10">
+            <div className="w-5 h-5 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
             Memuat data galeri...
           </div>
         )}
@@ -751,26 +730,24 @@ export default function AdminGaleriPage() {
         {view === 'list' && !loading && (
           <>
             {albums.length === 0 ? (
-              <div className="glass p-14 text-center">
-                <p className="text-5xl mb-4">📸</p>
-                <p className="text-white font-bold text-xl mb-2">Belum ada album</p>
-                <p className="text-slate-400">
+              <div className="glass p-8 text-center">
+                <p className="text-4xl mb-3">📸</p>
+                <p className="font-display font-bold text-ink-950 text-lg mb-2">Belum ada album</p>
+                <p className="text-ink-500">
                   Klik "+ Album Baru" untuk mendokumentasikan kegiatan gereja.
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {albums.map(album => (
-                  <div key={album.id} className="relative">
-                    <AlbumCard
-                      album={album}
-                      onEdit={() => openEdit(album)}
-                      onDelete={() => handleDelete(album.id)}
-                      onToggleStatus={() => toggleStatus(album)}
-                      onView={() => openFotos(album)}
-                    />
-
-                  </div>
+                  <AlbumCard
+                    key={album.id}
+                    album={album}
+                    onEdit={() => openEdit(album)}
+                    onDelete={() => handleDelete(album.id)}
+                    onToggleStatus={() => toggleStatus(album)}
+                    onView={() => openFotos(album)}
+                  />
                 ))}
               </div>
             )}
@@ -787,11 +764,11 @@ export default function AdminGaleriPage() {
             />
             {/* Add photo & delete from album view */}
             <div className="glass p-6">
-              <h3 className="text-lg font-semibold text-white mb-4">Kelola Foto</h3>
+              <h3 className="font-display font-semibold text-ink-950 text-lg mb-4">Kelola Foto</h3>
 
               {/* Upload photos */}
               <div className="mb-4">
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">Tambah Foto Baru</label>
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tambah Foto Baru</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -812,13 +789,13 @@ export default function AdminGaleriPage() {
 
                     setSaving(true)
                     try {
+                      // Upload each file via FormData (file storage)
                       for (let i = 0; i < files.length; i++) {
-                        const dataUrl = await readFileAsDataUrl(files[i])
-                        await api.post('/admin/galeri-foto', {
-                          album_id: viewingAlbum.id,
-                          data_url: dataUrl,
-                          filename: files[i].name,
-                        })
+                        const fotoFd = new FormData()
+                        fotoFd.append('album_id', String(viewingAlbum.id))
+                        fotoFd.append('image', files[i])
+                        fotoFd.append('filename', files[i].name)
+                        await api.post('/admin/galeri-foto', fotoFd)
                       }
                       // Refresh album
                       const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
@@ -832,21 +809,21 @@ export default function AdminGaleriPage() {
                     }
                     if (e.target) (e.target as HTMLInputElement).value = ''
                   }}
-                  className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 file:cursor-pointer cursor-pointer"
+                  className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
                 />
               </div>
 
               {/* Delete photos */}
               {viewingAlbum.foto.length > 0 && (
                 <div>
-                  <p className="text-sm text-slate-400 mb-2">Klik foto untuk menghapus:</p>
+                  <p className="text-sm text-ink-500 mb-2">Klik foto untuk menghapus:</p>
                   <div className="flex flex-wrap gap-2">
                     {viewingAlbum.foto.map(foto => (
                       <div key={foto.id} className="relative group">
                         <img
                           src={foto.data_url}
                           alt={foto.filename}
-                          className="h-16 w-16 object-cover rounded-lg border border-slate-700"
+                          className="h-16 w-16 object-cover rounded-lg border border-ivory-200"
                         />
                         <button
                           type="button"

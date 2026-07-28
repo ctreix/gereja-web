@@ -21,8 +21,8 @@ return [
     'allowed_methods' => ['*'],
 
     'allowed_origins' => [
-        'http://localhost:5173', // Vite dev server (React)
-        'http://localhost:3000', // Alternate dev port
+        // In production, set FRONTEND_URL to your frontend's full URL (e.g. https://dscmbatu.org)
+        // In development, it defaults to http://localhost:5173 (Vite dev server)
         env('FRONTEND_URL', 'http://localhost:5173'),
     ],
 

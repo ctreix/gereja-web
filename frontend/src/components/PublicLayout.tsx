@@ -15,6 +15,10 @@ interface NavItem {
 interface PublicLayoutProps {
   children: ReactNode
   className?: string
+  /** Hides the default sticky navbar when true (e.g. for premium landing page) */
+  hideNav?: boolean
+  /** Hides the default footer when true (e.g. for premium landing page) */
+  hideFooter?: boolean
 }
 
 // ─── Navigation Config ─────────────────────────────────────────────────────────
@@ -33,9 +37,7 @@ const guestNav: NavItem[] = [
     label: 'Konten',
     children: [
       { label: 'Berita', to: '/berita' },
-      { label: 'Artikel', to: '/artikel' },
       { label: 'Galeri', to: '/galeri' },
-      { label: 'Renungan', href: '/#artikel' },
     ],
   },
 ]
@@ -54,9 +56,7 @@ const memberNav: NavItem[] = [
     label: 'Konten',
     children: [
       { label: 'Berita', to: '/berita' },
-      { label: 'Artikel', to: '/artikel' },
       { label: 'Galeri', to: '/galeri' },
-      { label: 'Renungan', href: '/#artikel' },
     ],
   },
   {
@@ -83,9 +83,8 @@ const NAV_ITEMS_FOOTER = [
   { label: 'Jadwal', to: '/jadwal' },
   { label: 'Komisi', href: '/#komisi' },
   { label: 'Berita', to: '/berita' },
-  { label: 'Artikel', to: '/artikel' },
+  { label: 'Berita', to: '/berita' },
   { label: 'Galeri', to: '/galeri' },
-  { label: 'Renungan', href: '/#artikel' },
   { label: 'Kontak', href: '/#kontak' },
 ]
 
@@ -243,14 +242,14 @@ function DropdownMenu({
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function PublicLayout({ children, className = '' }: PublicLayoutProps) {
+export default function PublicLayout({ children, className = '', hideNav = false, hideFooter = false }: PublicLayoutProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null)
 
-  const isAdmin = user && ['admin', 'superadmin', 'keuangan', 'audit'].includes(user.role)
+  const isAdmin = user?.role === 'admin'
   const nav = !user ? guestNav : isAdmin ? adminNav : memberNav
 
   // Close dropdown on click outside nav
@@ -360,7 +359,7 @@ export default function PublicLayout({ children, className = '' }: PublicLayoutP
       {/* ════════════════════════════════════════════════════════════════════ */}
       {/* NAVBAR                                                               */}
       {/* ════════════════════════════════════════════════════════════════════ */}
-      <nav className="relative z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md sticky top-0" ref={navRef}>
+      {!hideNav && <nav className="relative z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md sticky top-0" ref={navRef}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
           {/* Left: Logo — always goes to "/" */}
           <Link to="/" className="flex items-center gap-3 flex-shrink-0" onClick={closeMobile}>
@@ -461,7 +460,7 @@ export default function PublicLayout({ children, className = '' }: PublicLayoutP
             </div>
           </div>
         )}
-      </nav>
+      </nav>}
 
       {/* ════════════════════════════════════════════════════════════════════ */}
       {/* MAIN CONTENT                                                         */}
@@ -473,7 +472,7 @@ export default function PublicLayout({ children, className = '' }: PublicLayoutP
       {/* ════════════════════════════════════════════════════════════════════ */}
       {/* FOOTER                                                               */}
       {/* ════════════════════════════════════════════════════════════════════ */}
-      <footer className="relative z-10 border-t border-slate-800 bg-slate-950/80">
+      {!hideFooter && <footer className="relative z-10 border-t border-slate-800 bg-slate-950/80">
         <div className="max-w-7xl mx-auto px-6 py-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Brand */}
@@ -549,7 +548,7 @@ export default function PublicLayout({ children, className = '' }: PublicLayoutP
             </p>
           </div>
         </div>
-      </footer>
+      </footer>}
     </div>
   )
 }

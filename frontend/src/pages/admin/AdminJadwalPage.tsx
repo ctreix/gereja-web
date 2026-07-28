@@ -31,73 +31,55 @@ export default function AdminJadwalPage() {
       setTimeout(() => setSuccessMsg(''), 3000)
     } catch {
       setErrorMsg('Gagal menghapus jadwal.')
-    } finally {
-      setDeleting(null)
-    }
+    } finally { setDeleting(null) }
   }
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between page-header">
           <div>
-            <h1 className="text-2xl font-bold text-white">Jadwal Ibadah</h1>
-            <p className="text-slate-400 text-sm mt-1">Kelola jadwal ibadah gereja</p>
+            <h1>Jadwal Ibadah</h1>
+            <p>Kelola jadwal ibadah gereja &bull; {jadwal.length} jadwal</p>
           </div>
-          <Link
-            id="btn-tambah-jadwal"
-            to="/admin/jadwal/create"
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all duration-200 hover:shadow-lg hover:shadow-indigo-500/30"
-          >
+          <Link to="/admin/jadwal/create" className="btn-admin btn-admin-primary">
             + Tambah Jadwal
           </Link>
         </div>
 
-        {successMsg && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">{successMsg}</div>
-        )}
-        {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">{errorMsg}</div>
-        )}
+        {successMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{successMsg}</div>}
+        {errorMsg && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{errorMsg}</div>}
 
         <div className="glass overflow-hidden">
           {loading ? (
-            <div className="p-8 flex items-center gap-3 text-slate-400">
-              <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="p-8 flex items-center gap-3 text-ink-400 font-sans text-sm">
+              <div className="w-5 h-5 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
               Memuat jadwal...
             </div>
           ) : jadwal.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">Belum ada jadwal ibadah.</div>
+            <div className="p-8 text-center text-ink-500">Belum ada jadwal ibadah.</div>
           ) : (
-            <table className="w-full text-sm">
+            <table className="table-admin">
               <thead>
-                <tr className="border-b border-slate-700/50">
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Nama Ibadah</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Hari</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Jam</th>
-                  <th className="text-left px-6 py-4 text-slate-400 font-medium">Pendeta</th>
-                  <th className="text-right px-6 py-4 text-slate-400 font-medium">Aksi</th>
+                <tr>
+                  <th>Nama Ibadah</th>
+                  <th>Hari</th>
+                  <th>Jam</th>
+                  <th>Pendeta</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody>
                 {jadwal.map(j => (
-                  <tr key={j.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-medium text-white">{j.nama_ibadah}</td>
-                    <td className="px-6 py-4 text-slate-300">{j.hari}</td>
-                    <td className="px-6 py-4 text-slate-300">{j.jam_mulai.slice(0, 5)}</td>
-                    <td className="px-6 py-4 text-slate-300">{j.pendeta}</td>
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <Link
-                        to={`/admin/jadwal/${j.id}/edit`}
-                        className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white text-xs font-medium transition"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        onClick={() => handleDelete(j.id)}
-                        disabled={deleting === j.id}
-                        className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-medium transition disabled:opacity-50"
-                      >
+                  <tr key={j.id}>
+                    <td className="font-semibold text-ink-900">{j.nama_ibadah}</td>
+                    <td className="text-ink-600">{j.hari}</td>
+                    <td className="text-ink-600">{j.jam_mulai.slice(0, 5)}</td>
+                    <td className="text-ink-600">{j.pendeta}</td>
+                    <td className="text-right space-x-2">
+                      <Link to={`/admin/jadwal/${j.id}/edit`} className="btn-admin btn-admin-ghost btn-admin-sm">Edit</Link>
+                      <button onClick={() => handleDelete(j.id)} disabled={deleting === j.id}
+                        className="btn-admin btn-admin-danger btn-admin-sm disabled:opacity-50">
                         {deleting === j.id ? '...' : 'Hapus'}
                       </button>
                     </td>

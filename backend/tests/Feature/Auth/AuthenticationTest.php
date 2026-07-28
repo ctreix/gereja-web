@@ -32,7 +32,7 @@ class AuthenticationTest extends TestCase
 
     public function test_jemaat_can_authenticate_and_redirects_to_jemaat_dashboard(): void
     {
-        $user = User::factory()->create(['role' => 'anggota']);
+        $user = User::factory()->create(['role' => 'member']);
 
         $response = $this->post('/login', [
             'email' => $user->email,

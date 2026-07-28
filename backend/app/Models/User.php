@@ -45,7 +45,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user is admin (superadmin).
+     * Check if user is admin.
      */
     public function isAdmin(): bool
     {
@@ -53,10 +53,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user is jemaat (anggota).
+     * Check if user is member (jemaat).
      */
-    public function isAnggota(): bool
+    public function isMember(): bool
     {
-        return $this->role === 'anggota';
+        return $this->role === 'member';
     }
 }

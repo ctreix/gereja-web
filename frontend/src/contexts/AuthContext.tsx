@@ -5,7 +5,7 @@ import type { User } from '@/types'
 interface AuthContextType {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<User>
   register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
@@ -29,15 +29,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const handleUnauthorized = () => {
       setUser(null)
+      // ProtectedRoute akan handle redirect ke /login jika user
+      // mencoba mengakses halaman yang butuh auth.
+      // JANGAN redirect paksa — nanti guest yang buka landing page
+      // malah tiba-tiba diarahkan ke login karena GET /api/user return 401.
     }
     window.addEventListener('auth:unauthorized', handleUnauthorized)
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
   }, [])
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<User> => {
     await getCsrfCookie()
     const res = await api.post<{ user: User }>('/login', { email, password })
     setUser(res.data.user)
+    return res.data.user
   }
 
   const register = async (

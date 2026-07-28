@@ -8,11 +8,17 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * Hapus kolom jenis_ibadah jika masih ada.
+     * (Kolom ini sudah tidak ada di migration awal, tapi mungkin ada
+     *  di database production yang sudah dimigrasi dari versi sebelumnya.)
      */
     public function up(): void
     {
         Schema::table('jadwal_ibadah', function (Blueprint $table) {
-            $table->dropColumn('jenis_ibadah');
+            if (Schema::hasColumn('jadwal_ibadah', 'jenis_ibadah')) {
+                $table->dropColumn('jenis_ibadah');
+            }
         });
     }
 
@@ -22,7 +28,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('jadwal_ibadah', function (Blueprint $table) {
-            $table->enum('jenis_ibadah', ['raya', 'harian'])->default('raya')->after('nama_ibadah');
+            if (!Schema::hasColumn('jadwal_ibadah', 'jenis_ibadah')) {
+                $table->enum('jenis_ibadah', ['raya', 'harian'])->default('raya')->after('nama_ibadah');
+            }
         });
     }
 };

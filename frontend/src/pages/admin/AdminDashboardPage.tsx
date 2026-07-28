@@ -1,102 +1,133 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  Users, Newspaper, CalendarDays, Building2, Images,
+  TrendingUp, TrendingDown, Wallet, ChevronRight,
+  Sparkles,
+} from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
+import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
+import { formatRupiah } from '@/lib/utils'
 import type { AdminDashboard } from '@/types'
 
-function StatCard({ icon, label, value, color }: { icon: string; label: string; value: number; color: string }) {
+const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
+
+const today = new Date().toLocaleDateString('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+
+function StatCard({
+  icon,
+  label,
+  value,
+  color,
+  delay = 0,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: number
+  color: string
+  delay?: number
+}) {
   return (
-    <div className="glass p-6 flex items-center gap-5 hover:scale-[1.02] transition-transform duration-200">
-      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl ${color}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease, delay }}
+      className="stat-card"
+    >
+      <div className={`icon-gold icon-gold-lg ${color}`}>
         {icon}
       </div>
       <div>
-        <p className="text-slate-400 text-sm">{label}</p>
-        <p className="text-3xl font-bold text-white mt-0.5">{value.toLocaleString()}</p>
+        <p className="font-sans text-ink-400 text-xs font-medium uppercase tracking-[0.06em]">{label}</p>
+        <p className="font-display font-bold text-ink-950 text-2xl mt-0.5">{value.toLocaleString()}</p>
       </div>
-    </div>
+    </motion.div>
   )
 }
 
-function KeuanganCard({ icon, label, value, color }: { icon: string; label: string; value: string; color: string }) {
+// ─── Quick Action Card ────────────────────────────────────────────────────────
+
+function QuickAction({
+  icon,
+  label,
+  to,
+  color,
+  delay = 0,
+}: {
+  icon: React.ReactNode
+  label: string
+  to: string
+  color: string
+  delay?: number
+}) {
   return (
-    <div className="glass p-5 flex items-center gap-4 hover:scale-[1.02] transition-transform duration-200">
-      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl ${color}`}>
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease, delay }}
+    >
+      <Link
+        to={to}
+        className="flex items-center gap-3.5 px-4 py-3.5 rounded-xl bg-white border border-ivory-200 hover:border-gold-400/50 hover:shadow-[0_4px_16px_rgba(202,145,24,0.1)] transition-all duration-300 group"
+      >
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${color} transition-transform duration-300 group-hover:scale-110`}>
+          {icon}
+        </div>
+        <span className="font-sans text-sm font-medium text-ink-700 group-hover:text-ink-950 transition-colors flex-1">
+          {label}
+        </span>
+        <ChevronRight size={15} className="text-ink-300 group-hover:text-gold-600 transition-colors" />
+      </Link>
+    </motion.div>
+  )
+}
+
+// ─── Keuangan Card ────────────────────────────────────────────────────────────
+
+function KeuanganCard({
+  icon,
+  label,
+  value,
+  color,
+  delay = 0,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: number
+  color: string
+  delay?: number
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease, delay }}
+      className="bg-white border border-ivory-200 rounded-2xl p-5 flex items-center gap-4 hover:shadow-[0_4px_20px_rgba(18,18,17,0.06)] transition-shadow duration-300"
+    >
+      <div className={`icon-gold ${color}`}>
         {icon}
       </div>
       <div className="min-w-0">
-        <p className="text-slate-400 text-xs">{label}</p>
-        <p className="text-lg font-bold text-white mt-0.5 truncate">{value}</p>
+        <p className="font-sans text-ink-400 text-xs font-medium">{label}</p>
+        <p className="font-display font-bold text-ink-950 text-lg mt-0.5 truncate">{formatRupiah(value)}</p>
       </div>
-    </div>
+    </motion.div>
   )
 }
 
-function AttendanceChart({ trend }: { trend?: { tanggal: string; jumlah: number }[] }) {
-  if (!trend || trend.length === 0) {
-    return (
-      <div className="text-slate-500 text-sm text-center py-12">
-        Belum ada data perkembangan grafik absensi.
-      </div>
-    )
-  }
-
-  const maxVal = Math.max(...trend.map(t => t.jumlah), 5)
-  const chartHeight = 150
-  const barWidth = 40
-
-  const formatDateLabel = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr)
-      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
-    } catch {
-      return dateStr
-    }
-  }
-
-  return (
-    <div className="w-full overflow-x-auto">
-      <div className="min-w-[500px] h-[220px] flex flex-col justify-between pt-4">
-        <div className="relative flex-1 flex flex-col justify-between border-b border-slate-700/50">
-          <div className="absolute top-0 w-full border-t border-slate-800/30 flex justify-between text-[10px] text-slate-500 pt-1">
-            <span>{maxVal} jemaat</span>
-          </div>
-          <div className="absolute top-1/2 w-full border-t border-slate-800/30 flex justify-between text-[10px] text-slate-500 pt-1">
-            <span>{Math.round(maxVal / 2)}</span>
-          </div>
-          <div className="absolute bottom-0 w-full flex justify-between text-[10px] text-slate-500 pb-1">
-            <span>0</span>
-          </div>
-
-          <div className="absolute inset-0 flex items-end justify-around px-8">
-            {trend.map((t, idx) => {
-              const barHeight = (t.jumlah / maxVal) * chartHeight
-              return (
-                <div key={idx} className="flex flex-col items-center group relative" style={{ width: barWidth }}>
-                  <div className="absolute bottom-full mb-2 bg-slate-900 border border-slate-700 text-white text-xs py-1.5 px-2.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg shadow-black/40">
-                    {t.jumlah} Jemaat hadir
-                  </div>
-                  <div
-                    className="w-8 bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-lg group-hover:from-indigo-500 group-hover:to-indigo-300 transition-all duration-300 shadow-md shadow-indigo-600/10"
-                    style={{ height: `${barHeight}px` }}
-                  />
-                  <span className="text-xs text-slate-400 mt-2 block select-none">
-                    {formatDateLabel(t.tanggal)}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function formatRupiah(val: number) {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val)
-}
+// ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminDashboardPage() {
+  const { user } = useAuth()
   const [data, setData] = useState<AdminDashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -108,98 +139,157 @@ export default function AdminDashboardPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const firstName = user?.name?.split(' ')[0] || user?.name || 'Admin'
+
   return (
     <AppLayout>
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Dashboard Admin</h1>
-          <p className="text-slate-400 text-sm mt-1">Ringkasan data gereja secara realtime dari database</p>
-        </div>
+      <div className="space-y-6">
+        {/* ── Breadcrumb ──────────────────────────────────────── */}
+        <motion.nav
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease }}
+          className="flex items-center gap-2 font-sans text-xs text-ink-400"
+        >
+          <span>Admin</span>
+          <ChevronRight size={12} />
+          <span className="text-ink-700 font-medium">Dashboard</span>
+        </motion.nav>
 
+        {/* ── Welcome Section ──────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease }}
+          className="bg-white border border-ivory-200 rounded-2xl p-6 sm:p-8 relative overflow-hidden"
+        >
+          {/* Decorative background */}
+          <div className="absolute -top-16 -right-16 w-40 h-40 bg-gold-500/5 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-ivory-200/50 rounded-full blur-xl pointer-events-none" />
+
+          <div className="relative">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <h1 className="font-display font-bold text-ink-950 text-2xl sm:text-3xl">
+                    Selamat Datang, {firstName}
+                  </h1>
+                  <Sparkles size={20} className="text-gold-500 shrink-0" />
+                </div>
+                <div className="flex items-center gap-3 mt-1.5">
+                  <p className="font-sans text-ink-400 text-sm">{today}</p>
+                  <span className="w-1 h-1 rounded-full bg-ivory-300" />
+                  <span className="role-badge">
+                    Administrator
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* ── Loading ──────────────────────────────────────────── */}
         {loading && (
-          <div className="flex items-center gap-3 text-slate-400">
-            <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="flex items-center gap-3 text-ink-400 font-sans text-sm">
+            <div className="w-5 h-5 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
             Memuat data...
           </div>
         )}
 
+        {/* ── Error ────────────────────────────────────────────── */}
         {error && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400">{error}</div>
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 font-sans text-sm">
+            {error}
+          </div>
         )}
 
         {data && (
           <>
-            {/* ── Stat Cards: Baris 1 (4 card) ─────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              <StatCard icon="👥" label="Jumlah Jemaat" value={data.total_jemaat} color="bg-indigo-500/20" />
-              <StatCard icon="📰" label="Jumlah Berita" value={data.total_berita} color="bg-sky-500/20" />
-              <StatCard icon="📝" label="Jumlah Artikel" value={data.total_artikel} color="bg-violet-500/20" />
-              <StatCard icon="📅" label="Jumlah Jadwal" value={data.total_jadwal} color="bg-emerald-500/20" />
+            {/* ── Stat Cards ──────────────────────────────────────── */}
+            <div>
+              <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Ringkasan Data</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                <StatCard icon={<Users size={22} />} label="Jumlah Jemaat" value={data.total_jemaat} color="bg-amber-50 text-amber-600" delay={0} />
+                <StatCard icon={<Newspaper size={22} />} label="Jumlah Berita" value={data.total_berita} color="bg-sky-50 text-sky-600" delay={0.05} />
+                <StatCard icon={<CalendarDays size={22} />} label="Jumlah Jadwal" value={data.total_jadwal} color="bg-emerald-50 text-emerald-600" delay={0.1} />
+                <StatCard icon={<Images size={22} />} label="Jumlah Galeri" value={data.total_album} color="bg-rose-50 text-rose-600" delay={0.15} />
+                <StatCard icon={<Building2 size={22} />} label="Jumlah Komisi" value={data.total_komisi} color="bg-violet-50 text-violet-600" delay={0.2} />
+              </div>
             </div>
 
-            {/* ── Stat Cards: Baris 2 (3 card) ─────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              <StatCard icon="🏛️" label="Jumlah Komisi" value={data.total_komisi} color="bg-amber-500/20" />
-              <StatCard icon="🖼️" label="Jumlah Dokumentasi" value={data.total_album} color="bg-pink-500/20" />
-              <StatCard icon="💰" label="Ringkasan Keuangan" value={data.ringkasan_keuangan.saldo} color="bg-teal-500/20" />
+            {/* ── Quick Actions ───────────────────────────────────── */}
+            <div>
+              <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Aksi Cepat</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <QuickAction
+                  icon={<Newspaper size={16} className="text-sky-600" />}
+                  label="Tambah Berita"
+                  to="/admin/berita"
+                  color="bg-sky-50"
+                  delay={0.05}
+                />
+                <QuickAction
+                  icon={<CalendarDays size={16} className="text-emerald-600" />}
+                  label="Tambah Jadwal"
+                  to="/admin/jadwal/create"
+                  color="bg-emerald-50"
+                  delay={0.1}
+                />
+                <QuickAction
+                  icon={<Images size={16} className="text-rose-600" />}
+                  label="Tambah Galeri"
+                  to="/admin/galeri"
+                  color="bg-rose-50"
+                  delay={0.15}
+                />
+                <QuickAction
+                  icon={<Building2 size={16} className="text-violet-600" />}
+                  label="Tambah Komisi"
+                  to="/admin/komisi"
+                  color="bg-violet-50"
+                  delay={0.2}
+                />
+              </div>
             </div>
 
-            {/* ── Ringkasan Keuangan Detail ────────────────────────────────── */}
-            <div className="glass p-6">
-              <h2 className="text-lg font-semibold text-white mb-4">💳 Ringkasan Keuangan</h2>
-              <p className="text-xs text-slate-400 mb-4">Rekap total pemasukan, pengeluaran, dan saldo dari seluruh laporan keuangan</p>
+            {/* ── Ringkasan Keuangan ────────────────────────────── */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease, delay: 0.2 }}
+              className="bg-white border border-ivory-200 rounded-2xl p-6"
+            >
+              <div className="flex items-center gap-3 mb-1">
+                <Wallet size={20} className="text-gold-600" />
+                <h2 className="font-display font-bold text-ink-950 text-xl">Ringkasan Keuangan</h2>
+              </div>
+              <p className="font-sans text-ink-400 text-xs mb-5">
+                Rekap total pemasukan, pengeluaran, dan saldo
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <KeuanganCard
-                  icon="📈"
+                  icon={<TrendingUp size={18} className="text-emerald-600" />}
                   label="Total Pemasukan"
-                  value={formatRupiah(data.ringkasan_keuangan.total_pemasukan)}
-                  color="bg-emerald-500/20"
+                  value={data.ringkasan_keuangan.total_pemasukan}
+                  color="bg-emerald-50"
+                  delay={0.25}
                 />
                 <KeuanganCard
-                  icon="📉"
+                  icon={<TrendingDown size={18} className="text-red-600" />}
                   label="Total Pengeluaran"
-                  value={formatRupiah(data.ringkasan_keuangan.total_pengeluaran)}
-                  color="bg-red-500/20"
+                  value={data.ringkasan_keuangan.total_pengeluaran}
+                  color="bg-red-50"
+                  delay={0.3}
                 />
                 <KeuanganCard
-                  icon="💳"
+                  icon={<Wallet size={18} className={data.ringkasan_keuangan.saldo >= 0 ? 'text-gold-600' : 'text-red-600'} />}
                   label="Saldo Bersih"
-                  value={formatRupiah(data.ringkasan_keuangan.saldo)}
-                  color={data.ringkasan_keuangan.saldo >= 0 ? 'bg-indigo-500/20' : 'bg-red-500/20'}
+                  value={data.ringkasan_keuangan.saldo}
+                  color={data.ringkasan_keuangan.saldo >= 0 ? 'bg-gold-50' : 'bg-red-50'}
+                  delay={0.35}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Grafik Perkembangan Kehadiran */}
-              <div className="glass p-6">
-                <h2 className="text-lg font-semibold text-white mb-2">📈 Tren Kehadiran Absensi</h2>
-                <p className="text-xs text-slate-400 mb-4">Grafik perkembangan kehadiran jemaat harian</p>
-                <AttendanceChart trend={data.tren_kehadiran} />
-              </div>
-
-              {/* Statistik Jadwal */}
-              <div className="glass p-6">
-                <h2 className="text-lg font-semibold text-white mb-2">📋 Kehadiran per Jadwal Ibadah</h2>
-                <p className="text-xs text-slate-400 mb-4">Jumlah absensi jemaat terdaftar berdasarkan jadwal</p>
-                <div className="space-y-3">
-                  {data.statistik_jadwal.map(j => (
-                    <div key={j.id} className="flex items-center justify-between py-3 border-b border-slate-800 last:border-0">
-                      <div>
-                        <p className="font-medium text-white">{j.nama_ibadah}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-bold text-white">{j.jumlah_hadir}</p>
-                        <p className="text-xs text-slate-500">kehadiran</p>
-                      </div>
-                    </div>
-                  ))}
-                  {data.statistik_jadwal.length === 0 && (
-                    <p className="text-slate-500 text-sm text-center py-4">Belum ada data jadwal ibadah.</p>
-                  )}
-                </div>
-              </div>
-            </div>
+            </motion.div>
           </>
         )}
       </div>
