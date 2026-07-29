@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -128,7 +129,9 @@ export default function KomisiPage() {
         {/* Grid */}
         {!loading && items.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((item, i) => (
+            {items.map((item, i) => {
+              const fotoUrl = getImageUrl(item.foto)
+              return (
               <Link key={item.id} to={`/komisi/${item.id}`} className="block">
                 <motion.div
                   initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
@@ -137,12 +140,22 @@ export default function KomisiPage() {
                   className="relative rounded-3xl overflow-hidden group cursor-pointer bg-ink-950"
                   style={{ aspectRatio: '3/4' }}
                 >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
+                  {/* Foto background jika ada */}
+                  {fotoUrl ? (
+                    <img
+                      src={fotoUrl}
+                      alt={item.nama}
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
+                  ) : (
+                    <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/15 to-transparent" />
                   <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-3xl transition-colors duration-500" />
 
                   <div className="absolute inset-0 flex flex-col justify-end p-8">
-                    {/* Icon / foto */}
+                    {/* Icon */}
                     <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1">
                       {item.icon || '✝️'}
                     </div>
@@ -166,7 +179,7 @@ export default function KomisiPage() {
                   </div>
                 </motion.div>
               </Link>
-            ))}
+            )})}
           </div>
         )}
       </div>

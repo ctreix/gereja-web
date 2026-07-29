@@ -5,6 +5,7 @@ import { ArrowLeft, Info, Users, Calendar, Clock } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -101,9 +102,18 @@ export default function KomisiDetailPage() {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease }}
-              className="w-24 h-24 md:w-28 md:h-28 rounded-3xl flex items-center justify-center shrink-0 bg-white/8 border border-white/12 backdrop-blur-sm"
+              className="w-24 h-24 md:w-28 md:h-28 rounded-3xl flex items-center justify-center shrink-0 bg-white/8 border border-white/12 backdrop-blur-sm overflow-hidden"
             >
-              <span className="text-5xl md:text-6xl">{item.icon || '✝️'}</span>
+              {getImageUrl(item.foto) ? (
+                <img
+                  src={getImageUrl(item.foto)!}
+                  alt={item.nama}
+                  className="w-full h-full object-cover"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                />
+              ) : (
+                <span className="text-5xl md:text-6xl">{item.icon || '✝️'}</span>
+              )}
             </motion.div>
 
             {/* Text */}

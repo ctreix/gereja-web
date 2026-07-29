@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import { MinistrySkeleton } from './LoadingSkeleton'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -63,7 +64,9 @@ export default function Ministry() {
               </div>
             ) : (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {displayItems.map((item, i) => (
+              {displayItems.map((item, i) => {
+                const fotoUrl = getImageUrl(item.foto)
+                return (
                 <Link key={item.id || i} to={`/komisi/${item.id}`} className="block">
                   <motion.div
                     initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
@@ -73,7 +76,17 @@ export default function Ministry() {
                     className="ministry-card group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-950"
                     style={{ aspectRatio: '3/4' }}
                   >
-                    <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
+                    {/* Foto background jika ada */}
+                    {fotoUrl ? (
+                      <img
+                        src={fotoUrl}
+                        alt={item.nama}
+                        className="absolute inset-0 w-full h-full object-cover ministry-img"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                      />
+                    ) : (
+                      <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/15 to-transparent" />
                     <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
                     <div className="absolute inset-0 flex flex-col justify-end p-8">
@@ -86,7 +99,7 @@ export default function Ministry() {
                     </div>
                   </motion.div>
                 </Link>
-              ))}
+              )})}
             </div>
             )}
 

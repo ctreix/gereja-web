@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type ChangeEvent, useRef } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
@@ -35,6 +35,16 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.onerror = reject
     reader.readAsDataURL(file)
   })
+}
+
+/**
+ * Determine if a given foto is the current album cover by comparing raw paths.
+ */
+function isCoverFoto(album: GaleriAlbum, foto: GaleriFoto): boolean {
+  if (!album.cover_image && !album.image_url) return false
+  const fotoUrl = foto.image_url || foto.data_url
+  const coverUrl = album.cover_image || album.image_url
+  return !!fotoUrl && !!coverUrl && fotoUrl === coverUrl
 }
 
 // ─── Lightbox Component ───────────────────────────────────────────────────────
@@ -195,61 +205,100 @@ function AlbumCard({
   )
 }
 
-// ─── All Photos View (in Album) ──────────────────────────────────────────────
+// ─── Foto Thumbnail with Management Actions ───────────────────────────────────
 
-function AlbumFotoGrid({
-  album,
-  onBack,
-  onFotoClick,
-}: {
+function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, onDelete, isFirst, isLast, saving }: {
+  foto: GaleriFoto
   album: GaleriAlbum
-  onBack: () => void
-  onFotoClick: (foto: GaleriFoto) => void
+  onSetCover: (foto: GaleriFoto) => void
+  onReplace: (foto: GaleriFoto) => void
+  onMoveUp: (foto: GaleriFoto) => void
+  onMoveDown: (foto: GaleriFoto) => void
+  onDelete: (foto: GaleriFoto) => void
+  isFirst: boolean
+  isLast: boolean
+  saving: boolean
 }) {
+  const cover = isCoverFoto(album, foto)
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin btn-admin-ghost">
-            ← Kembali
-          </button>
-          <div>
-            <h2 className="font-display font-bold text-ink-950 text-xl">{album.judul}</h2>
-            <p className="text-ink-400 text-sm">
-              {album.foto.length} foto • {formatDate(album.created_at)}
-            </p>
+    <div className="relative group">
+      {/* Image */}
+      <div className="aspect-square rounded-xl overflow-hidden bg-ivory-100 border-2 transition-all duration-200"
+        style={{ borderColor: cover ? '#CA9118' : '#EEE2CF' }}
+      >
+        <img
+          src={foto.image_url}
+          alt={foto.filename}
+          className="w-full h-full object-cover"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+        />
+
+        {/* Cover badge */}
+        {cover && (
+          <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-600 text-white text-[9px] font-bold uppercase tracking-wider shadow-lg">
+            ⭐ Cover
           </div>
+        )}
+
+        {/* Hover actions overlay */}
+        <div className="absolute inset-0 bg-ink-950/70 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-1 p-2">
+          {!cover && (
+            <button
+              type="button"
+              onClick={() => onSetCover(foto)}
+              disabled={saving}
+              className="w-full text-[10px] font-bold uppercase tracking-wider py-1.5 rounded-lg bg-gold-600/90 hover:bg-gold-600 text-white transition disabled:opacity-50"
+            >
+              Jadikan Cover
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onReplace(foto)}
+            disabled={saving}
+            className="w-full text-[10px] font-bold uppercase tracking-wider py-1.5 rounded-lg bg-white/90 hover:bg-white text-ink-700 transition disabled:opacity-50"
+          >
+            Ganti Gambar
+          </button>
         </div>
       </div>
 
-      {album.deskripsi && (
-        <p className="text-ink-500 text-sm leading-relaxed">{album.deskripsi}</p>
-      )}
+      {/* Filename */}
+      <p className="text-[10px] text-ink-400 mt-1 truncate px-0.5">{foto.filename}</p>
 
-      {/* Foto Grid */}
-      {album.foto.length === 0 ? (            <div className="glass p-8 text-center">
-          <p className="text-4xl mb-3">📸</p>
-          <p className="text-ink-500 font-medium">Belum ada foto dalam album ini.</p>
+      {/* Reorder + Delete row */}
+      <div className="flex items-center justify-between mt-1 gap-1">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onMoveUp(foto)}
+            disabled={isFirst || saving}
+            className="w-6 h-6 rounded-md bg-ivory-200 hover:bg-ivory-300 text-ink-500 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition text-xs font-bold"
+            title="Naik"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            onClick={() => onMoveDown(foto)}
+            disabled={isLast || saving}
+            className="w-6 h-6 rounded-md bg-ivory-200 hover:bg-ivory-300 text-ink-500 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition text-xs font-bold"
+            title="Turun"
+          >
+            ↓
+          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {album.foto.map(foto => (
-            <button
-              key={foto.id}
-              onClick={() => onFotoClick(foto)}
-              className="aspect-square rounded-xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 transition-all duration-200 cursor-pointer group"
-            >
-              <img
-                src={foto.image_url}
-                alt={foto.filename}
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-              />
-            </button>
-          ))}
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => onDelete(foto)}
+          disabled={saving}
+          className="w-6 h-6 rounded-md bg-red-50 hover:bg-red-100 text-red-500 disabled:opacity-30 flex items-center justify-center transition text-xs"
+          title="Hapus"
+        >
+          ✕
+        </button>
+      </div>
     </div>
   )
 }
@@ -488,11 +537,115 @@ export default function AdminGaleriPage() {
     }
   }
 
-  // ── Delete foto ─────────────────────────────────────────────────────────
-  const handleDeleteFoto = async (fotoId: number) => {
-    if (!confirm('Hapus foto ini?')) return
+  // ── Set cover from existing foto ───────────────────────────────────────
+  const handleSetCover = async (foto: GaleriFoto) => {
+    if (!editingId && !viewingAlbum) return
+    const albumId = editingId || viewingAlbum?.id
+    if (!albumId) return
+
+    setSaving(true)
     try {
-      await api.delete(`/admin/galeri-foto/${fotoId}`)
+      await api.put(`/admin/galeri/${albumId}`, {
+        cover_from_foto_id: foto.id,
+      })
+      // Refresh
+      if (viewingAlbum) {
+        const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
+        setViewingAlbum(res.data)
+        setAlbums(prev => prev.map(a => a.id === res.data.id ? res.data : a))
+      } else {
+        await fetchAlbums()
+      }
+      flash('Cover album berhasil diperbarui.')
+    } catch (err) {
+      setErrorMsg(getApiError(err, 'Gagal mengatur cover.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // ── Replace foto image ──────────────────────────────────────────────────
+  const handleReplaceFoto = async (foto: GaleriFoto) => {
+    // Create a hidden file input
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.onchange = async () => {
+      const file = input.files?.[0]
+      if (!file) return
+
+      const err = validateImageFile(file)
+      if (err) {
+        setErrorMsg(err)
+        return
+      }
+
+      setSaving(true)
+      setErrorMsg('')
+      try {
+        const fd = new FormData()
+        fd.append('image', file)
+        fd.append('filename', file.name)
+        fd.append('_method', 'PUT')
+        await api.post(`/admin/galeri-foto/${foto.id}`, fd)
+
+        // Refresh
+        if (viewingAlbum) {
+          const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
+          setViewingAlbum(res.data)
+          setAlbums(prev => prev.map(a => a.id === res.data.id ? res.data : a))
+        }
+        flash('Foto berhasil diganti.')
+      } catch (err) {
+        setErrorMsg(getApiError(err, 'Gagal mengganti foto.'))
+      } finally {
+        setSaving(false)
+      }
+    }
+    input.click()
+  }
+
+  // ── Move foto up/down (reorder) ─────────────────────────────────────────
+  const handleMoveFoto = async (foto: GaleriFoto, direction: 'up' | 'down') => {
+    if (!viewingAlbum) return
+    const fotos = [...viewingAlbum.foto]
+    const idx = fotos.findIndex(f => f.id === foto.id)
+    if (idx === -1) return
+
+    const newIdx = direction === 'up' ? idx - 1 : idx + 1
+    if (newIdx < 0 || newIdx >= fotos.length) return
+
+    // Swap urutan
+    const temp = fotos[idx].urutan
+    fotos[idx] = { ...fotos[idx], urutan: fotos[newIdx].urutan }
+    fotos[newIdx] = { ...fotos[newIdx], urutan: temp }
+
+    setSaving(true)
+    try {
+      await api.post('/admin/galeri-foto/reorder', {
+        items: [
+          { id: fotos[idx].id, urutan: fotos[idx].urutan },
+          { id: fotos[newIdx].id, urutan: fotos[newIdx].urutan },
+        ],
+      })
+      // Refresh
+      const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
+      setViewingAlbum(res.data)
+      setAlbums(prev => prev.map(a => a.id === res.data.id ? res.data : a))
+      flash('Urutan foto berhasil diubah.')
+    } catch (err) {
+      setErrorMsg(getApiError(err, 'Gagal mengubah urutan foto.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // ── Delete foto ─────────────────────────────────────────────────────────
+  const handleDeleteFoto = async (foto: GaleriFoto) => {
+    if (!confirm('Hapus foto ini?')) return
+    setSaving(true)
+    try {
+      await api.delete(`/admin/galeri-foto/${foto.id}`)
       // Refresh the viewing album
       if (viewingAlbum) {
         const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
@@ -503,6 +656,8 @@ export default function AdminGaleriPage() {
       flash('Foto berhasil dihapus.')
     } catch (err) {
       setErrorMsg(getApiError(err, 'Gagal menghapus foto.'))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -735,90 +890,104 @@ export default function AdminGaleriPage() {
           </>
         )}
 
-        {/* ── View: Foto Grid ────────────────────────────────────── */}
+        {/* ── View: Foto Grid with Management ────────────────────── */}
         {view === 'fotos' && viewingAlbum && (
           <div className="space-y-6">
-            <AlbumFotoGrid
-              album={viewingAlbum}
-              onBack={() => { setView('list'); setViewingAlbum(null) }}
-              onFotoClick={(foto) => openLightbox(foto, viewingAlbum.foto)}
-            />
-            {/* Add photo & delete from album view */}
-            <div className="glass p-6">
-              <h3 className="font-display font-semibold text-ink-950 text-lg mb-4">Kelola Foto</h3>
-
-              {/* Upload photos */}
-              <div className="mb-4">
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tambah Foto Baru</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={async (e) => {
-                    const files = e.target.files
-                    if (!files || files.length === 0) return
-
-                    // Validate each file before uploading
-                    for (let i = 0; i < files.length; i++) {
-                      const err = validateImageFile(files[i])
-                      if (err) {
-                        setErrorMsg(err)
-                        if (e.target) (e.target as HTMLInputElement).value = ''
-                        return
-                      }
-                    }
-
-                    setSaving(true)
-                    try {
-                      // Upload each file via FormData (file storage)
-                      for (let i = 0; i < files.length; i++) {
-                        const fotoFd = new FormData()
-                        fotoFd.append('album_id', String(viewingAlbum.id))
-                        fotoFd.append('image', files[i])
-                        fotoFd.append('filename', files[i].name)
-                        await api.post('/admin/galeri-foto', fotoFd)
-                      }
-                      // Refresh album
-                      const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
-                      setViewingAlbum(res.data)
-                      setAlbums(prev => prev.map(a => a.id === res.data.id ? res.data : a))
-                      flash(`${files.length} foto berhasil ditambahkan.`)
-                    } catch (err) {
-                      setErrorMsg(getApiError(err, 'Gagal mengunggah foto.'))
-                    } finally {
-                      setSaving(false)
-                    }
-                    if (e.target) (e.target as HTMLInputElement).value = ''
-                  }}
-                  className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
-                />
-              </div>
-
-              {/* Delete photos */}
-              {viewingAlbum.foto.length > 0 && (
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <button onClick={() => { setView('list'); setViewingAlbum(null) }} className="btn-admin btn-admin-ghost">
+                  ← Kembali
+                </button>
                 <div>
-                  <p className="text-sm text-ink-500 mb-2">Klik foto untuk menghapus:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {viewingAlbum.foto.map(foto => (
-                      <div key={foto.id} className="relative group">                          <img
-                            src={foto.image_url}
-                            alt={foto.filename}
-                            className="h-16 w-16 object-cover rounded-lg border border-ivory-200"
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                          />
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteFoto(foto.id)}
-                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                  <h2 className="font-display font-bold text-ink-950 text-xl">{viewingAlbum.judul}</h2>
+                  <p className="text-ink-400 text-sm">
+                    {viewingAlbum.foto.length} foto • {formatDate(viewingAlbum.created_at)}
+                  </p>
                 </div>
-              )}
+              </div>
             </div>
+
+            {viewingAlbum.deskripsi && (
+              <p className="text-ink-500 text-sm leading-relaxed bg-ivory-100 rounded-xl p-4">{viewingAlbum.deskripsi}</p>
+            )}
+
+            {/* Upload photos */}
+            <div className="glass p-5">
+              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tambah Foto Baru</label>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={async (e) => {
+                  const files = e.target.files
+                  if (!files || files.length === 0) return
+
+                  for (let i = 0; i < files.length; i++) {
+                    const err = validateImageFile(files[i])
+                    if (err) {
+                      setErrorMsg(err)
+                      if (e.target) (e.target as HTMLInputElement).value = ''
+                      return
+                    }
+                  }
+
+                  setSaving(true)
+                  try {
+                    for (let i = 0; i < files.length; i++) {
+                      const fotoFd = new FormData()
+                      fotoFd.append('album_id', String(viewingAlbum.id))
+                      fotoFd.append('image', files[i])
+                      await api.post('/admin/galeri-foto', fotoFd)
+                    }
+                    const res = await api.get<GaleriAlbum>(`/admin/galeri/${viewingAlbum.id}`)
+                    setViewingAlbum(res.data)
+                    setAlbums(prev => prev.map(a => a.id === res.data.id ? res.data : a))
+                    flash(`${files.length} foto berhasil ditambahkan.`)
+                  } catch (err) {
+                    setErrorMsg(getApiError(err, 'Gagal mengunggah foto.'))
+                  } finally {
+                    setSaving(false)
+                  }
+                  if (e.target) (e.target as HTMLInputElement).value = ''
+                }}
+                className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
+              />
+              <p className="text-xs text-ink-400 mt-1">Bisa pilih banyak foto sekaligus (CTRL+klik / Shift+klik). Format: JPG, PNG, WebP, GIF. Maks 5 MB per foto.</p>
+            </div>
+
+            {/* Foto Grid with actions */}
+            {viewingAlbum.foto.length === 0 ? (
+              <div className="glass p-8 text-center">
+                <p className="text-4xl mb-3">📸</p>
+                <p className="text-ink-500 font-medium">Belum ada foto dalam album ini.</p>
+                <p className="text-ink-400 text-sm mt-1">Upload foto menggunakan form di atas.</p>
+              </div>
+            ) : (
+              <div>
+                <p className="font-sans text-xs font-medium text-ink-400 mb-3 uppercase tracking-wider">
+                  {viewingAlbum.foto.length} Foto — hover untuk aksi
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {viewingAlbum.foto.map((foto, idx) => (
+                    <div key={foto.id} onClick={() => openLightbox(foto, viewingAlbum.foto)} className="cursor-pointer">
+                      <FotoThumb
+                        foto={foto}
+                        album={viewingAlbum}
+                        onSetCover={handleSetCover}
+                        onReplace={handleReplaceFoto}
+                        onMoveUp={() => handleMoveFoto(foto, 'up')}
+                        onMoveDown={() => handleMoveFoto(foto, 'down')}
+                        onDelete={() => handleDeleteFoto(foto)}
+                        isFirst={idx === 0}
+                        isLast={idx === viewingAlbum.foto.length - 1}
+                        saving={saving}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

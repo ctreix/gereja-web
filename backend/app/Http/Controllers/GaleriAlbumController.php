@@ -61,15 +61,14 @@ class GaleriAlbumController extends Controller
     public function update(Request $request, GaleriAlbum $galeriAlbum): JsonResponse
     {
         $validated = $request->validate([
-            'judul'       => 'required|string|max:255',
+            'judul'       => 'sometimes|required|string|max:255',
             'deskripsi'   => 'nullable|string',
-            'status'      => 'required|in:draft,publish',
+            'status'      => 'sometimes|required|in:draft,publish',
         ]);
 
-        // Handle cover_image: upload baru hapus yang lama
+        // Handle cover_image: upload baru, hapus yang lama
         if ($request->hasFile('cover_image')) {
             $request->validate(['cover_image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
-            // Hapus file lama jika ada
             $oldRaw = $galeriAlbum->getRawOriginal('cover_image');
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);
@@ -78,7 +77,25 @@ class GaleriAlbumController extends Controller
             $validated['cover_image'] = $path;
         }
 
+        // Handle set cover from existing foto in album
+        if ($request->has('cover_from_foto_id')) {
+            $request->validate(['cover_from_foto_id' => 'required|exists:galeri_fotos,id']);
+            $foto = GaleriFoto::find($request->cover_from_foto_id);
+            if ($foto && $foto->album_id === $galeriAlbum->id) {
+                // Hapus cover lama jika ada
+                $oldRaw = $galeriAlbum->getRawOriginal('cover_image');
+                if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+                    // Jangan hapus file karena mungkin masih dipakai foto
+                }
+                $fotoRaw = $foto->getRawOriginal('image_path') ?: $foto->getRawOriginal('data_url');
+                if ($fotoRaw) {
+                    $validated['cover_image'] = $fotoRaw;
+                }
+            }
+        }
+
         $galeriAlbum->update($validated);
+        $galeriAlbum->load('foto');
 
         return response()->json(['message' => 'Album galeri berhasil diperbarui.', 'data' => $galeriAlbum]);
     }

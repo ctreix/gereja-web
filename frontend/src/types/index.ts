@@ -94,6 +94,7 @@ export interface Komisi {
   id: number
   nama: string
   icon: string
+  foto?: string | null
   warna: string
   border: string
   badge: string

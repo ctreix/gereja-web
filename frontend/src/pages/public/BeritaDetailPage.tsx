@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, ChevronRight, Newspaper } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Berita } from '@/types'
 
@@ -85,6 +86,15 @@ export default function BeritaDetailPage() {
       {/* ── Banner Hero ── */}
       <section className="relative bg-ink-950 overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
         <div className="absolute inset-0">
+          {/* Thumbnail background jika ada */}
+          {getImageUrl(item?.thumbnail) && (
+            <img
+              src={getImageUrl(item!.thumbnail)!}
+              alt={item!.judul}
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-ink-950/60 via-ink-950/40 to-ink-950" />
           <div className="absolute inset-0" style={{
             background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(202,145,24,0.07) 0%, transparent 68%)',

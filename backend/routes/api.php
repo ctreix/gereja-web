@@ -77,6 +77,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // Galeri Photos - nested
         Route::get('/galeri-foto', [GaleriFotoController::class, 'index']);
         Route::post('/galeri-foto', [GaleriFotoController::class, 'store']);
+        Route::put('/galeri-foto/{galeriFoto}', [GaleriFotoController::class, 'update']);
+        Route::post('/galeri-foto/reorder', [GaleriFotoController::class, 'reorder']);
         Route::delete('/galeri-foto/{galeriFoto}', [GaleriFotoController::class, 'destroy']);
 
         // Laporan Keuangan - CRUD

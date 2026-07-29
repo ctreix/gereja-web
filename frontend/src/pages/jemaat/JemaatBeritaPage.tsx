@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
+import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Berita } from '@/types'
 
@@ -183,7 +184,16 @@ export default function JemaatBeritaPage() {
                       className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer"
                       style={{ minHeight: 380 }}
                     >
-                      <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
+                      {getImageUrl(featured.thumbnail) ? (
+                        <img
+                          src={getImageUrl(featured.thumbnail)!}
+                          alt={featured.judul}
+                          className="absolute inset-0 w-full h-full object-cover ministry-img"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/20 to-transparent" />
                       <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
 
