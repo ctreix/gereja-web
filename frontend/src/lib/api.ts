@@ -30,10 +30,8 @@ api.interceptors.response.use(
       case 401:
         // Unauthorized — session expired or not logged in
         console.warn('[API] 401 Unauthorized')
-        // If user was logged in, clear the stale user data via CustomEvent
-        if (!window.location.pathname.startsWith('/login')) {
-          window.dispatchEvent(new CustomEvent('auth:unauthorized'))
-        }
+        // Notify AuthContext to clear stale user data
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
         break
 
       case 403:

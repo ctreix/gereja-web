@@ -1,8 +1,6 @@
-import { type MouseEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Clock, MapPin, BookOpen, ArrowRight } from 'lucide-react'
-import { scrollToSection, getImageUrl } from '@/lib/utils'
+import { scrollToSectionEl, getImageUrl } from '@/lib/utils'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -18,16 +16,20 @@ interface HeroProps {
 
 export default function Hero({ settings }: HeroProps) {
   return (
-    <section id="home" className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden">
+    <section id="home" className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden scroll-mt-24">
       {/* Photograph */}
       <div className="absolute inset-0">
-        <img
-          src={getImageUrl(settings?.hero_image) || '/assets/hero.png'}
-          alt="Sanctuary Gereja DSCM Batu"
-          className="w-full h-full object-cover object-center"
-          loading="lazy"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-        />
+        {getImageUrl(settings?.hero_image) ? (
+          <img
+            src={getImageUrl(settings?.hero_image)!}
+            alt="Sanctuary Gereja DSCM Batu"
+            className="w-full h-full object-cover object-center"
+            loading="lazy"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-950 to-ink-950" />
+        )}
         {/* Layered cinematic overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/55 via-ink-950/50 to-ink-950/90" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950/20 to-transparent" />
@@ -111,15 +113,18 @@ export default function Hero({ settings }: HeroProps) {
             transition={{ duration: 0.8, delay: 0.62, ease }}
             className="flex flex-wrap justify-center gap-4"
           >
-            <Link to="/jadwal" className="btn-primary">
+            <button onClick={() => scrollToSectionEl('jadwal')} className="btn-primary">
               <Clock size={16} /> Jadwal Ibadah
-            </Link>
-            <Link to="/berita" className="btn-primary">
+            </button>
+            <button onClick={() => scrollToSectionEl('berita')} className="btn-primary">
               <BookOpen size={16} /> Lihat Berita
-            </Link>
-            <a href="#tentang" onClick={(e: MouseEvent<HTMLAnchorElement>) => scrollToSection(e, 'tentang')} className="btn-ghost-light">
+            </button>
+            <button
+              onClick={() => scrollToSectionEl('tentang')}
+              className="btn-ghost-light"
+            >
               Tentang Kami <ArrowRight size={15} />
-            </a>
+            </button>
           </motion.div>
         </div>
       </div>

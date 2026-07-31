@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, Calendar, ChevronRight, Newspaper } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
@@ -20,18 +21,12 @@ export default function BeritaDetailPage() {
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    document.title = 'Berita - DSCM Batu'
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Detail berita Gereja DSCM Batu.')
-  }, [])
-
-  useEffect(() => {
     if (!id) return
 
     // Fetch detail berita
     api.get<Berita>(`/berita/${id}`)
       .then(res => {
         setItem(res.data)
-        document.title = `${res.data.judul} - DSCM Batu`
       })
       .catch(() => setNotFound(true))
 
@@ -51,6 +46,7 @@ export default function BeritaDetailPage() {
   if (loading) {
     return (
       <PublicLayout>
+        <SEO title="Memuat Berita..." description="" noIndex />
         <DetailPageSkeleton />
       </PublicLayout>
     )
@@ -59,6 +55,7 @@ export default function BeritaDetailPage() {
   if (notFound || !item) {
     return (
       <PublicLayout>
+        <SEO title="Berita Tidak Ditemukan" description="Berita yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
             <p className="text-6xl mb-5">🔍</p>
@@ -83,6 +80,14 @@ export default function BeritaDetailPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={item.judul}
+        description={item.ringkasan ? item.ringkasan.slice(0, 160) + (item.ringkasan.length > 160 ? '...' : '') : item.judul}
+        path={`/berita/${item.id}`}
+        image={getImageUrl(item.thumbnail)}
+        publishedTime={item.created_at}
+        noIndex={false}
+      />
       {/* ── Banner Hero ── */}
       <section className="relative bg-ink-950 overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
         <div className="absolute inset-0">

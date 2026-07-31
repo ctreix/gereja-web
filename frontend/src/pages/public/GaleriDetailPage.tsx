@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
@@ -109,16 +110,10 @@ export default function GaleriDetailPage() {
   }
 
   useEffect(() => {
-    document.title = 'Album Galeri - DSCM Batu'
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Album foto kegiatan Gereja DSCM Batu.')
-  }, [])
-
-  useEffect(() => {
     if (!id) return
     api.get<GaleriAlbum>(`/galeri/${id}`)
       .then(res => {
         setAlbum(res.data)
-        document.title = `${res.data.judul} - DSCM Batu`
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
@@ -127,6 +122,7 @@ export default function GaleriDetailPage() {
   if (loading) {
     return (
       <PublicLayout>
+        <SEO title="Memuat..." description="" noIndex />
         <DetailPageSkeleton />
       </PublicLayout>
     )
@@ -135,6 +131,7 @@ export default function GaleriDetailPage() {
   if (notFound || !album) {
     return (
       <PublicLayout>
+        <SEO title="Album Tidak Ditemukan" description="Album yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
             <p className="text-6xl mb-5">🔍</p>
@@ -153,6 +150,12 @@ export default function GaleriDetailPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={album.judul}
+        description={album.deskripsi ? album.deskripsi.slice(0, 160) + (album.deskripsi.length > 160 ? '...' : '') : `Album foto ${album.judul} - Gereja DSCM Batu`}
+        path={`/galeri/${album.id}`}
+        image={getImageUrl(album.cover_image || album.image_url)}
+      />
       {/* Lightbox */}
       {lightboxIndex !== null && fotos[lightboxIndex] && (
         <Lightbox

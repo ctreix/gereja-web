@@ -1,127 +1,85 @@
-# Gereja Web - Monorepo
+# Gereja Web — DSCM Batu
 
-Proyek ini dibagi menjadi dua bagian yang terpisah:
-- **`backend/`** — Laravel 13 (Pure REST API + Sanctum)
-- **`frontend/`** — React 19 + Vite + TypeScript + Tailwind CSS
+Website resmi Gereja DSCM Batu — sistem informasi gereja dengan arsitektur multi-subdomain.
 
----
-
-## Struktur Direktori
+## Arsitektur
 
 ```
-gereja-web/
-├── backend/        # Laravel API (PHP)
-└── frontend/       # React SPA (TypeScript)
+domain.com (public)          admin.domain.com (admin)
+      │                              │
+ React SPA + Vite              React SPA + Vite
+      │                              │
+      └──────────┬───────────────────┘
+                 │
+       Laravel 13 API (same backend)
+       Sanctum stateful cookie-based auth
+                 │
+              MySQL
 ```
 
----
+- **Public**: Landing page, jadwal ibadah, berita, galeri, komisi, bidang, laporan keuangan (login)
+- **Admin**: Dashboard CRUD — hanya via subdomain admin
+- **API**: REST JSON — backend Laravel melayani kedua subdomain
 
-## Setup Backend
+## Setup Lokal
 
-### Persyaratan
-- PHP >= 8.3
-- Composer
-- MySQL / MariaDB
-
-### Langkah-langkah
+### Backend
 
 ```bash
 cd backend
-
-# 1. Install dependencies PHP
-composer install
-
-# 2. Salin file environment
 cp .env.example .env
-
-# 3. Generate application key
+# Edit .env — sesuaikan DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
-
-# 4. Konfigurasi database di file .env
-#    DB_DATABASE=gereja_web
-#    DB_USERNAME=root
-#    DB_PASSWORD=
-
-# 5. Jalankan migrasi dan seeder
 php artisan migrate --seed
-
-# 6. Jalankan server backend (port 8000)
 php artisan serve
+# → http://localhost:8000
 ```
 
-Backend API akan berjalan di: `http://localhost:8000`
-
----
-
-## Setup Frontend
-
-### Persyaratan
-- Node.js >= 18
-- npm
-
-### Langkah-langkah
+### Frontend
 
 ```bash
 cd frontend
-
-# 1. Install dependencies
+cp .env.example .env
+# VITE_ADMIN_URL dan VITE_PUBLIC_URL sudah default ke localhost:5173
 npm install
-
-# 2. Jalankan server frontend (port 5173)
 npm run dev
+# → http://localhost:5173
 ```
 
-Frontend akan berjalan di: `http://localhost:5173`
+## Akses
 
-> **Catatan:** Vite sudah dikonfigurasi untuk mem-proxy request `/api/*` dan `/sanctum/*` ke backend `http://localhost:8000`. Jadi **tidak perlu** konfigurasi CORS tambahan saat development lokal.
+| Role | Kredensial    | Akses                         |
+|------|---------------|-------------------------------|
+| Guest| —             | Semua halaman publik          |
+| Admin| `admin@dscmbatu.org` / `admin123` | `/login` → `/admin/dashboard` |
 
----
+> Di development (`localhost:5173`), rute admin bisa diakses via `/login` dan `/admin/*`.
+> Di production, `admin.domain.com` untuk rute admin, `domain.com` untuk publik.
 
-## Endpoint API Backend
+## Teknologi
 
-| Method | Endpoint | Akses | Deskripsi |
-|--------|----------|-------|-----------|
-| POST | `/api/register` | Public | Registrasi akun baru |
-| POST | `/api/login` | Public | Login |
-| POST | `/api/logout` | Auth | Logout |
-| GET | `/api/user` | Auth | Info user yang login |
-| GET | `/api/jadwal` | Public | Daftar semua jadwal ibadah |
-| GET | `/api/jemaat/dashboard` | Anggota | Data dashboard jemaat |
-| GET | `/api/jemaat/keuangan` | Anggota | Ringkasan keuangan (tanpa detail) |
-| GET | `/api/admin/dashboard` | Admin | Statistik dashboard admin |
-| CRUD | `/api/admin/jadwal` | Admin | CRUD Jadwal Ibadah |
-| CRUD | `/api/admin/keuangan` | Admin | CRUD Keuangan |
-| GET/POST/DELETE | `/api/admin/absensi` | Admin | Manajemen Absensi |
-
----
+| Stack | Tech |
+|-------|------|
+| Frontend | React 19, Vite 6, TypeScript 6, Tailwind CSS 4, Framer Motion, Recharts |
+| Backend  | Laravel 13, Sanctum, MySQL |
+| Auth     | Sanctum SPA (cookie-based session) |
 
 ## Autentikasi
 
-Proyek ini menggunakan **Laravel Sanctum (Stateful/Cookie-based)** untuk SPA:
+- **Hanya** halaman Laporan Keuangan yang butuh login (via modal `FinanceGuard`)
+- **Admin** diakses via subdomain terpisah (`admin.domain.com`)
+- Session laporan keuangan: otomatis logout saat pindah halaman
+- Role: hanya **Guest** + **Admin** (tidak ada Member)
 
-1. Frontend memanggil `GET /sanctum/csrf-cookie` untuk mendapatkan CSRF token.
-2. Frontend mengirimkan `POST /api/login` dengan email & password.
-3. Laravel menyimpan sesi di cookie yang otomatis dikirim pada setiap request.
-4. Semua request menggunakan `withCredentials: true` (konfigurasi sudah ada di `frontend/src/lib/api.ts`).
+## Struktur Database
 
----
+26 tabel aktif — 4 tabel sisa development sudah dihapus via migration cleanup.
 
-## Git Workflow (Tim)
+## Build & Test
 
+```bash
+cd frontend
+npm run build       # Production build
+npm run dev         # Dev server
+npx tsc --noEmit    # TypeScript check
 ```
-main                  → production-ready code
-develop               → integration branch
-feature/backend-xxx   → cabang fitur tim backend
-feature/frontend-xxx  → cabang fitur tim frontend
-```
-
-Tim backend bekerja di dalam folder `backend/`, tim frontend di folder `frontend/`.
-
----
-
-## Deployment
-
-Saat deploy ke satu domain yang sama (misal `gereja.com`):
-- Backend Laravel berjalan di root atau subdomain API (misal `api.gereja.com` atau `gereja.com/api`).
-- Frontend React di-build dengan `npm run build` dan hasil `/dist` di-serve oleh web server (Nginx/Apache).
-- Update `SANCTUM_STATEFUL_DOMAINS` dan `SESSION_DOMAIN` di `backend/.env` sesuai domain produksi.

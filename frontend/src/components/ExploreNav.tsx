@@ -1,20 +1,27 @@
+import { type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
+import { useLandingNavigation } from '@/hooks/useLandingNavigation'
+import { scrollToSectionEl } from '@/lib/utils'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-const LINKS = [
-  { name: 'Beranda',         to: '/' },
-  { name: 'Berita',          to: '/berita' },
-  { name: 'Galeri',          to: '/galeri' },
-  { name: 'Komisi',          to: '/komisi' },
-  { name: 'Renungan',        to: '/renungan' },
-  { name: 'Jadwal Ibadah',   to: '/jadwal' },
-  { name: 'Laporan Keuangan', to: '/laporan-keuangan' },
-]
+/**
+ * Handler klik ExploreNav.
+ * - Di landing → e.preventDefault + scrollToSectionEl
+ * - Di page lain → <Link to="/" state={{ scrollTo }}> navigate, ScrollToTop handle scroll
+ */
+function handleExploreClick(e: MouseEvent<HTMLAnchorElement>, sectionId: string, isLanding: boolean) {
+  if (isLanding) {
+    e.preventDefault()
+    scrollToSectionEl(sectionId)
+  }
+}
 
 export default function ExploreNav() {
+  const { exploreLinks, isLanding } = useLandingNavigation()
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -31,14 +38,16 @@ export default function ExploreNav() {
           Temukan informasi lengkap seputar kegiatan dan pelayanan di Gereja DSCM Batu.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          {LINKS.map((l, i) => (
+          {exploreLinks.map(l => (
             <Link
               key={l.name}
-              to={l.to}
+              to="/"
+              state={{ scrollTo: l.sectionId }}
+              onClick={(e: MouseEvent<HTMLAnchorElement>) => handleExploreClick(e, l.sectionId, isLanding)}
               className="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-ivory-100 hover:bg-gold-50 text-ink-600 hover:text-gold-700 font-sans text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
             >
               {l.name}
-              {l.to !== '/' && <ChevronRight size={13} />}
+              {l.sectionId !== 'home' && <ChevronRight size={13} />}
             </Link>
           ))}
         </div>

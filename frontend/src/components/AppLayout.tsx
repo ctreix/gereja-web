@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   Users,
   Newspaper,
-  BookOpen,
   CalendarDays,
   Building2,
   Images,
@@ -15,6 +14,8 @@ import {
   Menu,
   X,
   ShieldCheck,
+  UserCheck,
+  LayoutList,
 } from 'lucide-react'
 
 interface NavItem {
@@ -25,11 +26,11 @@ interface NavItem {
 
 const adminNav: NavItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: <LayoutDashboard size={17} /> },
-  { label: 'Data Jemaat', to: '/admin/jemaat', icon: <Users size={17} /> },
   { label: 'Berita', to: '/admin/berita', icon: <Newspaper size={17} /> },
-  { label: 'Renungan', to: '/admin/renungan', icon: <BookOpen size={17} /> },
   { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: <CalendarDays size={17} /> },
+  { label: 'Pengurus', to: '/admin/pengurus', icon: <UserCheck size={17} /> },
   { label: 'Komisi', to: '/admin/komisi', icon: <Building2 size={17} /> },
+  { label: 'Bidang', to: '/admin/bidang', icon: <LayoutList size={17} /> },
   { label: 'Galeri', to: '/admin/galeri', icon: <Images size={17} /> },
   { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: <Wallet size={17} /> },
 ]

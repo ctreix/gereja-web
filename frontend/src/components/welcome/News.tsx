@@ -44,7 +44,7 @@ export default function News() {
   const rest = displayItems.slice(1, 3)
 
   return (
-    <section id="berita" className="py-36 md:py-48 bg-ivory-100">
+    <section id="berita" className="py-12 md:py-24 bg-ivory-100 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {loading ? <NewsSkeleton /> : (
           <>

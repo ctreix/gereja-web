@@ -35,7 +35,7 @@ function getTag(name: string): string {
   return 'Ibadah Raya'
 }
 
-export default function JemaatJadwalPage() {
+export default function JadwalPage() {
   useEffect(() => {
     document.title = 'Jadwal Ibadah - DSCM Batu'
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Jadwal ibadah dan persekutuan Gereja DSCM Batu.')

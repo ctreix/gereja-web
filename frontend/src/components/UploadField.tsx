@@ -1,5 +1,6 @@
 import { type ChangeEvent, type RefObject } from 'react'
-import { useImageUpload, formatFileSize, type ImageUploadResult } from '@/hooks/useImageUpload'
+import { useImageUpload, formatFileSize, type ImageUploadResult, type ImageValidationWarnings } from '@/hooks/useImageUpload'
+import type { ImageSpec } from '@/lib/imageSpecs'
 
 interface UploadFieldProps {
   /** Label for the upload field (e.g. "Thumbnail", "Cover Image") */
@@ -16,6 +17,8 @@ interface UploadFieldProps {
   multiple?: boolean
   /** Optional: extra hint text */
   hint?: string
+  /** Image specification guide (shows recommended size, format, ratio, max size) */
+  spec?: ImageSpec
   /** Whether this field is required */
   required?: boolean
   /** Whether the form is currently saving */
@@ -25,8 +28,11 @@ interface UploadFieldProps {
 /**
  * Reusable upload field component with:
  * - File selection with validation
+ * - Image spec guide (recommended size, format, ratio, max file size)
  * - Local preview (immediately after selecting)
  * - Server preview (existing image from edit)
+ * - Smart dimension warnings (too small, too large, ratio mismatch)
+ * - Format and size validation with user-friendly messages
  * - Debug panel (dev only)
  * - Error display
  */
@@ -38,6 +44,7 @@ export default function UploadField({
   accept = 'image/*',
   multiple = false,
   hint,
+  spec,
   required = false,
   saving = false,
 }: UploadFieldProps) {
@@ -52,6 +59,10 @@ export default function UploadField({
   const showLocalPreview = upload.preview && !upload.isProcessing
   const showServerPreview = existingUrl && !upload.file && !upload.preview
 
+  const warnings = upload.warnings
+  const hasWarnings = warnings.tooSmall || warnings.tooLarge || warnings.ratioMismatch
+  const hasErrors = warnings.formatError || warnings.sizeError
+
   return (
     <div>
       <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">
@@ -59,6 +70,22 @@ export default function UploadField({
         {required && <span className="text-red-500 ml-0.5">*</span>}
       </label>
 
+      {/* ─── Spec Guide Card ─────────────────────────────────────────────── */}
+      {spec && (
+        <div className="mb-3 p-3 rounded-xl bg-gold-50/70 border border-gold-200/60">
+          <p className="font-sans text-[10px] font-bold uppercase tracking-[0.12em] text-gold-700 mb-2">
+            Panduan Gambar — {spec.module}
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <SpecItem label="Ukuran" value={spec.recommended} />
+            {spec.ratio && <SpecItem label="Rasio" value={spec.ratio} />}
+            <SpecItem label="Format" value={spec.formats} />
+            <SpecItem label="Maks" value={`${spec.maxSizeMB} MB`} />
+          </div>
+        </div>
+      )}
+
+      {/* ─── File Input ──────────────────────────────────────────────────── */}
       <input
         ref={inputRef as RefObject<HTMLInputElement>}
         type="file"
@@ -73,14 +100,17 @@ export default function UploadField({
         <p className="text-xs text-ink-400 mt-1">{hint}</p>
       )}
 
-      {/* Validation error */}
+      {/* ─── Validation Error (blocking) ─────────────────────────────────── */}
       {upload.error && (
-        <p className="mt-2 text-red-600 text-xs flex items-center gap-1">
-          ⚠️ {upload.error}
-        </p>
+        <div className="mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed whitespace-pre-line">
+          <p className="font-bold flex items-center gap-1 mb-0.5">
+            <span>⚠️</span> File tidak dapat digunakan
+          </p>
+          <p>{upload.error}</p>
+        </div>
       )}
 
-      {/* Processing spinner */}
+      {/* ─── Processing Spinner ─────────────────────────────────────────── */}
       {upload.isProcessing && (
         <p className="mt-2 text-gold-600 text-xs flex items-center gap-1">
           <span className="w-3 h-3 border-2 border-gold-600 border-t-transparent rounded-full animate-spin" />
@@ -88,32 +118,72 @@ export default function UploadField({
         </p>
       )}
 
-      {/* Preview area */}
-      {(showLocalPreview || showServerPreview) && (
-        <div className="mt-3 relative inline-block">
-          <img
-            src={showLocalPreview ? upload.preview : (existingUrl || '')}
-            alt="Preview"
-            className="h-32 w-48 object-cover rounded-xl border border-ivory-200"
-          />
-          {showLocalPreview && (
-            <button
-              type="button"
-              onClick={upload.clear}
-              className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-xs flex items-center justify-center transition"
-              title="Hapus file"
-            >
-              ✕
-            </button>
+      {/* ─── Smart Warnings (non-blocking) ───────────────────────────────── */}
+      {hasWarnings && !upload.error && (
+        <div className="mt-2 space-y-1.5">
+          {warnings.tooSmall && (
+            <WarningBadge
+              icon="📏"
+              title="Gambar terlalu kecil"
+              message={warnings.tooSmall}
+            />
+          )}
+          {warnings.tooLarge && (
+            <WarningBadge
+              icon="📐"
+              title="Ukuran berlebih"
+              message={warnings.tooLarge}
+            />
+          )}
+          {warnings.ratioMismatch && (
+            <WarningBadge
+              icon="🔄"
+              title="Rasio tidak sesuai"
+              message={warnings.ratioMismatch}
+            />
           )}
         </div>
       )}
 
-      {/* File info */}
-      {upload.file && (
-        <p className="mt-1.5 text-xs text-ink-400">
-          {upload.fileName} ({formatFileSize(upload.fileSize)})
-        </p>
+      {/* ─── Preview Area ───────────────────────────────────────────────── */}
+      {(showLocalPreview || showServerPreview) && (
+        <div className="mt-3 relative">
+          {/* Image preview */}
+          <div className="relative inline-block rounded-xl overflow-hidden border border-ivory-200 shadow-[0_2px_12px_rgba(18,18,17,0.06)]">
+            <img
+              src={showLocalPreview ? upload.preview : (existingUrl || '')}
+              alt="Preview"
+              className="max-h-48 w-auto object-contain bg-ivory-50"
+              style={{ minHeight: '80px', minWidth: '120px' }}
+            />
+            {showLocalPreview && (
+              <button
+                type="button"
+                onClick={upload.clear}
+                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-xs flex items-center justify-center transition shadow-md"
+                title="Hapus file"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Image info */}
+          <div className="mt-1.5 text-[11px] text-ink-400 font-sans space-y-0.5">
+            {upload.fileName && (
+              <p className="font-medium text-ink-500">{upload.fileName}</p>
+            )}
+            {upload.dimensions && (
+              <p>
+                {upload.dimensions.width} × {upload.dimensions.height} px
+                {upload.file && <> · {formatFileSize(upload.fileSize)}</>}
+              </p>
+            )}
+            {!upload.dimensions && upload.file && (
+              <p>{formatFileSize(upload.fileSize)}</p>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ─── DEV DEBUG PANEL ─────────────────────────────────────────── */}
@@ -126,13 +196,48 @@ export default function UploadField({
             <div>File: <span className="text-ink-700">{upload.fileName || '(none)'}</span></div>
             <div>Size: <span className="text-ink-700">{upload.file ? formatFileSize(upload.fileSize) : '-'}</span></div>
             <div>Type: <span className="text-ink-700">{upload.file?.type || '-'}</span></div>
+            <div>Dimensions: <span className="text-ink-700">{upload.dimensions ? `${upload.dimensions.width}×${upload.dimensions.height}` : '(not loaded)'}</span></div>
             <div>Preview: <span className="text-ink-700">{upload.preview ? `${upload.preview.slice(0, 40)}...` : '(none)'}</span></div>
             <div>Saved on server: <span className={existingUrl ? 'text-green-600 font-semibold' : 'text-red-500 font-semibold'}>{existingUrl ? '✅ Yes' : '❌ No'}</span></div>
             {existingUrl && <div>Server URL: <span className="text-ink-700 break-all">{existingUrl}</span></div>}
             <div>Mode: <span className="text-ink-700">{existingUrl ? 'Edit (existing image)' : (upload.file ? 'Create (new file selected)' : 'Empty')}</span></div>
+            {spec && <div>Spec: <span className="text-ink-700">{spec.module}</span></div>}
           </div>
         </details>
       )}
+    </div>
+  )
+}
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+/** Single spec item in the guide card */
+function SpecItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+      <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">{label}</p>
+      <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{value}</p>
+    </div>
+  )
+}
+
+/** Non-blocking warning badge */
+function WarningBadge({
+  icon,
+  title,
+  message,
+}: {
+  icon: string
+  title: string
+  message: string
+}) {
+  return (
+    <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80">
+      <span className="text-sm shrink-0 mt-0.5">{icon}</span>
+      <div>
+        <p className="font-sans text-[11px] font-bold text-amber-800">{title}</p>
+        <p className="font-sans text-[11px] text-amber-700 leading-relaxed mt-0.5">{message}</p>
+      </div>
     </div>
   )
 }

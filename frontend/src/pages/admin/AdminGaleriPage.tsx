@@ -3,6 +3,7 @@ import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useImageUpload, formatFileSize } from '@/hooks/useImageUpload'
+import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { GaleriAlbum, GaleriFoto } from '@/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -15,6 +16,7 @@ const emptyForm = {
 
 const ALLOWED_FORMATS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
 const MAX_FILE_SIZE = 5 * 1024 * 1024
+const GALERI_FOTO_SPEC = IMAGE_SPECS.galeriFoto
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -384,15 +386,28 @@ export default function AdminGaleriPage() {
   }
 
   // ── Handle cover upload ─────────────────────────────────────────────────
-  const coverUpload = useImageUpload()
+  const coverUpload = useImageUpload(IMAGE_SPECS.galeriCover)
 
   // ── Validate a single file (reusable for multi-upload) ──────────────
-  const validateImageFile = (file: File): string | null => {
+  const validateImageFile = async (file: File): Promise<string | null> => {
+    // Format check
     if (!ALLOWED_FORMATS.includes(file.type)) {
-      return `Format "${file.type || 'tidak dikenal'}" tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.`
+      const ext = file.name.split('.').pop()?.toUpperCase() || file.type?.split('/')[1]?.toUpperCase() || 'tidak dikenal'
+      return `Format "${ext}" tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.`
     }
+    // Size check
     if (file.size > MAX_FILE_SIZE) {
       return `Ukuran "${file.name}" terlalu besar (${formatFileSize(file.size)}). Maksimal 5 MB per file.`
+    }
+    // Dimension check: minimal 1200 px lebar
+    try {
+      const dataUrl = await readFileAsDataUrl(file)
+      const dims = await loadImageDimensions(dataUrl)
+      if (GALERI_FOTO_SPEC.minWidth && dims.width < GALERI_FOTO_SPEC.minWidth) {
+        return `Gambar "${file.name}" terlalu kecil: ${dims.width} × ${dims.height} px. Minimal lebar ${GALERI_FOTO_SPEC.minWidth} px agar terlihat baik di galeri.`
+      }
+    } catch {
+      // Jika gagal baca dimensi, tidak perlu blokir
     }
     return null
   }
@@ -409,7 +424,7 @@ export default function AdminGaleriPage() {
     // Validate each file first
     const validItems: { file: File; dataUrl: string }[] = []
     for (let i = 0; i < files.length; i++) {
-      const err = validateImageFile(files[i])
+      const err = await validateImageFile(files[i])
       if (err) {
         setMultiUploadError(err)
         if (fileInputRef.current) fileInputRef.current.value = ''
@@ -484,17 +499,6 @@ export default function AdminGaleriPage() {
 
       // Reload albums
       await fetchAlbums()
-
-      // ── Post-upload verification (Requirement #11) ─────────────────
-      if (editingId) {
-        try {
-          const verify = await api.get<GaleriAlbum>(`/admin/galeri/${editingId}`)
-          const savedUrl = (verify.data as any).image_url || (verify.data as any).cover_image
-          if (!savedUrl) {
-            console.warn('[UPLOAD WARN] Cover image saved but URL is empty in response')
-          }
-        } catch { /* silent */ }
-      }
 
       setView('list')
       setEditingId(null)
@@ -574,7 +578,7 @@ export default function AdminGaleriPage() {
       const file = input.files?.[0]
       if (!file) return
 
-      const err = validateImageFile(file)
+      const err = await validateImageFile(file)
       if (err) {
         setErrorMsg(err)
         return
@@ -732,7 +736,7 @@ export default function AdminGaleriPage() {
         label="Cover Album"
         upload={coverUpload}
         existingUrl={existingCover || undefined}
-        hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+        spec={IMAGE_SPECS.galeriCover}
         saving={saving}
       />
 
@@ -749,7 +753,25 @@ export default function AdminGaleriPage() {
           onChange={handleImagesUpload}
           className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
         />
-        <p className="text-xs text-ink-400 mt-1">Bisa pilih banyak foto sekaligus (CTRL+klik / Shift+klik). Format: JPG, PNG, WebP, GIF. Maks 5 MB per foto.</p>
+        <div className="mt-2 mb-3 p-3 rounded-xl bg-gold-50/70 border border-gold-200/60">
+          <p className="font-sans text-[10px] font-bold uppercase tracking-[0.12em] text-gold-700 mb-2">
+            Panduan Gambar — {IMAGE_SPECS.galeriFoto.module}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+              <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Ukuran</p>
+              <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.recommended}</p>
+            </div>
+            <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+              <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Format</p>
+              <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.formats}</p>
+            </div>
+            <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+              <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Maks</p>
+              <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.maxSizeMB} MB</p>
+            </div>
+          </div>
+        </div>
 
         {multiUploadError && (
           <p className="mt-2 text-red-600 text-xs flex items-center gap-1">⚠️ {multiUploadError}</p>
@@ -924,7 +946,7 @@ export default function AdminGaleriPage() {
                   if (!files || files.length === 0) return
 
                   for (let i = 0; i < files.length; i++) {
-                    const err = validateImageFile(files[i])
+                    const err = await validateImageFile(files[i])
                     if (err) {
                       setErrorMsg(err)
                       if (e.target) (e.target as HTMLInputElement).value = ''
@@ -954,6 +976,25 @@ export default function AdminGaleriPage() {
                 className="w-full text-sm text-ink-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer cursor-pointer file:transition"
               />
               <p className="text-xs text-ink-400 mt-1">Bisa pilih banyak foto sekaligus (CTRL+klik / Shift+klik). Format: JPG, PNG, WebP, GIF. Maks 5 MB per foto.</p>
+              <div className="mt-2 p-3 rounded-xl bg-gold-50/70 border border-gold-200/60">
+                <p className="font-sans text-[10px] font-bold uppercase tracking-[0.12em] text-gold-700 mb-2">
+                  Panduan Gambar — {IMAGE_SPECS.galeriFoto.module}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+                    <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Ukuran</p>
+                    <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.recommended}</p>
+                  </div>
+                  <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+                    <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Format</p>
+                    <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.formats}</p>
+                  </div>
+                  <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
+                    <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">Maks</p>
+                    <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{IMAGE_SPECS.galeriFoto.maxSizeMB} MB</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Foto Grid with actions */}

@@ -17,28 +17,46 @@ export interface JadwalIbadah {
   updated_at?: string
 }
 
+export interface DashboardChartBulanan {
+  bulan: number
+  total_pemasukan: number
+  total_pengeluaran: number
+}
+
+export interface RecentBerita {
+  id: number
+  judul: string
+  kategori: string
+  tanggal: string
+  status: 'draft' | 'publish'
+}
+
+export interface RecentJadwal {
+  id: number
+  nama_ibadah: string
+  hari: string
+  jam_mulai: string
+  status: 'draft' | 'publish'
+}
+
 export interface AdminDashboard {
-  total_jemaat: number
+  total_users: number
   total_jadwal: number
   total_berita: number
   total_komisi: number
   total_album: number
+  total_pengurus: number
+  total_bidang: number
   ringkasan_keuangan: {
     total_pemasukan: number
     total_pengeluaran: number
     saldo: number
   }
+  chart_bulanan: DashboardChartBulanan[]
+  recent_berita: RecentBerita[]
+  recent_jadwal: RecentJadwal[]
 }
 
-export interface JemaatDashboard {
-  user: User
-  jadwal: JadwalIbadah[]
-  keuangan: {
-    total_pemasukan: number
-    total_pengeluaran: number
-    saldo: number
-  }
-}
 
 export interface PaginatedResponse<T> {
   data: T[]
@@ -103,14 +121,88 @@ export interface Komisi {
   status?: 'draft' | 'publish'
 }
 
+export interface RincianKeuangan {
+  id: number
+  laporan_id: number
+  jenis: 'pemasukan' | 'pengeluaran'
+  kategori: string
+  deskripsi: string | null
+  jumlah: number
+  created_at?: string
+  updated_at?: string
+}
+
 export interface LaporanKeuangan {
   id: number
   judul: string
   periode: string
+  bulan: number | null
+  tahun: number | null
   total_pemasukan: number
   total_pengeluaran: number
   saldo: number
+  saldo_awal: number
   deskripsi: string
   status: 'draft' | 'publish'
+  rincian?: RincianKeuangan[]
   created_at?: string
+  updated_at?: string
+}
+
+export interface ChartDataPoint {
+  bulan: number
+  total_pemasukan: number
+  total_pengeluaran: number
+}
+
+export interface ChartDataResponse {
+  tahun: number
+  data: ChartDataPoint[]
+}
+
+export interface Pengurus {
+  id: number
+  nama: string
+  foto: string | null
+  jabatan: string
+  kategori: 'gembala_sidang' | 'majelis' | 'komisi'
+  komisi_id: number | null
+  deskripsi: string | null
+  urutan: number
+  status: 'draft' | 'publish'
+  created_at?: string
+  updated_at?: string
+}
+
+export interface AnggotaBidang {
+  id: number
+  bidang_id: number
+  nama: string
+  foto: string | null
+  jabatan: string | null
+  urutan: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface Bidang {
+  id: number
+  nama: string
+  foto: string | null
+  ketua: string
+  deskripsi: string | null
+  icon: string | null
+  warna: string | null
+  urutan: number
+  status: 'draft' | 'publish'
+  created_at?: string
+  updated_at?: string
+  anggota: AnggotaBidang[]
+}
+
+export interface Organisasi {
+  gembala_sidang: Pengurus[]
+  majelis: Pengurus[]
+  komisi: Komisi[]
+  bidang: Bidang[]
 }

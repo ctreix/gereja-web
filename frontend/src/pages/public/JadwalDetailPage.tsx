@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, Clock, MapPin, User, Calendar } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
 import type { JadwalIbadah } from '@/types'
@@ -12,10 +13,6 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export default function JadwalDetailPage() {
   const { id } = useParams<{ id: string }>()
-
-  useEffect(() => {
-    document.title = 'Detail Jadwal - DSCM Batu'
-  }, [])
 
   const [item, setItem] = useState<JadwalIbadah | null>(null)
   const [loading, setLoading] = useState(true)
@@ -26,7 +23,6 @@ export default function JadwalDetailPage() {
     api.get<JadwalIbadah>(`/jadwal/${id}`)
       .then(res => {
         setItem(res.data)
-        document.title = `${res.data.nama_ibadah} - DSCM Batu`
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
@@ -35,6 +31,7 @@ export default function JadwalDetailPage() {
   if (loading) {
     return (
       <PublicLayout>
+        <SEO title="Memuat..." description="" noIndex />
         <DetailPageSkeleton />
       </PublicLayout>
     )
@@ -43,6 +40,7 @@ export default function JadwalDetailPage() {
   if (notFound || !item) {
     return (
       <PublicLayout>
+        <SEO title="Jadwal Tidak Ditemukan" description="Jadwal ibadah yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
             <p className="text-6xl mb-5">🔍</p>
@@ -59,6 +57,11 @@ export default function JadwalDetailPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={item.nama_ibadah}
+        description={`Jadwal ibadah ${item.nama_ibadah} setiap ${item.hari} pukul ${item.jam_mulai.slice(0, 5)} WIB di ${item.lokasi}.`}
+        path={`/jadwal/${item.id}`}
+      />
       {/* ── Banner Hero ── */}
       <section className="relative bg-ink-950 overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
         <div className="absolute inset-0">

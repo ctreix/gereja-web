@@ -4,6 +4,7 @@ import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { useImageUpload } from '@/hooks/useImageUpload'
+import { IMAGE_SPECS } from '@/lib/imageSpecs'
 
 interface WebsiteSettings {
   nama_gereja: string; logo: string | null; hero_image: string | null; tentang_gereja: string
@@ -38,8 +39,8 @@ export default function AdminPengaturanPage() {
   const [form, setForm] = useState<WebsiteSettings>(defaultSettings)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const logoUpload = useImageUpload()
-  const heroUpload = useImageUpload()
+  const logoUpload = useImageUpload(IMAGE_SPECS.logo)
+  const heroUpload = useImageUpload(IMAGE_SPECS.hero)
 
   const loadData = async () => {
     try { const res = await api.get<WebsiteSettings>('/admin/pengaturan-website'); setForm(res.data) }
@@ -98,14 +99,14 @@ export default function AdminPengaturanPage() {
                 label="Logo Gereja"
                 upload={logoUpload}
                 existingUrl={form.logo}
-                hint="Format: JPG, PNG, WebP. Maks 5 MB."
+                spec={IMAGE_SPECS.logo}
                 saving={saving}
               />
               <UploadField
                 label="Hero Image"
                 upload={heroUpload}
                 existingUrl={form.hero_image}
-                hint="Format: JPG, PNG, WebP. Maks 5 MB. Recommended: 1920x1080"
+                spec={IMAGE_SPECS.hero}
                 saving={saving}
               />
             </div>

@@ -21,7 +21,7 @@ const WARNA: Record<string, string> = {
 
 const ITEMS_PER_PAGE = 6
 
-export default function JemaatBeritaPage() {
+export default function BeritaPage() {
   const [berita, setBerita] = useState<Berita[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')

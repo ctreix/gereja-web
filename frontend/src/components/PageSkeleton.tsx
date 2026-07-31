@@ -14,7 +14,7 @@ export function SkeletonBlock({ className = '', style, ...rest }: HTMLAttributes
   )
 }
 
-/** Skeleton: halaman grid (galeri, berita, komisi, renungan) */
+/** Skeleton: halaman grid (galeri, berita, komisi, bidang) */
 export function GridPageSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="max-w-7xl mx-auto px-6 sm:px-12 pb-16">

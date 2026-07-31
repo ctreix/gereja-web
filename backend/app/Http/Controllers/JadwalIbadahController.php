@@ -56,6 +56,14 @@ class JadwalIbadahController extends Controller
     {
         $jadwal = JadwalIbadah::findOrFail($id);
 
+        // Public: hanya boleh lihat yang published
+        // Admin: bisa lihat draft
+        if ($jadwal->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Jadwal tidak ditemukan.');
+            }
+        }
+
         return response()->json($jadwal);
     }
 

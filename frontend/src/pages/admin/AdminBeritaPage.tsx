@@ -3,6 +3,7 @@ import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
+import { IMAGE_SPECS } from '@/lib/imageSpecs'
 
 interface Berita {
   id: number
@@ -31,7 +32,7 @@ export default function AdminBeritaPage() {
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [saving, setSaving] = useState(false)
-  const thumbnail = useImageUpload()
+  const thumbnail = useImageUpload(IMAGE_SPECS.berita)
 
   const loadData = async () => {
     try { const res = await api.get<Berita[]>('/admin/berita'); setItems(res.data); return res.data }
@@ -63,16 +64,9 @@ export default function AdminBeritaPage() {
       flash(isUpdate ? 'Berita berhasil diperbarui.' : 'Berita berhasil ditambahkan.')
       const fresh = await loadData()
 
-      // ── Post-upload verification (Requirement #11) ─────────────────
-      const target = editing ? fresh.find(i => i.id === editing.id) : fresh[0]
-      if (target && !target.thumbnail) {
-        console.warn('[UPLOAD WARN] Berita saved but thumbnail field is empty after refetch')
-      }
-
       setFormOpen(false); setEditing(null); setForm(defaultForm); thumbnail.clear()
     } catch (err) {
       flash(getApiError(err, 'Gagal menyimpan berita.'))
-      if (import.meta.env.DEV) console.error('[UPLOAD ERROR]', err)
     } finally {
       setSaving(false)
     }
@@ -143,7 +137,7 @@ export default function AdminBeritaPage() {
                 label="Thumbnail (opsional)"
                 upload={thumbnail}
                 existingUrl={editing?.thumbnail}
-                hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+                spec={IMAGE_SPECS.berita}
                 saving={saving}
               />
               <div className="flex gap-3 pt-2">

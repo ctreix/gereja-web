@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, Info, Users, Calendar, Clock } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
@@ -13,11 +14,6 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export default function KomisiDetailPage() {
   const { id } = useParams<{ id: string }>()
-
-  useEffect(() => {
-    document.title = 'Detail Komisi - DSCM Batu'
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Detail komisi dan pelayanan Gereja DSCM Batu.')
-  }, [])
 
   const [item, setItem] = useState<Komisi | null>(null)
   const [loading, setLoading] = useState(true)
@@ -34,6 +30,7 @@ export default function KomisiDetailPage() {
   if (loading) {
     return (
       <PublicLayout>
+        <SEO title="Memuat..." description="" noIndex />
         <DetailPageSkeleton />
       </PublicLayout>
     )
@@ -42,6 +39,7 @@ export default function KomisiDetailPage() {
   if (notFound || !item) {
     return (
       <PublicLayout>
+        <SEO title="Komisi Tidak Ditemukan" description="Komisi yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
             <p className="text-6xl mb-5">🔍</p>
@@ -58,6 +56,12 @@ export default function KomisiDetailPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={item.nama}
+        description={item.deskripsi ? item.deskripsi.slice(0, 160) + (item.deskripsi.length > 160 ? '...' : '') : `Komisi ${item.nama} di Gereja DSCM Batu`}
+        path={`/komisi/${item.id}`}
+        image={getImageUrl(item.foto)}
+      />
       {/* ── Banner Hero ── */}
       <section className="relative bg-ink-950 overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
         <div className="absolute inset-0">

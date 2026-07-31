@@ -1,139 +1,31 @@
-import { useState, useEffect, useRef, type MouseEvent } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, Shield, LayoutDashboard, LogOut, ChevronDown } from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
-import { navigateToSection } from '@/lib/utils'
+import { Menu, X } from 'lucide-react'
+import { useLandingNavigation } from '@/hooks/useLandingNavigation'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-interface NavLink {
-  name: string
-  /** ID dari section di Landing Page. 'home' untuk Hero (Home). */
-  sectionId: string
-  /**
-   * Route untuk active state di halaman lain.
-   * Kosong untuk section-only links (Home, Tentang, Kontak) — tidak pernah aktif di page lain.
-   */
-  route: string
+/**
+ * SATU handler untuk semua klik di navbar (desktop + mobile).
+ * - Di landing → e.preventDefault() + scrollToAndActivate (Langsung active + smooth scroll)
+ * - Di page lain → biarkan <Link to="/"> navigate, ScrollToTop handle scroll via state
+ * - Menu selalu ditutup setelah klik
+ */
+function handleNavLinkClick(e: React.MouseEvent, sectionId: string, isLanding: boolean, closeMenu: () => void, scrollToAndActivate: (sectionId: string) => void) {
+  closeMenu()
+  if (isLanding) {
+    e.preventDefault()
+    scrollToAndActivate(sectionId)
+  }
+  // Jika tidak di landing: <Link to="/" state={{ scrollTo: sectionId }}> akan navigate
+  // ScrollToTop membaca state.scrollTo dan scroll ke section setelah mount
 }
 
-const links: NavLink[] = [
-  { name: 'Home',             sectionId: 'home',           route: '' },
-  { name: 'Tentang',          sectionId: 'tentang',          route: '' },
-  { name: 'Jadwal Ibadah',    sectionId: 'jadwal',           route: '/jadwal' },
-  { name: 'Komisi',           sectionId: 'komisi',           route: '/komisi' },
-  { name: 'Berita',           sectionId: 'berita',           route: '/berita' },
-  { name: 'Renungan',         sectionId: 'renungan',         route: '/renungan' },
-  { name: 'Galeri',           sectionId: 'galeri',           route: '/galeri' },
-  { name: 'Laporan Keuangan', sectionId: 'laporan-keuangan', route: '/laporan-keuangan' },
-  { name: 'Kontak',           sectionId: 'kontak',           route: '' },
-]
-
 export default function PublicNavbar() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
+  const { links, isLanding, scrolled, isActive, scrollToAndActivate } = useLandingNavigation()
   const [open, setOpen] = useState(false)
-  const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [activeSection, setActiveSection] = useState<string>('')
-  const dropdownRef = useRef<HTMLDivElement>(null)
-
-  const isLanding = location.pathname === '/'
-
-  // Click outside to close dropdown
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside as any)
-    return () => document.removeEventListener('mousedown', handleClickOutside as any)
-  }, [])
-
-  // SATU scroll handler: scrolled state + distance-based active section detection
-  useEffect(() => {
-    const sectionIds = links.filter(l => l.sectionId).map(l => l.sectionId)
-
-    const onScroll = () => {
-      setScrolled(window.scrollY > 48)
-
-      if (!isLanding) return
-
-      const headerEl = document.querySelector('header')
-      const navbarHeight = headerEl?.offsetHeight || 80
-
-      let bestId = ''
-      let minDist = Infinity
-
-      for (const id of sectionIds) {
-        const el = document.getElementById(id)
-        if (!el) continue
-
-        const top = el.getBoundingClientRect().top
-        const dist = Math.abs(top - navbarHeight)
-
-        if (dist < minDist) {
-          minDist = dist
-          bestId = id
-        }
-      }
-
-      if (bestId) {
-        setActiveSection(bestId)
-      } else if (window.scrollY < 50) {
-        setActiveSection('home')
-      }
-    }
-
-    onScroll() // initial
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [isLanding])
-
-  const handleLogout = async () => {
-    await logout()
-    setOpen(false)
-    setDropdownOpen(false)
-    navigate('/')
-  }
-
-  const isAdmin = user?.role === 'admin'
-  const initial = user?.name?.charAt(0).toUpperCase() || '?'
-
-  /**
-   * Active state:
-   * - Landing → berdasarkan distance-based scroll algorithm.
-   * - Halaman lain → berdasarkan route (pathname cocok).
-   *   Section-only links (Home, Tentang, Kontak) tidak pernah aktif di page lain.
-   */
-  const isLinkActive = (link: NavLink): boolean => {
-    if (isLanding) return activeSection === link.sectionId
-    if (!link.route) return false
-    return location.pathname === link.route || location.pathname.startsWith(link.route + '/')
-  }
-
-  const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, link: NavLink) => {
-    e.preventDefault()
-
-    if (isLanding) {
-      // Landing mode: smooth scroll — scroll event menentukan active menu
-      navigateToSection(link.sectionId, navigate, true)
-    } else {
-      // Inner page mode: langsung navigasi ke halaman tujuan
-      if (link.route) {
-        navigate(link.route)
-      } else {
-        // Section-only (Home, Tentang, Kontak) → landing
-        navigate('/', { state: link.sectionId ? { scrollTo: link.sectionId } : undefined })
-      }
-    }
-
-    setOpen(false)
-    setDropdownOpen(false)
-  }
+  const closeMenu = () => setOpen(false)
 
   return (
     <>
@@ -145,8 +37,12 @@ export default function PublicNavbar() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-6 sm:px-12 flex items-center justify-between">
-          {/* Logo */}
-          <Link to="/" onClick={() => { setOpen(false); setDropdownOpen(false) }} className="flex items-center gap-3.5 group shrink-0">
+          {/* Logo — selalu navigate ke landing */}
+          <Link
+            to="/"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3.5 group shrink-0"
+          >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-400 ${
                 isLanding && !scrolled
@@ -172,15 +68,16 @@ export default function PublicNavbar() {
             </div>
           </Link>
 
-          {/* Desktop Nav */}
+          {/* Desktop Nav — SEMUA link scroll ke section di landing */}
           <nav className="hidden lg:flex items-center gap-0.5">
-            {links.map(l => {
-              const active = isLinkActive(l)
+            {links.map(link => {
+              const active = isActive(link)
               return (
-                <a
-                  key={l.name}
-                  href={l.sectionId ? '/#' + l.sectionId : '/'}
-                  onClick={(e: MouseEvent<HTMLAnchorElement>) => handleNavClick(e, l)}
+                <Link
+                  key={link.name}
+                  to="/"
+                  state={{ scrollTo: link.sectionId }}
+                  onClick={(e: React.MouseEvent) => handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
                   className={`nav-link px-3 py-2 text-[13px] font-sans transition-colors duration-200 ${
                     active
                       ? isLanding && !scrolled
@@ -191,95 +88,15 @@ export default function PublicNavbar() {
                         : 'text-ink-600 hover:text-ink-950 font-medium'
                   }`}
                 >
-                  {l.name}
-                </a>
+                  {link.name}
+                </Link>
               )
             })}
-
-            {user ? (
-              <div className="relative ml-3" ref={dropdownRef}>
-                <button
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl transition-all duration-200 group ${
-                    isLanding && !scrolled ? 'hover:bg-white/10' : 'hover:bg-ivory-200'
-                  }`}
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-[0_2px_8px_rgba(202,145,24,0.2)] group-hover:scale-105 transition-all duration-300"
-                    style={{ background: 'linear-gradient(138deg, #CA9118, #A66E12)' }}
-                  >
-                    {initial}
-                  </div>
-                  <ChevronDown
-                    size={12}
-                    className={`transition-transform duration-200 ${
-                      dropdownOpen ? 'rotate-180' : ''
-                    } ${isLanding && !scrolled ? 'text-white/50' : 'text-ink-400'}`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {dropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                      transition={{ duration: 0.18, ease }}
-                      className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white border border-ivory-200 shadow-[0_12px_48px_rgba(18,18,17,0.10)] overflow-hidden"
-                    >
-                      <div className="px-5 py-4 border-b border-ivory-100">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0"
-                            style={{ background: 'linear-gradient(138deg, #CA9118, #A66E12)' }}
-                          >
-                            {initial}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-sans text-[13px] font-semibold text-ink-950 truncate">{user?.name}</p>
-                            <p className="font-sans text-[10px] uppercase tracking-wider font-bold text-gold-600 mt-0.5">Administrator</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-1.5">
-                        <Link
-                          to="/admin/dashboard"
-                          onClick={() => { setDropdownOpen(false); setOpen(false) }}
-                          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-[13px] font-sans font-medium text-ink-600 hover:text-gold-700 hover:bg-gold-50 transition-all duration-200"
-                        >
-                          <LayoutDashboard size={16} className="text-ink-400" />
-                          Dashboard Admin
-                        </Link>
-                        <button
-                          onClick={handleLogout}
-                          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-[13px] font-sans font-medium text-ink-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200"
-                        >
-                          <LogOut size={16} className="text-ink-400" />
-                          Keluar
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className={`flex items-center gap-2 font-sans font-bold text-[13px] px-5 py-2.5 rounded-xl transition-all duration-300 ${
-                  isLanding && !scrolled
-                    ? 'bg-white/10 text-white border border-white/20 hover:bg-white/18 backdrop-blur-sm'
-                    : 'bg-ink-950 text-white hover:bg-gold-700'
-                }`}
-              >
-                <Shield size={13} /> Masuk Admin
-              </Link>
-            )}
           </nav>
 
           {/* Mobile toggle */}
           <button
-            onClick={() => { setOpen(!open); setDropdownOpen(false) }}
+            onClick={() => setOpen(!open)}
             className={`lg:hidden p-2.5 rounded-xl transition-colors ${
               isLanding && !scrolled ? 'text-white hover:bg-white/10' : 'text-ink-950 hover:bg-ivory-200'
             }`}
@@ -311,82 +128,38 @@ export default function PublicNavbar() {
               transition={{ duration: 0.3, ease }}
               className="absolute top-0 left-0 right-0 bg-ink-950 border-b border-white/5 pt-24 pb-8 px-6"
             >
-              {user && (
-                <div className="flex items-center gap-3 mb-6 pb-6 border-b border-white/8">
-                  <div
-                    className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
-                    style={{ background: 'linear-gradient(138deg, #CA9118, #A66E12)' }}
-                  >
-                    {initial}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="text-white font-semibold text-sm truncate">{user.name}</p>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-gold-500/15 text-gold-300 border border-gold-500/20">
-                        Administrator
-                      </span>
-                    </div>
-                    <p className="text-white/50 text-xs mt-0.5 truncate">{user.email}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Nav links — mobile */}
+              {/* Nav links — mobile — SEMUA scroll, tidak ada route */}
               <div className="space-y-0.5 mb-8">
-                {links.map((l, i) => {
-                  const active = isLinkActive(l)
+                {links.map((link, i) => {
+                  const active = isActive(link)
                   return (
-                    <motion.a
-                      key={l.name}
-                      href={l.sectionId ? '/#' + l.sectionId : '/'}
-                      onClick={(e: MouseEvent<HTMLAnchorElement>) => handleNavClick(e, l)}
+                    <motion.div
+                      key={link.name}
                       initial={{ x: -16, opacity: 0 }}
                       animate={{ x: 0, opacity: 1 }}
                       transition={{ delay: 0.04 * i, ease }}
-                      className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-sans text-[15px] ${
-                        active
-                          ? 'text-gold-300 bg-white/8 font-semibold'
-                          : 'text-white/62 hover:text-white hover:bg-white/5'
-                      }`}
                     >
-                      <span className={`rounded-full shrink-0 transition-all ${
-                        active
-                          ? 'w-2.5 h-2.5 bg-gold-400'
-                          : 'w-1.5 h-1.5 bg-gold-500/60'
-                      }`} />
-                      {l.name}
-                    </motion.a>
+                      <Link
+                        to="/"
+                        state={{ scrollTo: link.sectionId }}
+                        onClick={(e: React.MouseEvent) => handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
+                        className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-sans text-[15px] ${
+                          active
+                            ? 'text-gold-300 bg-white/8 font-semibold'
+                            : 'text-white/62 hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        <span className={`rounded-full shrink-0 transition-all ${
+                          active
+                            ? 'w-2.5 h-2.5 bg-gold-400'
+                            : 'w-1.5 h-1.5 bg-gold-500/60'
+                        }`} />
+                        {link.name}
+                      </Link>
+                    </motion.div>
                   )
                 })}
               </div>
-
-              {user ? (
-                <>
-                  <Link
-                    to="/admin/dashboard"
-                    onClick={() => setOpen(false)}
-                    className="btn-primary w-full justify-center py-4 rounded-2xl mb-3"
-                  >
-                    <LayoutDashboard size={16} /> Dashboard Admin
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="btn-ghost-dark w-full justify-center py-4 rounded-2xl"
-                  >
-                    <LogOut size={16} /> Keluar
-                  </button>
-                </>
-              ) : (
-                <div className="flex gap-3">
-                  <Link
-                    to="/login"
-                    onClick={() => setOpen(false)}
-                    className="btn-primary flex-1 justify-center py-4 rounded-2xl"
-                  >
-                    <Shield size={16} /> Masuk Admin
-                  </Link>
-                </div>
-              )}
             </motion.div>
           </motion.div>
         )}

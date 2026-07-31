@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Pengurus;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class PengurusController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = Pengurus::orderBy('urutan')->orderBy('created_at', 'desc');
+
+        // Filter by kategori (optional)
+        if ($request->filled('kategori')) {
+            $query->where('kategori', $request->kategori);
+        }
+
+        // Public: hanya tampilkan yang published
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        return response()->json($query->get());
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama'      => 'required|string|max:255',
+            'jabatan'   => 'required|string|max:255',
+            'kategori'  => 'required|in:gembala_sidang,majelis,komisi',
+            'komisi_id' => 'nullable|exists:komisis,id',
+            'deskripsi' => 'nullable|string',
+            'urutan'    => 'nullable|integer|min:0',
+            'status'    => 'required|in:draft,publish',
+        ]);
+
+        // Handle foto upload
+        if ($request->hasFile('foto')) {
+            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $validated['foto'] = $request->file('foto')->store('pengurus', 'public');
+        }
+
+        $pengurus = Pengurus::create($validated);
+
+        return response()->json(['message' => 'Pengurus berhasil ditambahkan.', 'data' => $pengurus], 201);
+    }
+
+    public function show(Pengurus $pengurus): JsonResponse
+    {
+        if ($pengurus->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Pengurus tidak ditemukan.');
+            }
+        }
+
+        return response()->json($pengurus);
+    }
+
+    public function update(Request $request, Pengurus $pengurus): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama'      => 'required|string|max:255',
+            'jabatan'   => 'required|string|max:255',
+            'kategori'  => 'required|in:gembala_sidang,majelis,komisi',
+            'komisi_id' => 'nullable|exists:komisis,id',
+            'deskripsi' => 'nullable|string',
+            'urutan'    => 'nullable|integer|min:0',
+            'status'    => 'required|in:draft,publish',
+        ]);
+
+        if ($request->hasFile('foto')) {
+            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $oldRaw = $pengurus->getRawOriginal('foto');
+            if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+                Storage::disk('public')->delete($oldRaw);
+            }
+            $validated['foto'] = $request->file('foto')->store('pengurus', 'public');
+        }
+
+        $pengurus->update($validated);
+
+        return response()->json(['message' => 'Pengurus berhasil diperbarui.', 'data' => $pengurus]);
+    }
+
+    public function destroy(Pengurus $pengurus): JsonResponse
+    {
+        $oldRaw = $pengurus->getRawOriginal('foto');
+        if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
+            Storage::disk('public')->delete($oldRaw);
+        }
+
+        $pengurus->delete();
+        return response()->json(['message' => 'Pengurus berhasil dihapus.']);
+    }
+}

@@ -1,40 +1,26 @@
-import { type MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, MessageSquare, Video, ChevronRight, MapPin, Clock, Phone, Mail } from 'lucide-react'
-import { scrollToSection } from '@/lib/utils'
+import { useLandingNavigation } from '@/hooks/useLandingNavigation'
+import { scrollToSectionEl } from '@/lib/utils'
 
-const links = [
-  { label: 'Home', to: '/', hash: '' },
-  { label: 'Tentang Kami', to: '/#tentang', hash: 'tentang' },
-  { label: 'Jadwal Ibadah', to: '/jadwal', hash: '' },
-  { label: 'Komisi & Pelayanan', to: '/komisi', hash: '' },
-  { label: 'Berita & Pengumuman', to: '/berita', hash: '' },
-  { label: 'Renungan Rohani', to: '/renungan', hash: '' },
-  { label: 'Galeri Jemaat', to: '/galeri', hash: '' },
-  { label: 'Laporan Keuangan', to: '/laporan-keuangan', hash: '' },
-]
-
-function NavLink({ label, to, hash }: { label: string; to: string; hash: string }) {
+function FooterNavLink({ label, sectionId, onLanding }: { label: string; sectionId: string; onLanding: boolean }) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    scrollToSection(e, hash)
+    if (onLanding) {
+      e.preventDefault()
+      scrollToSectionEl(sectionId)
+    }
+    // Jika tidak di landing: <Link to="/" state={{ scrollTo: sectionId }}>
+    // akan navigate ke landing, ScrollToTop handle scroll
   }
 
-  // Anchor link — for section scroll
-  if (hash) {
-    return (
-      <a href={to}
-        onClick={handleClick}
-        className="font-sans text-sm text-white/36 hover:text-gold-400 flex items-center gap-2.5 transition-colors duration-200 group">
-        <ChevronRight size={11} className="text-gold-700/40 group-hover:text-gold-500 transition-colors shrink-0" />
-        {label}
-      </a>
-    )
-  }
-
-  // Router link — for page navigation
   return (
-    <Link to={to}
-      className="font-sans text-sm text-white/36 hover:text-gold-400 flex items-center gap-2.5 transition-colors duration-200 group">
+    <Link
+      to="/"
+      state={{ scrollTo: sectionId }}
+      onClick={handleClick}
+      className="font-sans text-sm text-white/36 hover:text-gold-400 flex items-center gap-2.5 transition-colors duration-200 group"
+    >
       <ChevronRight size={11} className="text-gold-700/40 group-hover:text-gold-500 transition-colors shrink-0" />
       {label}
     </Link>
@@ -42,8 +28,9 @@ function NavLink({ label, to, hash }: { label: string; to: string; hash: string 
 }
 
 export default function PublicFooter() {
+  const { footerLinks, isLanding } = useLandingNavigation()
   return (
-    <footer className="bg-ink-950 border-t border-white/5 pt-24 pb-10">
+    <footer id="page-footer" className="bg-ink-950 border-t border-white/5 pt-24 pb-10">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-14 mb-20">
 
@@ -86,9 +73,9 @@ export default function PublicFooter() {
               <span className="h-px w-5 bg-gold-600" /> Navigasi
             </h4>
             <ul className="space-y-3.5">
-              {links.map(l => (
-                <li key={l.label}>
-                  <NavLink label={l.label} to={l.to} hash={l.hash} />
+              {footerLinks.map(l => (
+                <li key={l.name}>
+                  <FooterNavLink label={l.name} sectionId={l.sectionId} onLanding={isLanding} />
                 </li>
               ))}
             </ul>

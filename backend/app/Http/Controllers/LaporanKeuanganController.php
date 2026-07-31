@@ -3,17 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\LaporanKeuangan;
+use App\Models\RincianKeuangan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LaporanKeuanganController extends Controller
 {
-    public function index(): JsonResponse
-    {
-        $query = LaporanKeuangan::orderBy('created_at', 'desc');
+    // ─── Kategori yang tersedia ─────────────────────────────────────────────
+    const KATEGORI_PEMASUKAN  = ['persembahan', 'perpuluhan', 'donasi', 'lainnya'];
+    const KATEGORI_PENGELUARAN = ['operasional', 'listrik', 'air', 'kegiatan', 'misi', 'sosial', 'pemeliharaan', 'lainnya'];
 
-        // Member: hanya tampilkan yang published
-        // Admin: tampilkan semua termasuk draft
+    /**
+     * Public: daftar laporan (ringkasan).
+     * Bisa difilter per bulan & tahun.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $query = LaporanKeuangan::with('rincian')->orderBy('tahun', 'desc')
+            ->orderBy('bulan', 'desc')
+            ->orderBy('created_at', 'desc');
+
+        // Filter by bulan & tahun
+        if ($request->filled('tahun')) {
+            $query->where('tahun', $request->tahun);
+        }
+        if ($request->filled('bulan')) {
+            $query->where('bulan', $request->bulan);
+        }
+
+        // Public: hanya tampilkan yang published
         if (!auth()->check() || !auth()->user()->isAdmin()) {
             $query->where('status', 'publish');
         }
@@ -21,43 +39,142 @@ class LaporanKeuanganController extends Controller
         return response()->json($query->get());
     }
 
+    /**
+     * Detail laporan dengan rincian.
+     */
+    public function show(LaporanKeuangan $laporanKeuangan): JsonResponse
+    {
+        if ($laporanKeuangan->status !== 'publish') {
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                abort(404, 'Laporan tidak ditemukan.');
+            }
+        }
+
+        $laporanKeuangan->load('rincian');
+        return response()->json($laporanKeuangan);
+    }
+
+    /**
+     * Store laporan baru (beserta rincian).
+     */
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'judul'             => 'required|string|max:255',
             'periode'           => 'required|string|max:100',
-            'total_pemasukan'   => 'required|numeric|min:0',
-            'total_pengeluaran' => 'required|numeric|min:0',
+            'bulan'             => 'nullable|integer|min:1|max:12',
+            'tahun'             => 'nullable|integer|min:2000|max:2099',
+            'saldo_awal'        => 'nullable|numeric|min:0',
             'deskripsi'         => 'nullable|string',
             'status'            => 'required|in:draft,publish',
+            'rincian'           => 'nullable|array',
+            'rincian.*.jenis'   => 'required|in:pemasukan,pengeluaran',
+            'rincian.*.kategori' => 'required|string|max:100',
+            'rincian.*.deskripsi' => 'nullable|string|max:500',
+            'rincian.*.jumlah'  => 'required|numeric|min:0',
         ]);
 
-        $validated['saldo'] = $validated['total_pemasukan'] - $validated['total_pengeluaran'];
-        $validated['user_id'] = auth()->id();
+        // Hitung total dari rincian
+        $totalPemasukan  = 0;
+        $totalPengeluaran = 0;
+
+        $rincianData = $request->input('rincian', []);
+        foreach ($rincianData as $r) {
+            if ($r['jenis'] === 'pemasukan') {
+                $totalPemasukan += (float) $r['jumlah'];
+            } else {
+                $totalPengeluaran += (float) $r['jumlah'];
+            }
+        }
+
+        $validated['total_pemasukan']  = $totalPemasukan;
+        $validated['total_pengeluaran'] = $totalPengeluaran;
+        $validated['saldo_awal']        = $request->input('saldo_awal', 0);
+        $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
+        $validated['user_id']           = auth()->id();
 
         $laporan = LaporanKeuangan::create($validated);
+
+        // Simpan rincian
+        foreach ($rincianData as $r) {
+            $laporan->rincian()->create([
+                'jenis'      => $r['jenis'],
+                'kategori'   => $r['kategori'],
+                'deskripsi'  => $r['deskripsi'] ?? null,
+                'jumlah'     => $r['jumlah'],
+            ]);
+        }
+
+        $laporan->load('rincian');
 
         return response()->json(['message' => 'Laporan keuangan berhasil ditambahkan.', 'data' => $laporan], 201);
     }
 
-    public function show(LaporanKeuangan $laporanKeuangan): JsonResponse
-    {
-        return response()->json($laporanKeuangan);
-    }
-
+    /**
+     * Update laporan (beserta rincian).
+     */
     public function update(Request $request, LaporanKeuangan $laporanKeuangan): JsonResponse
     {
         $validated = $request->validate([
             'judul'             => 'required|string|max:255',
             'periode'           => 'required|string|max:100',
-            'total_pemasukan'   => 'required|numeric|min:0',
-            'total_pengeluaran' => 'required|numeric|min:0',
+            'bulan'             => 'nullable|integer|min:1|max:12',
+            'tahun'             => 'nullable|integer|min:2000|max:2099',
+            'saldo_awal'        => 'nullable|numeric|min:0',
             'deskripsi'         => 'nullable|string',
             'status'            => 'required|in:draft,publish',
+            'rincian'           => 'nullable|array',
+            'rincian.*.id'      => 'nullable|integer|exists:rincian_keuangans,id',
+            'rincian.*.jenis'   => 'required|in:pemasukan,pengeluaran',
+            'rincian.*.kategori' => 'required|string|max:100',
+            'rincian.*.deskripsi' => 'nullable|string|max:500',
+            'rincian.*.jumlah'  => 'required|numeric|min:0',
         ]);
 
-        $validated['saldo'] = $validated['total_pemasukan'] - $validated['total_pengeluaran'];
+        // Hitung total dari rincian
+        $totalPemasukan  = 0;
+        $totalPengeluaran = 0;
+
+        $rincianData = $request->input('rincian', []);
+        $incomingIds = [];
+
+        foreach ($rincianData as $r) {
+            if ($r['jenis'] === 'pemasukan') {
+                $totalPemasukan += (float) $r['jumlah'];
+            } else {
+                $totalPengeluaran += (float) $r['jumlah'];
+            }
+
+            if (!empty($r['id'])) {
+                $incomingIds[] = $r['id'];
+                // Update existing
+                RincianKeuangan::where('id', $r['id'])->update([
+                    'jenis'      => $r['jenis'],
+                    'kategori'   => $r['kategori'],
+                    'deskripsi'  => $r['deskripsi'] ?? null,
+                    'jumlah'     => $r['jumlah'],
+                ]);
+            } else {
+                // Create new
+                $laporanKeuangan->rincian()->create([
+                    'jenis'      => $r['jenis'],
+                    'kategori'   => $r['kategori'],
+                    'deskripsi'  => $r['deskripsi'] ?? null,
+                    'jumlah'     => $r['jumlah'],
+                ]);
+            }
+        }
+
+        // Hapus rincian yang tidak ada di incomingIds
+        $laporanKeuangan->rincian()->whereNotIn('id', $incomingIds)->delete();
+
+        $validated['total_pemasukan']  = $totalPemasukan;
+        $validated['total_pengeluaran'] = $totalPengeluaran;
+        $validated['saldo_awal']        = $request->input('saldo_awal', $laporanKeuangan->saldo_awal);
+        $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
+
         $laporanKeuangan->update($validated);
+        $laporanKeuangan->load('rincian');
 
         return response()->json(['message' => 'Laporan keuangan berhasil diperbarui.', 'data' => $laporanKeuangan]);
     }
@@ -67,5 +184,60 @@ class LaporanKeuanganController extends Controller
         $laporanKeuangan->delete();
         return response()->json(['message' => 'Laporan keuangan berhasil dihapus.']);
     }
-}
 
+    /**
+     * Endpoint untuk grafik: data pemasukan & pengeluaran per bulan/tahun.
+     */
+    public function chartData(Request $request): JsonResponse
+    {
+        $tahun = $request->input('tahun', date('Y'));
+
+        $query = LaporanKeuangan::where('tahun', $tahun)->orderBy('bulan');
+
+        // Public: hanya data publish; Admin: semua termasuk draft
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        $laporan = $query->get(['bulan', 'total_pemasukan', 'total_pengeluaran']);
+
+        // Inisialisasi 12 bulan
+        $data = [];
+        for ($b = 1; $b <= 12; $b++) {
+            $data[] = [
+                'bulan'           => $b,
+                'total_pemasukan'  => 0,
+                'total_pengeluaran' => 0,
+            ];
+        }
+
+        foreach ($laporan as $l) {
+            if ($l->bulan >= 1 && $l->bulan <= 12) {
+                $data[$l->bulan - 1]['total_pemasukan']  = (float) $l->total_pemasukan;
+                $data[$l->bulan - 1]['total_pengeluaran'] = (float) $l->total_pengeluaran;
+            }
+        }
+
+        return response()->json([
+            'tahun' => (int) $tahun,
+            'data'  => $data,
+        ]);
+    }
+
+    /**
+     * Daftar tahun yang tersedia (untuk filter).
+     */
+    public function availableYears(): JsonResponse
+    {
+        $query = LaporanKeuangan::whereNotNull('tahun');
+
+        // Public: hanya tahun dengan data publish; Admin: semua
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $query->where('status', 'publish');
+        }
+
+        $years = $query->distinct()->orderBy('tahun', 'desc')->pluck('tahun');
+
+        return response()->json($years);
+    }
+}

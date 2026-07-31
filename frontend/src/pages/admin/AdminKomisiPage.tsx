@@ -3,6 +3,7 @@ import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
+import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { Komisi } from '@/types'
 
 const ICON_OPTIONS = ['🔥', '🌸', '🕊️', '⭐', '🎵', '❤️', '👏', '✝️', '🌿', '🎭', '📖', '👑']
@@ -17,7 +18,7 @@ export default function AdminKomisiPage() {
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [saving, setSaving] = useState(false)
-  const foto = useImageUpload()
+  const foto = useImageUpload(IMAGE_SPECS.komisi)
 
   const loadData = async () => {
     try { const res = await api.get<Komisi[]>('/admin/komisi'); setItems(res.data); return res.data }
@@ -49,16 +50,9 @@ export default function AdminKomisiPage() {
       flash(isUpdate ? 'Komisi berhasil diperbarui.' : 'Komisi berhasil ditambahkan.')
       const fresh = await loadData()
 
-      // ── Post-upload verification (Requirement #11) ─────────────────
-      const target = editing ? fresh.find(i => i.id === editing.id) : fresh[0]
-      if (target && !target.foto) {
-        console.warn('[UPLOAD WARN] Komisi saved but foto field is empty after refetch')
-      }
-
       setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
     } catch (err) {
       flash(getApiError(err, 'Gagal menyimpan komisi.'))
-      if (import.meta.env.DEV) console.error('[UPLOAD ERROR]', err)
     } finally {
       setSaving(false)
     }
@@ -111,7 +105,7 @@ export default function AdminKomisiPage() {
                 label="Foto / Gambar"
                 upload={foto}
                 existingUrl={editing?.foto}
-                hint="Format: JPG, PNG, WebP, GIF. Maks 5 MB."
+                spec={IMAGE_SPECS.komisi}
                 saving={saving}
               />
               <div>

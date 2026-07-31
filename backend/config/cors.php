@@ -21,9 +21,10 @@ return [
     'allowed_methods' => ['*'],
 
     'allowed_origins' => [
-        // In production, set FRONTEND_URL to your frontend's full URL (e.g. https://dscmbatu.org)
+        // In production, set FRONTEND_URL and ADMIN_URL to your frontend URLs
         // In development, it defaults to http://localhost:5173 (Vite dev server)
         env('FRONTEND_URL', 'http://localhost:5173'),
+        env('ADMIN_URL'), // e.g. https://admin.dscmbatu.org
     ],
 
     'allowed_origins_patterns' => [],

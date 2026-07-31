@@ -71,7 +71,7 @@ function AlbumCard({ album, index }: { album: GaleriAlbum; index: number }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function JemaatGaleriPage() {
+export default function GaleriPage() {
   useEffect(() => {
     document.title = 'Galeri Foto - DSCM Batu'
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Dokumentasi foto kegiatan gereja DSCM Batu.')

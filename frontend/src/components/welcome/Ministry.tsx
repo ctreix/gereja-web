@@ -33,7 +33,7 @@ export default function Ministry() {
   const displayItems = loading ? [] : items.slice(0, 4)
 
   return (
-    <section id="komisi" className="py-36 md:py-48 bg-white">
+    <section id="komisi" className="py-12 md:py-24 bg-white scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {loading ? <MinistrySkeleton /> : (
           <>

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 
 interface ProtectedRouteProps {
@@ -16,11 +16,13 @@ interface ProtectedRouteProps {
  * ├────────────────┼─────────┼─────────┤
  * │ Halaman publik │ ✅      │ ✅      │
  * │ /login         │ ✅      │ ✅      │
+ * │ /laporan-keuangan/* │ ❌→login│ ✅ │
  * │ /admin/*       │ ❌→login│ ✅      │
  * └────────────────┴─────────┴─────────┘
  */
 export default function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, loading } = useAuth()
+  const location = useLocation()
 
   // Loading state
   if (loading) {
@@ -31,9 +33,9 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     )
   }
 
-  // Guest → redirect ke login
+  // Guest → redirect ke login, bawa current path sebagai state 'from'
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
   }
 
   // Admin-only route — guest sudah ditangkep di atas

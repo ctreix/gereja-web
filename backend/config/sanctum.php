@@ -26,6 +26,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Stateful Domain (Production override)
+    |--------------------------------------------------------------------------
+    |
+    | Di production dengan multi-subdomain, gunakan SANCTUM_STATEFUL_DOMAINS
+    | dengan wildcard (.domain.com) agar Sanctum menerima cookie dari
+    | domain.com dan admin.domain.com secara bersamaan.
+    |
+    | Contoh:
+    |   SANCTUM_STATEFUL_DOMAINS=.dscmbatu.org,localhost,localhost:5173
+    |
+    */
+
+    /*
+    |--------------------------------------------------------------------------
     | Sanctum Guards
     |--------------------------------------------------------------------------
     |

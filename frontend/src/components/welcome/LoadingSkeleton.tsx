@@ -22,7 +22,7 @@ export function ScheduleSkeleton() {
     <div className="max-w-7xl mx-auto px-6 sm:px-12">
       <SkeletonBlock className="h-12 w-72 mb-16" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {Array.from({ length: 4 }).map((_, i) => (
+        {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex gap-5 p-7 rounded-2xl bg-white border border-ivory-200">
             <SkeletonBlock className="w-16 h-16 shrink-0" />
             <div className="flex-1 space-y-3">
@@ -67,22 +67,6 @@ export function NewsSkeleton() {
             <SkeletonBlock key={i} className="h-32 rounded-2xl" />
           ))}
         </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Skeleton untuk renungan (3 kolom).
- */
-export function RenunganSkeleton() {
-  return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-12">
-      <SkeletonBlock className="h-12 w-56 mb-16" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <SkeletonBlock key={i} className="h-80 rounded-3xl" />
-        ))}
       </div>
     </div>
   )

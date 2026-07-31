@@ -1,5 +1,4 @@
-import { type MouseEvent } from 'react'
-import type { NavigateFunction } from 'react-router-dom'
+
 
 /**
  * API base URL — digunakan sebagai basis untuk membentuk URL gambar
@@ -16,12 +15,6 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$
  * 2. Jika `url` sudah full URL (http/https/data:) → return apa adanya.
  * 3. Jika `url` berupa path relatif → prepend API_BASE_URL agar
  *    gambar bisa di-load dari server yang sama dengan API.
- *
- * Contoh:
- *   getImageUrl(null)                             → null
- *   getImageUrl('http://localhost:8000/storage/…') → http://localhost:8000/storage/…
- *   getImageUrl('/storage/renungan/abc.jpg')       → http://localhost:8000/storage/renungan/abc.jpg
- *   getImageUrl('storage/renungan/abc.jpg')        → http://localhost:8000/storage/renungan/abc.jpg
  */
 export function getImageUrl(url: string | null | undefined): string | null {
   if (!url) return null
@@ -45,59 +38,23 @@ export const formatRupiah = (val: number): string =>
     minimumFractionDigits: 0,
   }).format(val)
 
+const NAVBAR_HEIGHT = 88 // 80px navbar + 8px safety margin
+
 /**
- * Smooth scroll ke section landing page (CTA buttons di dalam Hero, About).
- * - Gunakan CSS `scroll-margin-top` pada section untuk offset navbar.
- * - Jika hash kosong → scroll ke atas (Home).
- * - Jika tidak di halaman utama (/) → biarkan navigasi browser default.
+ * Scroll ke target section dengan offset navbar.
+ * SATU-SATUNYA fungsi scroll — semua komponen WAJIB menggunakan ini.
  */
-export function scrollToSection(e: MouseEvent<HTMLAnchorElement>, hash: string) {
-  if (window.location.pathname !== '/') return
-
-  e.preventDefault()
-
-  if (!hash) {
+export function scrollToSectionEl(targetId: string): boolean {
+  if (!targetId) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
-    return
+    return true
   }
 
-  const el = document.getElementById(hash)
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-}
+  const el = document.getElementById(targetId)
+  if (!el) return false
 
-/**
- * SATU helper untuk navigasi navbar.
- * Semua menu landing wajib memakai fungsi ini.
- *
- * - Gunakan CSS `scroll-margin-top` pada section untuk offset navbar,
- *   bukan perhitungan offset manual.
- * - Jika user di landing → scrollIntoView ke sectionId.
- * - Jika user di halaman lain → navigate("/") dengan state.scrollTo agar
- *   WelcomePage otomatis scroll setelah mount.
- */
-export function navigateToSection(
-  sectionId: string,
-  navigate: NavigateFunction,
-  isLanding: boolean,
-): boolean {
-  if (isLanding) {
-    if (!sectionId) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return true
-    }
-
-    const el = document.getElementById(sectionId)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return true
-    }
-
-    return false
-  }
-
-  // Dari halaman lain → navigate ke landing + state scroll
-  navigate('/', { state: sectionId ? { scrollTo: sectionId } : undefined })
+  const top = el.getBoundingClientRect().top + window.scrollY - NAVBAR_HEIGHT
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
   return true
 }
+

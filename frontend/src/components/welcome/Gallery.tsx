@@ -27,7 +27,7 @@ export default function Gallery() {
   const count = displayAlbums.length
 
   return (
-    <section id="galeri" className="py-36 md:py-48 bg-ink-950">
+    <section id="galeri" className="py-12 md:py-24 bg-ink-950 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {loading ? <GallerySkeleton /> : (
           <>

@@ -3,20 +3,109 @@
 ## Architecture
 
 ```
-Frontend (Vercel)            Backend (Render)
-  dscmbatu.org  ────CORS───>  api.dscmbatu.org
-       │                            │
-  React SPA + Vite             Laravel 13 API
-  Cookie-based auth            Sanctum (stateful)
-       │                            │
-  VITE_API_URL                     MySQL
-  /api/* ───────────────────>  /api/*
+Public (domain.com)            Admin (admin.domain.com)
+       │                              │
+  React SPA + Vite              React SPA + Vite (same build)
+       │                              │
+       └──────────┬───────────────────┘
+                  │
+        Laravel 13 API (same backend)
+        Sanctum stateful cookie-based auth
+                  │
+               MySQL
 ```
 
-- **Frontend**: Vercel — Static SPA (React + Vite) - **Backend**: Render — PHP 8.3 + Laravel 13 + Sanctum
-   ATAU Hostinger (shared hosting — PHP 8.3 + MySQL via cPanel)
-- **Database**: Render MySQL / Hostinger MySQL (or any external MySQL)
-- **Auth**: Sanctum stateful (cookie-based) — session stored in database
+- **Public Website**: `https://domain.com` — landing page & halaman publik
+- **Admin Dashboard**: `https://admin.domain.com` — halaman CRUD admin
+- **Backend API**: Satu Laravel backend yang melayani kedua subdomain
+- **Auth**: Sanctum stateful (cookie-based) — masing-masing subdomain punya session TERPISAH
+- **Frontend**: Build sekali, deploy ke 2 lokasi (deteksi subdomain otomatis di runtime)
+
+### Flow Session
+
+| Subdomain | Session Cookie | Scope |
+|-----------|---------------|-------|
+| `domain.com` | `gereja-dscm-batu-session` | `domain.com` saja |
+| `admin.domain.com` | `gereja-dscm-batu-session` | `admin.domain.com` saja |
+
+> Cookie domain default = exact host (karena `SESSION_DOMAIN` kosong/null).
+> Jadi public dan admin punya session TERPISAH secara otomatis.
+
+### CORS
+
+Backend mengizinkan kedua origin:
+- `FRONTEND_URL` → `https://domain.com`
+- `ADMIN_URL` → `https://admin.domain.com`
+
+---
+
+## Quick Start — Local Development
+
+```bash
+# Backend
+cd backend
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve
+
+# Frontend (terminal terpisah)
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+> Di development (`localhost:5173`), aplikasi menampilkan SEMUA rute
+> (public + admin) karena `isAdminDomain()` return `false` saat dev.
+
+---
+
+## Deployment Options
+
+### Option 1: Hostinger (Recommended)
+
+Backend + Frontend di satu hosting dengan subdomain terpisah.
+
+**Struktur folder di Hostinger:**
+```
+public_html/           → https://domain.com
+├── assets/            (frontend build — public)
+├── index.html         (SPA entry — public)
+├── .htaccess          (SPA rewrite + api bypass)
+└── api/               (Laravel backend)
+    ├── public/        (Document root untuk subdomain api.)
+    ├── app/
+    ├── config/
+    └── ...
+
+admin/                 → https://admin.domain.com
+├── assets/            (frontend build — same as public)
+├── index.html         (SPA entry — admin app)
+└── .htaccess          (SPA rewrite)
+```
+
+**Deploy via script:**
+```bash
+chmod +x deploy-hostinger.sh
+./deploy-hostinger.sh
+# Upload folder deploy-hostinger/ ke Hostinger
+```
+
+**Atau manual:**
+1. Build frontend: `cd frontend && npm run build`
+2. Upload `frontend/dist/` ke `public_html/` dan `admin/`
+3. Upload backend ke `public_html/api/`
+4. SSH → `cd public_html/api && composer install --no-dev && php artisan migrate --force`
+5. Set subdomain `admin.domain.com` → folder `admin/`
+
+### Option 2: Vercel + Render (separate hosting)
+
+- **Public Frontend** → Vercel (`domain.com`)
+- **Admin Frontend** → Vercel (`admin.domain.com`)
+- **Backend** → Render (`api.domain.com`)
+
+See detailed guide below.
 
 ---
 
@@ -43,9 +132,10 @@ Set these in Render Dashboard → Environment:
 | `DB_DATABASE` | *(database name)* | |
 | `DB_USERNAME` | *(database user)* | |
 | `DB_PASSWORD` | *(database password)* | |
-| `FRONTEND_URL` | `https://dscmbatu.org` | Domain frontend |
-| `SANCTUM_STATEFUL_DOMAINS` | `dscmbatu.org,api.dscmbatu.org` | |
-| `SESSION_DOMAIN` | `.dscmbatu.org` | Dot prefix untuk subdomain |
+| `FRONTEND_URL` | `https://dscmbatu.org` | Domain frontend publik |
+| `ADMIN_URL` | `https://admin.dscmbatu.org` | Domain frontend admin |
+| `SANCTUM_STATEFUL_DOMAINS` | `.dscmbatu.org` | Dot prefix untuk wildcard subdomain |
+| `SESSION_DOMAIN` | *(kosongkan)* | Harus KOSONG agar public & admin punya session terpisah |
 | `SESSION_DRIVER` | `database` | |
 | `SESSION_SECURE_COOKIE` | `true` | |
 | `SESSION_SAME_SITE` | `lax` | `none` jika beda domain |
@@ -350,8 +440,9 @@ php artisan optimize
 | `APP_URL` | ✅ | — | ✅ |
 | `DB_*` | ✅ | — | ✅ |
 | `FRONTEND_URL` | ✅ | — | ✅ |
+| `ADMIN_URL` | ✅ | — | ✅ |
 | `SANCTUM_STATEFUL_DOMAINS` | ✅ | — | ✅ |
-| `SESSION_DOMAIN` | ✅ | — | ✅ |
+| `SESSION_DOMAIN` | ✅ (kosong) | — | ✅ |
 | `SESSION_SECURE_COOKIE` | ✅ | — | ✅ |
 | `ADMIN_PASSWORD` | ✅ | — | ✅ |
 | `VITE_API_URL` | — | ✅ | ✅ |

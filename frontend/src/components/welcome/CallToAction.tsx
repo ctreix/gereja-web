@@ -1,16 +1,16 @@
 import { motion } from 'framer-motion'
 import { Clock, MessageSquare, ArrowRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { scrollToSectionEl } from '@/lib/utils'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export default function CallToAction() {
   const scrollToFooter = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+    scrollToSectionEl('page-footer')
   }
 
   return (
-    <section id="kontak" className="relative py-36 md:py-48 bg-ink-950 overflow-hidden">
+    <section id="kontak" className="relative py-12 md:py-24 bg-ink-950 overflow-hidden scroll-mt-24">
       {/* Subtle gold atmosphere */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -91,9 +91,9 @@ export default function CallToAction() {
           transition={{ duration: 0.8, delay: 0.55, ease }}
           className="flex flex-wrap justify-center gap-4"
         >
-          <Link to="/jadwal" className="btn-primary">
+          <button onClick={() => scrollToSectionEl('jadwal')} className="btn-primary">
             <Clock size={16} /> Lihat Jadwal Ibadah
-          </Link>
+          </button>
           <button
             onClick={scrollToFooter}
             className="btn-ghost-light"

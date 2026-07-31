@@ -38,7 +38,7 @@ export default function Schedule() {
   }, [])
 
   return (
-    <section id="jadwal" className="py-36 md:py-48 bg-ivory-100">
+    <section id="jadwal" className="py-12 md:py-24 bg-ivory-100 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {loading ? <ScheduleSkeleton /> : (
           <>
