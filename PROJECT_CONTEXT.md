@@ -70,9 +70,6 @@ domain.com (public)          admin.domain.com (admin)
 | **Galeri** | `/galeri` | `JemaatGaleriPage` | `GET /galeri` | `GaleriAlbumController` | `GaleriAlbum` | `galeri_albums` |
 | **Detail Galeri** | `/galeri/:id` | `GaleriDetailPage` | `GET /galeri/{id}` | `GaleriAlbumController` | `GaleriAlbum` | `galeri_albums` |
 | **Laporan Keuangan** | `/laporan-keuangan` | `FinanceReportPage` | `GET /laporan-keuangan` | `LaporanKeuanganController` | `LaporanKeuangan` | `laporan_keuangans` |
-| **Renungan** | (API saja) | — | `GET /renungan` | `RenunganController` | `Renungan` | `renungans` |
-
-> **Catatan:** Tidak ada halaman detail untuk Renungan di frontend. Endpoint Renungan hanya ada di API.
 
 ---
 
@@ -248,47 +245,40 @@ Controller:   LaporanKeuanganController
 
 **Upload:** Tidak ada. **CRUD:** Full termasuk rincian.
 
-### 3.9 Pengaturan Website
+### 3.9 Informasi Gereja
 
 ```
-Route:        /admin/pengaturan
-Component:    AdminPengaturanPage (lazy)
-API:          GET /api/admin/pengaturan-website + POST
-Controller:   PengaturanWebsiteController
+Route:        /admin/informasi-gereja
+Component:    AdminInformasiGerejaPage (lazy)
+API:          GET /api/admin/informasi-gereja + POST
+Controller:   InformasiGerejaController
 ```
 
 | Field | Default |
 |-------|---------|
-| nama_gereja | "DSCM Batu" |
-| logo | Upload (`storage/app/public/logo/`) |
-| hero_image | Upload (`storage/app/public/hero/`) |
-| tentang_gereja | (text) |
-| alamat, google_maps, nomor_telepon, email | (string) |
-| instagram, facebook, youtube, whatsapp | "#" (placeholder) |
-| jam_ibadah_sesi1, jam_ibadah_sesi2 | "08.00 WIB", "17.00 WIB" |
-| lokasi_ibadah, tahun_berdiri, jumlah_jemaat, jumlah_komisi | |
-| deskripsi_singkat | |
+| alamat | (string) |
+| google_maps | (string) |
+| nomor_telepon | (string) |
+| email | (string) |
+| instagram | "#" (placeholder) |
+| facebook | "#" (placeholder) |
+| youtube | "#" (placeholder) |
+| whatsapp | "#" (placeholder) |
 
-**Upload:** Logo (`storage/app/public/logo/`), Hero (`storage/app/public/hero/`)
+> **Refactor:** Branding (nama_gereja, logo, hero_image, tentang_gereja, deskripsi_singkat)
+> dipindah ke source code (statis). Statistik (tahun_berdiri, jumlah_jemaat, jumlah_komisi)
+> dihapus. Jam/lokasi ibadah diambil dari modul Jadwal Ibadah. Kolom lama di-drop via
+> migration `2026_08_01_000001_rename_pengaturan_websites_to_informasi_gereja`.
 
-### 3.10 Renungan (CRUD)
+**Upload:** Tidak ada. Kontak, lokasi, dan sosmed saja.
 
-```
-Route:        /admin/renungan (implied via apiResource)
-Component:    — (Tidak ada halaman admin khusus Renungan yang terlihat)
-API:          /api/admin/renungan (implied in route)
-Controller:   RenunganController
-```
+### 3.10 ~~Renungan (CRUD)~~ — DIHAPUS
 
-| Field | Type |
-|-------|------|
-| judul | string |
-| ringkasan | text (nullable) |
-| gambar | string (path) ✅ Upload |
-| tanggal | date |
-| status | enum: draft/publish |
+Modul Renungan dihapus total (model, controller, route, frontend).
+Tabel `renungans` di-drop via migration `2026_08_01_000002_drop_renungans_table`.
 
-> **Catatan:** Renungan memiliki controller dan model lengkap, tetapi **tidak** memiliki halaman CRUD admin yang terintegrasi di sidebar.
+> **Catatan:** Endpoint `/api/renungan`, `RenunganController`, dan model `Renungan`
+> sudah tidak ada di repo.
 
 ---
 
@@ -298,7 +288,7 @@ Controller:   RenunganController
 
 | # | Tabel | Deskripsi | Relasi | FK |
 |---|-------|-----------|--------|----|
-| 1 | `users` | User admin | → `beritas` (user_id), `laporan_keuangans` (user_id), `galeri_albums` (user_id), `renungans` (user_id) | — |
+| 1 | `users` | User admin | → `beritas` (user_id), `laporan_keuangans` (user_id), `galeri_albums` (user_id) | — |
 | 2 | `sessions` | Session Sanctum | → `users` (user_id) | user_id |
 | 3 | `cache` | Cache Laravel | — | — |
 | 4 | `cache_locks` | Cache lock | — | — |
@@ -313,11 +303,10 @@ Controller:   RenunganController
 | 13 | `komisis` | Komisi pelayanan | — | — |
 | 14 | `laporan_keuangans` | Laporan keuangan | → `users` (user_id) | user_id |
 | 15 | `rincian_keuangans` | Rincian per laporan | → `laporan_keuangans` (laporan_id) | laporan_id |
-| 16 | `pengaturan_websites` | Pengaturan website (single row) | — | — |
-| 17 | `renungans` | Renungan harian | → `users` (user_id) | user_id |
-| 18 | `pengurus` | Pengurus (tim pelayanan) | → `komisis` (komisi_id, nullable) | komisi_id |
-| 19 | `bidangs` | Bidang pelayanan | — | — |
-| 20 | `anggota_bidangs` | Anggota bidang | → `bidangs` (bidang_id) | bidang_id |
+| 16 | `informasi_gereja` | Informasi gereja (kontak, lokasi, sosmed — single row) | — | — |
+| 17 | `pengurus` | Pengurus (tim pelayanan) | → `komisis` (komisi_id, nullable) | komisi_id |
+| 18 | `bidangs` | Bidang pelayanan | — | — |
+| 19 | `anggota_bidangs` | Anggota bidang | → `bidangs` (bidang_id) | bidang_id |
 
 ### 4.2 Tabel yang Dihapus (via Migration Cleanup)
 
@@ -326,6 +315,7 @@ Controller:   RenunganController
 | `absensis` | Modul absensi tidak dipakai |
 | `artikels` | Sisa development (diganti `beritas`) |
 | `keuangans` | Sisa development (diganti `laporan_keuangans` + `rincian_keuangans`) |
+| `renungans` | Modul renungan dihapus (migration `2026_08_01_000002_drop_renungans_table`) |
 | `password_reset_tokens` | Default Laravel (tidak dipakai, API-only) |
 
 ### 4.3 Diagram Relasi (Sederhana)
@@ -335,7 +325,6 @@ users
   ├── beritas (user_id)
   ├── laporan_keuangans (user_id)
   ├── galeri_albums (user_id)
-  ├── renungans (user_id)
   └── sessions (user_id)
 
 galeri_albums
@@ -362,9 +351,8 @@ pengurus
 | `bidangs` + `anggota_bidangs` | Landing (BidangSection), BidangPage, BidangDetail | AdminBidang |
 | `galeri_albums` + `galeri_fotos` | Landing (Gallery), GaleriPage, GaleriDetail | AdminGaleri |
 | `laporan_keuangans` + `rincian_keuangans` | Landing (FinancePreview), FinanceReport | AdminLaporanKeuangan |
-| `pengaturan_websites` | Landing (Hero, About, CallToAction/Footer) | AdminPengaturan |
+| `informasi_gereja` | Landing (LocationContact), Footer (kontak) | AdminInformasiGereja |
 | `pengurus` | Landing (About → Tim Pelayanan), StrukturOrganisasi | AdminPengurus |
-| `renungans` | — (API only) | — (API only) |
 
 ---
 
@@ -406,7 +394,7 @@ pengurus
 | `/admin/pengurus` | `AdminPengurusPage` (lazy) | `ProtectedRoute` role=admin |
 | `/admin/bidang` | `AdminBidangPage` (lazy) | `ProtectedRoute` role=admin |
 | `/admin/galeri` | `AdminGaleriPage` (lazy) | `ProtectedRoute` role=admin |
-| `/admin/pengaturan` | `AdminPengaturanPage` (lazy) | `ProtectedRoute` role=admin |
+| `/admin/informasi-gereja` | `AdminInformasiGerejaPage` (lazy) | `ProtectedRoute` role=admin |
 | `/admin/laporan-keuangan` | `AdminLaporanKeuanganPage` (lazy) | `ProtectedRoute` role=admin |
 | `*` | `AdminNotFoundPage` | — |
 
@@ -428,13 +416,11 @@ pengurus
 | GET | `/api/galeri/{galeriAlbum}` | `GaleriAlbumController` | `show` |
 | GET | `/api/komisi` | `KomisiController` | `index` |
 | GET | `/api/komisi/{komisi}` | `KomisiController` | `show` |
-| GET | `/api/renungan` | `RenunganController` | `index` |
-| GET | `/api/renungan/{renungan}` | `RenunganController` | `show` |
 | GET | `/api/laporan-keuangan` | `LaporanKeuanganController` | `index` |
 | GET | `/api/laporan-keuangan/chart` | `LaporanKeuanganController` | `chartData` |
 | GET | `/api/laporan-keuangan/years` | `LaporanKeuanganController` | `availableYears` |
 | GET | `/api/laporan-keuangan/{laporanKeuangan}` | `LaporanKeuanganController` | `show` |
-| GET | `/api/pengaturan-website` | `PengaturanWebsiteController` | `show` |
+| GET | `/api/informasi-gereja` | `InformasiGerejaController` | `show` |
 | GET | `/api/pengurus` | `PengurusController` | `index` |
 | GET | `/api/pengurus/{pengurus}` | `PengurusController` | `show` |
 | GET | `/api/bidang` | `BidangController` | `index` |
@@ -458,7 +444,6 @@ pengurus
 | CRUD | `/jadwal` | `JadwalIbadahController` (apiResource) |
 | CRUD | `/berita` | `BeritaController` (apiResource) |
 | CRUD | `/komisi` | `KomisiController` (apiResource) |
-| CRUD | `/renungan` | `RenunganController` (apiResource) |
 | CRUD | `/galeri` | `GaleriAlbumController` (apiResource) |
 | GET/POST | `/galeri-foto` | `GaleriFotoController@index/store` |
 | PUT | `/galeri-foto/{id}` | `GaleriFotoController@update` |
@@ -468,9 +453,7 @@ pengurus
 | GET/POST | `/laporan-keuangan/years` | `LaporanKeuanganController@availableYears` |
 | CRUD | `/laporan-keuangan` | `LaporanKeuanganController` (apiResource) |
 | GET | `/users` | `UserController@index` |
-| GET/POST | `/pengaturan-website` | `PengaturanWebsiteController@show/update` |
-| POST | `/pengaturan-website/upload-logo` | `PengaturanWebsiteController@uploadLogo` |
-| POST | `/pengaturan-website/upload-hero` | `PengaturanWebsiteController@uploadHero` |
+| GET/POST | `/informasi-gereja` | `InformasiGerejaController@show/update` |
 | CRUD | `/pengurus` | `PengurusController` (apiResource) |
 | CRUD | `/bidang` | `BidangController` (apiResource) |
 | GET/POST/PUT/DELETE | `/anggota-bidang` | `AnggotaBidangController` |
@@ -528,17 +511,15 @@ Halaman utama `/` terdiri dari section-section berikut (berurutan):
 ┌─────────────────────────────────────────┐
 │  HERO (#home)                           │
 │  - Component: Hero.tsx                  │
-│  - Data: settings (hero_image, jam,     │
-│           alamat) dari /pengaturan-      │
-│           website                        │
-│  - CTA: Jadwal Ibadah → /jadwal         │
-│         Lihat Berita → /berita          │
+│  - Data: statis (branding di source     │
+│           code, latar /assets/hero.png)  │
+│  - CTA: Jadwal Ibadah → scroll #jadwal  │
 │         Tentang Kami → scroll #tentang  │
 ├─────────────────────────────────────────┤
 │  TENTANG (#tentang)                     │
 │  - Component: About.tsx                 │
-│  - Data: stats dari settings, tim       │
-│           pelayanan dari /organisasi    │
+│  - Data: teks statis (visi singkat),    │
+│           tim pelayanan dari /organisasi│
 │  - CTA: Lihat Seluruh Struktur          │
 │         Organisasi → /struktur-         │
 │         organisasi                       │
@@ -574,10 +555,10 @@ Halaman utama `/` terdiri dari section-section berikut (berurutan):
 │  - CTA: Lihat Laporan → /laporan-       │
 │         keuangan                         │
 ├─────────────────────────────────────────┤
-│  KONTAK / CTA (#kontak)                 │
-│  - Component: CallToAction.tsx          │
-│  - Data: settings (kontak info)         │
-│  - CTA: Jadwal Ibadah → /jadwal         │
+│  LOKASI & KONTAK (#kontak)              │
+│  - Component: LocationContact.tsx       │
+│  - Data: /api/informasi-gereja          │
+│    (alamat, maps, telepon, email, sosmed)│
 ├─────────────────────────────────────────┤
 │  FOOTER                                 │
 │  - Component: PublicFooter.tsx          │
@@ -871,15 +852,12 @@ Batch update urutan foto via `POST /api/admin/galeri-foto/reorder`.
 
 | Modul | Storage Path | Disk |
 |-------|-------------|------|
-| Logo Gereja | `logo/` | public |
-| Hero Image | `hero/` | public |
 | Berita (thumbnail) | `berita/` | public |
 | Komisi (foto) | `komisi/` | public |
 | Bidang (foto) | `bidang/` | public |
 | Galeri (cover + foto) | `galeri/` | public |
 | Pengurus (foto) | `pengurus/` | public |
 | Anggota Bidang (foto) | `anggota-bidang/` | public |
-| Renungan (gambar) | `renungan/` | public |
 
 ### 15.2 Storage
 
@@ -1015,7 +993,7 @@ frontend/
 │   │       ├── News.tsx
 │   │       ├── Gallery.tsx
 │   │       ├── FinancePreview.tsx
-│   │       ├── CallToAction.tsx
+│   │       ├── LocationContact.tsx
 │   │       ├── BackToTop.tsx
 │   │       ├── FadeUp.tsx
 │   │       ├── Label.tsx
@@ -1046,7 +1024,7 @@ frontend/
 │           ├── AdminPengurusPage.tsx
 │           ├── AdminBidangPage.tsx
 │           ├── AdminGaleriPage.tsx
-│           ├── AdminPengaturanPage.tsx
+│           ├── AdminInformasiGerejaPage.tsx
 │           └── AdminLaporanKeuanganPage.tsx
 ```
 
@@ -1066,9 +1044,8 @@ backend/
 │   │   │   ├── KomisiController.php
 │   │   │   ├── LaporanKeuanganController.php
 │   │   │   ├── OrganisasiController.php
-│   │   │   ├── PengaturanWebsiteController.php
+│   │   │   ├── InformasiGerejaController.php
 │   │   │   ├── PengurusController.php
-│   │   │   ├── RenunganController.php
 │   │   │   └── Auth/
 │   │   │       ├── AuthenticatedSessionController.php
 │   │   │       └── UserController.php
@@ -1087,9 +1064,8 @@ backend/
 │       ├── JadwalIbadah.php
 │       ├── Komisi.php
 │       ├── LaporanKeuangan.php
-│       ├── PengaturanWebsite.php
+│       ├── InformasiGereja.php
 │       ├── Pengurus.php
-│       ├── Renungan.php
 │       └── RincianKeuangan.php
 ├── database/
 │   ├── migrations/ (34 file migration)
@@ -1115,9 +1091,8 @@ backend/
 
 | Fitur | Masalah |
 |-------|---------|
-| **Renungan CRUD Admin** | Controller & model ada, API route ada, tapi tidak ada halaman admin CRUD di sidebar. Renungan tidak muncul di frontend publik (hanya API). |
-| **Renungan Frontend** | Tidak ada halaman publik untuk menampilkan renungan. Component `welcome/Renungan.tsx` sudah dihapus (dari git diff). |
-| **Kontak Section** | Landing section `CallToAction.tsx` (id="kontak") menampilkan info kontak dari settings, tapi tidak ada form kontak atau fungsionalitas kirim pesan. |
+| **Kontak Section** | Landing section `LocationContact.tsx` (id="kontak") menampilkan info kontak dari `/api/informasi-gereja`, tapi tidak ada form kontak atau fungsionalitas kirim pesan. |
+| ~~Renungan~~ | **SELESAI** — modul Renungan dihapus total (tabel `renungans` di-drop) |
 
 ### 18.2 Placeholder / Hardcode
 
@@ -1144,7 +1119,9 @@ backend/
 | `ProfileController.php` (deleted) | Manajemen profil (tidak dipakai) |
 | `welcome/Renungan.tsx` (deleted) | Halaman renungan dihapus dari landing |
 | `welcome/JoinUs.tsx` (deleted) | Tidak dipakai |
-| `welcome/Kontak.tsx` (deleted) | Diganti oleh `CallToAction.tsx` |
+| `welcome/Kontak.tsx` (deleted) | Diganti oleh `LocationContact.tsx` |
+| `welcome/CallToAction.tsx` (deleted) | Diganti oleh `LocationContact.tsx` |
+| `welcome/Stats.tsx` (deleted) | Statistik hardcode dihapus dari landing |
 | `welcome/Scripture.tsx` (deleted) | Tidak dipakai |
 
 ### 18.4 Catatan Penting
@@ -1186,7 +1163,7 @@ Berdasarkan analisis source code, berikut pertanyaan yang perlu dikonfirmasi:
 
 9. **Apakah teks "Gereja DSCM Batu adalah persekutuan..." sudah final?** — Teks ini di-hardcode di About.tsx, bukan dari database settings.
 
-10. **Apakah informasi kontak di Footer (alamat, telepon, email) sudah benar?** — Saat ini di-hardcode di `PublicFooter.tsx`. Sebaiknya diambil dari database `pengaturan_websites` jika sudah dikonfigurasi.
+10. **Apakah informasi kontak di Footer (alamat, telepon, email) sudah benar?** — Footer kini mengambil dari database `informasi_gereja` (via `GET /api/informasi-gereja`).
 
 ### 19.4 Teknis
 

@@ -12,10 +12,20 @@ const KATEGORI = [
   { value: 'komisi', label: 'Komisi' },
 ]
 
-const defaultForm = {
-  nama: '', jabatan: '', kategori: 'majelis' as const,
-  komisi_id: null as number | null, deskripsi: '',
-  urutan: 0, status: 'publish' as 'draft' | 'publish',
+interface PengurusForm {
+  nama: string
+  jabatan: string
+  kategori: 'gembala_sidang' | 'majelis' | 'komisi'
+  komisi_id: number | null
+  deskripsi: string
+  urutan: number
+  status: 'draft' | 'publish'
+}
+
+const defaultForm: PengurusForm = {
+  nama: '', jabatan: '', kategori: 'majelis',
+  komisi_id: null, deskripsi: '',
+  urutan: 0, status: 'publish',
 }
 
 export default function AdminPengurusPage() {
@@ -71,6 +81,11 @@ export default function AdminPengurusPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    // Blokir submit bila file terpilih tidak memenuhi spesifikasi / masih diproses
+    if (foto.error || foto.isProcessing) {
+      setErrorMsg(foto.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Foto tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
+      return
+    }
     setSaving(true)
     try {
       const isUpdate = !!editing
@@ -84,7 +99,7 @@ export default function AdminPengurusPage() {
       )
 
       const endpoint = isUpdate ? `/admin/pengurus/${editing!.id}` : '/admin/pengurus'
-      await sendUploadRequest(endpoint, fd, isUpdate)
+      await sendUploadRequest(endpoint, fd)
 
       flash(isUpdate ? 'Pengurus berhasil diperbarui.' : 'Pengurus berhasil ditambahkan.')
       await loadData()

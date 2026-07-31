@@ -34,6 +34,11 @@ export default function AdminKomisiPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    // Blokir submit bila file terpilih tidak memenuhi spesifikasi / masih diproses
+    if (foto.error || foto.isProcessing) {
+      setErrorMsg(foto.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Foto tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
+      return
+    }
     setSaving(true)
     try {
       const isUpdate = !!editing
@@ -45,7 +50,7 @@ export default function AdminKomisiPage() {
       )
 
       const endpoint = isUpdate ? `/admin/komisi/${editing!.id}` : '/admin/komisi'
-      await sendUploadRequest(endpoint, fd, isUpdate)
+      await sendUploadRequest(endpoint, fd)
 
       flash(isUpdate ? 'Komisi berhasil diperbarui.' : 'Komisi berhasil ditambahkan.')
       const fresh = await loadData()

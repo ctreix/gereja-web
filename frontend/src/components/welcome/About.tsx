@@ -1,59 +1,24 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Heart, Target, BookOpen, Cross } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { AlertTriangle, Eye, X } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
 import FadeUp from './FadeUp'
 import Label from './Label'
-import { SkeletonBlock } from './LoadingSkeleton'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Organisasi, Pengurus } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-interface AboutProps {
-  settings?: {
-    tahun_berdiri?: string
-    jumlah_jemaat?: string
-    jumlah_komisi?: string
-    tentang_gereja?: string
-    deskripsi_singkat?: string
-  } | null
-}
-
 const ROLE_BADGE_COLORS: Record<string, string> = {
   gembala_sidang: 'bg-gold-600 text-white',
   majelis: 'bg-ivory-200 text-ink-700',
 }
 
-// ─── Nilai-nilai Gereja ─────────────────────────────────────────────────────
-
-const NILAI_LIST = [
-  {
-    icon: '🙏',
-    judul: 'Iman kepada Kristus',
-    deskripsi: 'Berpegang teguh pada Alkitab sebagai dasar kebenaran dan tuntunan hidup, serta mengutamakan hubungan pribadi dengan Tuhan Yesus Kristus.',
-  },
-  {
-    icon: '❤️',
-    judul: 'Kasih & Persaudaraan',
-    deskripsi: 'Mengasihi sesama seperti diri sendiri, membangun persekutuan yang hangat dan saling mendukung dalam suka maupun duka.',
-  },
-  {
-    icon: '📖',
-    judul: 'Firman & Pertumbuhan',
-    deskripsi: 'Berkomitmen untuk terus bertumbuh dalam pengenalan akan firman Tuhan melalui pengajaran, perenungan, dan penerapan dalam kehidupan sehari-hari.',
-  },
-  {
-    icon: '🌍',
-    judul: 'Dampak & Pelayanan',
-    deskripsi: 'Menjadi berkat bagi Kota Batu dan sekitarnya melalui pelayanan yang relevan, menjangkau setiap generasi dengan kasih Kristus.',
-  },
-]
-
-export default function About({ settings }: AboutProps) {
+export default function About() {
   const [organisasi, setOrganisasi] = useState<Organisasi | null>(null)
   const [loadingOrg, setLoadingOrg] = useState(true)
   const [errorOrg, setErrorOrg] = useState('')
+  const [selected, setSelected] = useState<Pengurus | null>(null)
 
   useEffect(() => {
     api.get<Organisasi>('/organisasi')
@@ -62,236 +27,64 @@ export default function About({ settings }: AboutProps) {
       .finally(() => setLoadingOrg(false))
   }, [])
 
-  // Gabung semua pengurus ke satu array flat
+  // Tutup modal dengan tombol Escape + kunci scroll body saat modal terbuka
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null)
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [selected])
+
+  // Gabung semua pengurus ke satu array flat (hanya yang publish)
   const semuaPelayan: Pengurus[] = organisasi
     ? [...organisasi.gembala_sidang, ...organisasi.majelis]
         .filter(p => p.status === 'publish')
         .sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99) || a.nama.localeCompare(b.nama))
     : []
 
+  // Paragraf singkat (maks. 2–3 kalimat) — copy statis di source code (bukan dikelola CMS)
+  const paragrafSingkat =
+    'Gereja DSCM Batu adalah persekutuan orang-orang percaya yang rindu mengalami kehadiran Tuhan Yesus Kristus dalam kehidupan sehari-hari, keluarga, dan pekerjaan. Kami melayani jemaat dengan kasih dan membangun komunitas yang bertumbuh dalam Kristus.'
+
   return (
-    <section id="tentang" className="pt-30 md:pt-36 pb-12 md:pb-24 bg-white scroll-mt-24">
+    <section id="tentang" className="py-16 md:py-20 bg-white scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* ═══════════════════════════════════════════════════════════════════
-            STATS ROW
+            PENGANTAR SINGKAT
         ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp className="mb-20">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-0 bg-ivory-200 rounded-3xl overflow-hidden">
-            {[
-              { num: settings?.tahun_berdiri || '1998', label: 'Tahun Berdiri' },
-              { num: `${new Date().getFullYear() - parseInt(settings?.tahun_berdiri || '1998')}+`, label: 'Tahun Melayani' },
-              { num: settings?.jumlah_jemaat || '1.000+', label: 'Jemaat Aktif' },
-              { num: settings?.jumlah_komisi || '6', label: 'Komisi Pelayanan' },
-            ].map((s, i) => (
-              <div key={i} className="bg-white text-center py-10 px-6 border-r border-b border-ivory-200 last:border-r-0">
-                <div
-                  className="font-display font-bold gold-text leading-none mb-2"
-                  style={{ fontSize: 'clamp(2rem, 4vw, 3.2rem)' }}
-                >
-                  {s.num}
-                </div>
-                <div className="font-sans text-ink-400 text-[10px] tracking-[0.2em] uppercase font-semibold">
-                  {s.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </FadeUp>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            1. TENTANG GEREJA
-        ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp className="mb-20 max-w-4xl mx-auto text-center">
-          <Label>Tentang Gereja DSCM Batu</Label>
+        <FadeUp className="max-w-3xl mx-auto text-center mb-14 md:mb-16">
+          <Label>Selamat Datang</Label>
           <h2
             className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em] mb-6"
-            style={{ fontSize: 'clamp(2rem, 4vw, 2.8rem)' }}
+            style={{ fontSize: 'clamp(2.4rem, 5vw, 3.6rem)' }}
           >
-            Komunitas yang Berakar pada{' '}
-            <em className="italic gold-text not-italic">Kasih &amp; Kebenaran</em>
+            Tentang <em className="italic gold-text not-italic">Kami</em>
           </h2>
-          <div className="prose prose-ink max-w-none">
-            <p className="font-sans text-ink-500 text-[1rem] leading-[1.8] mb-4">
-              {settings?.tentang_gereja || (
-                'Gereja DSCM Batu adalah persekutuan orang-orang percaya yang rindu ' +
-                'mengalami kehadiran Tuhan Yesus Kristus secara nyata dalam kehidupan ' +
-                'sehari-hari, keluarga, dan pekerjaan.'
-              )}
-            </p>
-            <p className="font-sans text-ink-500 text-[0.95rem] leading-[1.8]">
-              {settings?.deskripsi_singkat || (
-                'Selama lebih dari dua dekade, kami setia mendampingi pertumbuhan rohani ' +
-                'setiap individu dan keluarga — dari generasi anak-anak hingga para lansia. ' +
-                'Kami percaya bahwa setiap pribadi memiliki tempat dan panggilan dalam ' +
-                'kerajaan Allah.'
-              )}
-            </p>
-          </div>
+          <p className="font-sans text-ink-500 text-[1.02rem] leading-[1.85]">
+            {paragrafSingkat}
+          </p>
         </FadeUp>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            2. VISI
+            TIM PELAYANAN
         ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp className="mb-20">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-gold-50 border border-gold-200 flex items-center justify-center shrink-0">
-                <Target size={22} className="text-gold-700" />
-              </div>
-              <div>
-                <Label>Visi</Label>
-                <h3
-                  className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
-                  style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}
-                >
-                  Visi{' '}
-                  <em className="italic gold-text not-italic">Gereja</em>
-                </h3>
-              </div>
-            </div>
-
-            <blockquote className="relative pl-8 border-l-2 border-gold-400 py-2">
-              <p className="font-sans text-ink-600 text-[1.05rem] leading-[1.8] italic font-medium">
-                &ldquo;Terwujudnya jemaat yang dewasa secara rohani, saling mengasihi,
-                dan menjadi terang serta garam bagi Kota Batu melalui kesaksian hidup
-                yang berpadanan dengan Injil Kristus.&rdquo;
-              </p>
-            </blockquote>
+        <FadeUp className="mb-10">
+          <div className="flex items-center justify-center gap-6">
+            <span className="h-px w-14 md:w-24 bg-gradient-to-r from-transparent to-ivory-300" />
+            <span className="font-sans text-ink-400 text-[10px] font-bold tracking-[0.3em] uppercase text-center">
+              Siapa yang Melayani Anda
+            </span>
+            <span className="h-px w-14 md:w-24 bg-gradient-to-l from-transparent to-ivory-300" />
           </div>
         </FadeUp>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            3. MISI
-        ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp className="mb-20">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-2xl bg-gold-50 border border-gold-200 flex items-center justify-center shrink-0">
-                <BookOpen size={22} className="text-gold-700" />
-              </div>
-              <div>
-                <Label>Misi</Label>
-                <h3
-                  className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
-                  style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}
-                >
-                  Misi{' '}
-                  <em className="italic gold-text not-italic">Pelayanan</em>
-                </h3>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[
-                {
-                  nomor: '01',
-                  misi: 'Membangun jemaat yang bertumbuh dalam pengenalan akan firman Tuhan melalui pembinaan rohani yang sistematis dan berkelanjutan.',
-                },
-                {
-                  nomor: '02',
-                  misi: 'Menumbuhkan persekutuan yang saling mengasihi dan mendukung antar sesama anggota jemaat dalam suka dan duka.',
-                },
-                {
-                  nomor: '03',
-                  misi: 'Menjangkau jiwa-jiwa baru melalui pemberitaan Injil dan pelayanan yang relevan dengan kebutuhan masyarakat Kota Batu.',
-                },
-                {
-                  nomor: '04',
-                  misi: 'Melengkapi setiap anggota jemaat untuk menemukan dan menjalankan panggilan pelayanan sesuai karunia yang diberikan Tuhan.',
-                },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: i * 0.06, ease }}
-                  className="flex gap-4 p-5 rounded-xl bg-ivory-100 border border-ivory-200 hover:bg-white hover:shadow-[0_4px_16px_rgba(18,18,17,0.04)] transition-all duration-300"
-                >
-                  <span className="font-display font-bold text-gold-500 text-lg leading-none shrink-0 mt-0.5">
-                    {item.nomor}
-                  </span>
-                  <p className="font-sans text-ink-600 text-[0.9rem] leading-[1.7]">
-                    {item.misi}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </FadeUp>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            4. NILAI
-        ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp className="mb-20">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-2xl bg-gold-50 border border-gold-200 flex items-center justify-center shrink-0">
-                <Heart size={22} className="text-gold-700" />
-              </div>
-              <div>
-                <Label>Nilai</Label>
-                <h3
-                  className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
-                  style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}
-                >
-                  Nilai-nilai{' '}
-                  <em className="italic gold-text not-italic">Kami</em>
-                </h3>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {NILAI_LIST.map((nilai, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: i * 0.06, ease }}
-                  className="flex gap-5 p-6 rounded-2xl bg-white border border-ivory-200 hover:shadow-[0_4px_16px_rgba(18,18,17,0.06)] hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  <div className="text-3xl leading-none shrink-0 mt-0.5">
-                    {nilai.icon}
-                  </div>
-                  <div>
-                    <h4 className="font-display font-bold text-ink-950 text-[1.05rem] mb-2">
-                      {nilai.judul}
-                    </h4>
-                    <p className="font-sans text-ink-400 text-[0.85rem] leading-[1.7]">
-                      {nilai.deskripsi}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </FadeUp>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            5. TIM PELAYAN
-        ════════════════════════════════════════════════════════════════════ */}
-        <FadeUp>
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 rounded-2xl bg-gold-50 border border-gold-200 flex items-center justify-center shrink-0">
-                <Cross size={22} className="text-gold-700" />
-              </div>
-              <div>
-                <Label>Tim Pelayan</Label>
-                <h3
-                  className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
-                  style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}
-                >
-                  Pelayan{' '}
-                  <em className="italic gold-text not-italic">Gereja</em>
-                </h3>
-              </div>
-            </div>
-          </div>
-        </FadeUp>
-
-        {/* Loading / Error / Grid — Tim Pelayan */}
         {loadingOrg ? (
           <PelayanSkeleton />
         ) : errorOrg ? (
@@ -304,60 +97,73 @@ export default function About({ settings }: AboutProps) {
         ) : (
           <FadeUp>
             {semuaPelayan.length === 0 ? (
-              <div className="text-center py-16">
+              <div className="text-center py-12">
                 <div className="text-5xl mb-4">👥</div>
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum ada data pelayan</p>
                 <p className="font-sans text-ink-400 text-sm">Informasi tim pelayanan akan ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
                 {semuaPelayan.map((p, i) => (
                   <motion.div
                     key={p.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6, delay: i * 0.04, ease }}
-                    className="bg-white rounded-xl border border-ivory-200 overflow-hidden shadow-sm hover:shadow-[0_8px_24px_rgba(18,18,17,0.08)] hover:-translate-y-1 transition-all duration-300"
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ duration: 0.6, delay: i * 0.05, ease }}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelected(p)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setSelected(p)
+                      }
+                    }}
+                    className="group relative bg-white rounded-2xl border border-ivory-200 shadow-sm overflow-hidden cursor-pointer
+                               hover:-translate-y-1.5 hover:shadow-[0_18px_40px_rgba(18,18,17,0.12)]
+                               hover:border-gold-500/50 transition-all duration-300
+                               focus-visible:outline-2 focus-visible:outline-gold-600 focus-visible:outline-offset-2"
                   >
-                    {/* Foto */}
-                    <div className="aspect-[1/1] bg-ivory-100 overflow-hidden">
+                    {/* Foto portrait */}
+                    <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-ivory-100 to-ivory-200">
                       {getImageUrl(p.foto) ? (
                         <img
                           src={getImageUrl(p.foto)!}
                           alt={p.nama}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.05]"
                           loading="lazy"
                           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <span className="font-display font-bold text-ink-300 text-5xl">
+                          <span className="font-display font-bold text-ink-300/80 text-6xl">
                             {p.nama.charAt(0)}
                           </span>
                         </div>
                       )}
+                      {/* Gold hairline — muncul saat hover */}
+                      <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-gold-500/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                      {/* Hint ikon profil */}
+                      <div className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-ink-950/55 border border-white/20 backdrop-blur-sm flex items-center justify-center text-white opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 transition-all duration-300">
+                        <Eye size={15} />
+                      </div>
                     </div>
 
                     {/* Info */}
-                    <div className="p-5">
-                      {/* Role badge */}
+                    <div className="p-5 text-center">
                       <span
-                        className={`inline-block px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-[0.12em] mb-2.5 ${
+                        className={`inline-block px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-[0.14em] mb-3 ${
                           ROLE_BADGE_COLORS[p.kategori] || 'bg-ivory-100 text-ink-500'
                         }`}
                       >
                         {p.jabatan}
                       </span>
-
-                      {/* Nama */}
-                      <h3 className="font-display font-bold text-ink-950 text-[1.05rem] leading-snug mb-1">
+                      <h3 className="font-display font-bold text-ink-950 text-[1.05rem] leading-snug">
                         {p.nama}
                       </h3>
-
-                      {/* Deskripsi singkat */}
                       {p.deskripsi && (
-                        <p className="font-sans text-ink-400 text-[0.75rem] leading-relaxed line-clamp-2">
+                        <p className="font-sans text-ink-400 text-[0.75rem] leading-relaxed line-clamp-1 mt-1">
                           {p.deskripsi}
                         </p>
                       )}
@@ -369,6 +175,86 @@ export default function About({ settings }: AboutProps) {
           </FadeUp>
         )}
       </div>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          MODAL PROFIL PELAYAN
+      ════════════════════════════════════════════════════════════════════ */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease }}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            onClick={() => setSelected(null)}
+          >
+            <div className="absolute inset-0 bg-ink-950/72 backdrop-blur-sm" />
+            <motion.div
+              initial={{ opacity: 0, y: 26, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 26, scale: 0.95 }}
+              transition={{ duration: 0.35, ease }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Profil ${selected.nama}`}
+              className="relative bg-white rounded-3xl overflow-hidden shadow-2xl w-full max-w-md"
+            >
+              {/* Foto */}
+              <div className="relative aspect-[4/3] bg-gradient-to-br from-ivory-100 to-ivory-200">
+                {getImageUrl(selected.foto) ? (
+                  <img
+                    src={getImageUrl(selected.foto)!}
+                    alt={selected.nama}
+                    className="absolute inset-0 w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="font-display font-bold text-ink-300/80 text-8xl">
+                      {selected.nama.charAt(0)}
+                    </span>
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-ink-950/65 via-transparent to-transparent" />
+                <button
+                  onClick={() => setSelected(null)}
+                  aria-label="Tutup profil"
+                  autoFocus
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/15 border border-white/20 backdrop-blur-sm text-white flex items-center justify-center hover:bg-white/30 transition-colors duration-200"
+                >
+                  <X size={16} />
+                </button>
+                <div className="absolute bottom-4 left-6">
+                  <span
+                    className={`inline-block px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] ${
+                      ROLE_BADGE_COLORS[selected.kategori] || 'bg-ivory-100 text-ink-500'
+                    }`}
+                  >
+                    {selected.jabatan}
+                  </span>
+                </div>
+              </div>
+
+              {/* Isi */}
+              <div className="p-7">
+                <h3 className="font-display font-bold text-ink-950 text-2xl leading-tight mb-3">
+                  {selected.nama}
+                </h3>
+                {selected.deskripsi ? (
+                  <p className="font-sans text-ink-500 text-[0.95rem] leading-[1.85]">
+                    {selected.deskripsi}
+                  </p>
+                ) : (
+                  <p className="font-sans text-ink-400 text-[0.9rem] leading-relaxed">
+                    Belum ada deskripsi untuk pelayan ini.
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }
@@ -377,23 +263,16 @@ export default function About({ settings }: AboutProps) {
 
 function PelayanSkeleton() {
   return (
-    <FadeUp>
-      <div className="text-center mb-10">
-        <div className="h-4 w-24 bg-ivory-200/60 rounded animate-pulse mx-auto" style={{ animationDuration: '1.8s' }} />
-        <div className="h-8 w-48 bg-ivory-200/60 rounded-lg animate-pulse mx-auto mt-4" style={{ animationDuration: '1.8s' }} />
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl border border-ivory-200 overflow-hidden">
-            <SkeletonBlock className="aspect-[1/1] w-full" />
-            <div className="p-5 space-y-2.5">
-              <SkeletonBlock className="h-4 w-16 rounded-full" />
-              <SkeletonBlock className="h-5 w-28" />
-              <SkeletonBlock className="h-3 w-40" />
-            </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="bg-white rounded-2xl border border-ivory-200 overflow-hidden">
+          <div className="aspect-[3/4] w-full bg-ivory-200/60 animate-pulse" style={{ animationDuration: '1.8s' }} />
+          <div className="p-5 space-y-2.5 text-center">
+            <div className="h-4 w-24 bg-ivory-200/60 rounded-full animate-pulse mx-auto" style={{ animationDuration: '1.8s' }} />
+            <div className="h-5 w-32 bg-ivory-200/60 rounded-lg animate-pulse mx-auto" style={{ animationDuration: '1.8s' }} />
           </div>
-        ))}
-      </div>
-    </FadeUp>
+        </div>
+      ))}
+    </div>
   )
 }

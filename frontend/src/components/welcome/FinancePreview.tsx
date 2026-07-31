@@ -26,7 +26,7 @@ export default function FinancePreview() {
   const previewItems = laporan.slice(0, 3)
 
   return (
-    <section id="laporan-keuangan" className="py-12 md:py-24 bg-ivory-100 scroll-mt-24">
+    <section id="laporan-keuangan" className="py-16 md:py-20 bg-ivory-100 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {/* Error banner */}
         {error && (

@@ -9,7 +9,7 @@ import FinanceGuard from '@/components/FinanceGuard'
 import ScrollToTop from '@/components/ScrollToTop'
 import PublicLayout from '@/components/PublicLayout'
 import AppLayout from '@/components/AppLayout'
-import { isAdminDomain, getAdminUrl } from '@/config/domain'
+import { isAdminDomain } from '@/config/domain'
 
 // ─── Public Pages ─────────────────────────────────────────────────────────
 import WelcomePage from '@/pages/public/WelcomePage'
@@ -21,14 +21,13 @@ import BidangDetailPage from '@/pages/public/BidangDetailPage'
 import BeritaDetailPage from '@/pages/public/BeritaDetailPage'
 import GaleriDetailPage from '@/pages/public/GaleriDetailPage'
 import JadwalDetailPage from '@/pages/public/JadwalDetailPage'
-import StrukturOrganisasiPage from '@/pages/public/StrukturOrganisasiPage'
 
 // ─── Auth Pages ────────────────────────────────────────────────────────────
 import LoginPage from '@/pages/auth/LoginPage'
 
 // ─── Admin Pages (lazy-loaded — hanya di-load saat di subdomain admin) ───
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'))
-const AdminPengaturanPage = lazy(() => import('@/pages/admin/AdminPengaturanPage'))
+const AdminInformasiGerejaPage = lazy(() => import('@/pages/admin/AdminInformasiGerejaPage'))
 const AdminJadwalPage = lazy(() => import('@/pages/admin/AdminJadwalPage'))
 const AdminJadwalCreatePage = lazy(() => import('@/pages/admin/AdminJadwalCreatePage'))
 const AdminJadwalEditPage = lazy(() => import('@/pages/admin/AdminJadwalEditPage'))
@@ -148,8 +147,8 @@ function AdminRoutes() {
       <Route path="/admin/galeri" element={
         <ProtectedRoute requiredRole="admin"><AdminGaleriPage /></ProtectedRoute>
       } />
-      <Route path="/admin/pengaturan" element={
-        <ProtectedRoute requiredRole="admin"><AdminPengaturanPage /></ProtectedRoute>
+      <Route path="/admin/informasi-gereja" element={
+        <ProtectedRoute requiredRole="admin"><AdminInformasiGerejaPage /></ProtectedRoute>
       } />
       <Route path="/admin/laporan-keuangan" element={
         <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>
@@ -184,7 +183,6 @@ function PublicRoutes() {
       <Route path="/jadwal/:id" element={<JadwalDetailPage />} />
       <Route path="/galeri" element={<GaleriPage />} />
       <Route path="/galeri/:id" element={<GaleriDetailPage />} />
-      <Route path="/struktur-organisasi" element={<StrukturOrganisasiPage />} />
 
       {/* 404 */}
       <Route path="*" element={<NotFoundPage />} />
@@ -227,7 +225,6 @@ function AppRoutes() {
         <Route path="/jadwal/:id" element={<JadwalDetailPage />} />
         <Route path="/galeri" element={<GaleriPage />} />
         <Route path="/galeri/:id" element={<GaleriDetailPage />} />
-        <Route path="/struktur-organisasi" element={<StrukturOrganisasiPage />} />
 
         {/* ── Admin Routes (dev only) ── */}
         <Route path="/login" element={<LoginPage />} />
@@ -258,8 +255,8 @@ function AppRoutes() {
         <Route path="/admin/galeri" element={
           <ProtectedRoute requiredRole="admin"><AdminGaleriPage /></ProtectedRoute>
         } />
-        <Route path="/admin/pengaturan" element={
-          <ProtectedRoute requiredRole="admin"><AdminPengaturanPage /></ProtectedRoute>
+        <Route path="/admin/informasi-gereja" element={
+          <ProtectedRoute requiredRole="admin"><AdminInformasiGerejaPage /></ProtectedRoute>
         } />
         <Route path="/admin/laporan-keuangan" element={
           <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>

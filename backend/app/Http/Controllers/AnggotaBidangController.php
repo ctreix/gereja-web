@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AnggotaBidang;
+use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -30,7 +31,10 @@ class AnggotaBidangController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['foto' => ImageValidation::rules('anggota_bidang')],
+                ImageValidation::messages('anggota_bidang', 'foto'),
+            );
             $validated['foto'] = $request->file('foto')->store('anggota-bidang', 'public');
         }
 
@@ -48,7 +52,10 @@ class AnggotaBidangController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['foto' => ImageValidation::rules('anggota_bidang')],
+                ImageValidation::messages('anggota_bidang', 'foto'),
+            );
             $oldRaw = $anggotaBidang->getRawOriginal('foto');
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);

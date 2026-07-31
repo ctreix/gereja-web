@@ -5,7 +5,7 @@ import {
   Newspaper, CalendarDays, Building2, Images,
   TrendingUp, TrendingDown, Wallet, ChevronRight,
   Sparkles, UserCheck, LayoutList, ArrowUpRight,
-  BarChart3, Plus,
+  BarChart3, Info, Plus,
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -360,9 +360,9 @@ export default function AdminDashboardPage() {
                   delay={0.35}
                 />
                 <QuickAction
-                  icon={<BarChart3 size={16} className="text-gold-600" />}
-                  label="Pengaturan Website"
-                  to="/admin/pengaturan"
+                  icon={<Info size={16} className="text-gold-600" />}
+                  label="Informasi Gereja"
+                  to="/admin/informasi-gereja"
                   color="bg-gold-50"
                   delay={0.4}
                 />

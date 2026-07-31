@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bidang;
 use App\Models\AnggotaBidang;
+use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,9 +35,12 @@ class BidangController extends Controller
             'status'    => 'required|in:draft,publish',
         ]);
 
-        // Handle foto upload
+        // Handle foto upload — validasi ketat (format, ukuran, resolusi, rasio)
         if ($request->hasFile('foto')) {
-            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['foto' => ImageValidation::rules('bidang')],
+                ImageValidation::messages('bidang', 'foto'),
+            );
             $validated['foto'] = $request->file('foto')->store('bidang', 'public');
         }
 
@@ -72,7 +76,10 @@ class BidangController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $request->validate(['foto' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['foto' => ImageValidation::rules('bidang')],
+                ImageValidation::messages('bidang', 'foto'),
+            );
             $oldRaw = $bidang->getRawOriginal('foto');
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);

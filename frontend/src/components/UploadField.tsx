@@ -1,5 +1,5 @@
 import { type ChangeEvent, type RefObject } from 'react'
-import { useImageUpload, formatFileSize, type ImageUploadResult, type ImageValidationWarnings } from '@/hooks/useImageUpload'
+import { formatFileSize, type ImageUploadResult } from '@/hooks/useImageUpload'
 import type { ImageSpec } from '@/lib/imageSpecs'
 
 interface UploadFieldProps {
@@ -60,8 +60,8 @@ export default function UploadField({
   const showServerPreview = existingUrl && !upload.file && !upload.preview
 
   const warnings = upload.warnings
-  const hasWarnings = warnings.tooSmall || warnings.tooLarge || warnings.ratioMismatch
-  const hasErrors = warnings.formatError || warnings.sizeError
+  const hasWarnings = warnings.tooLarge
+  const showChecks = upload.file || upload.error || upload.checks.format || upload.checks.size || upload.checks.resolution
 
   return (
     <div>
@@ -118,28 +118,23 @@ export default function UploadField({
         </p>
       )}
 
+      {/* ─── Validation Status Checklist (immediate feedback) ──────────── */}
+      {showChecks && (
+        <div className="mt-2 rounded-xl border p-2.5 space-y-1.5 bg-ivory-50 border-ivory-200">
+          <CheckRow label="Format" status={upload.checks.format} okText={`${upload.file?.type?.split('/')[1]?.toUpperCase() || '—'} valid`} failText="Format tidak diizinkan" />
+          <CheckRow label="Ukuran" status={upload.checks.size} okText={upload.file ? `Maksimal ${spec ? spec.maxSizeMB : 5} MB` : '—'} failText="Melebihi batas ukuran" />
+          <CheckRow label="Resolusi" status={upload.checks.resolution} okText={upload.dimensions ? `${upload.dimensions.width} × ${upload.dimensions.height} px` : '—'} failText="Resolusi/rasio tidak sesuai" />
+        </div>
+      )}
+
       {/* ─── Smart Warnings (non-blocking) ───────────────────────────────── */}
       {hasWarnings && !upload.error && (
         <div className="mt-2 space-y-1.5">
-          {warnings.tooSmall && (
-            <WarningBadge
-              icon="📏"
-              title="Gambar terlalu kecil"
-              message={warnings.tooSmall}
-            />
-          )}
           {warnings.tooLarge && (
             <WarningBadge
               icon="📐"
               title="Ukuran berlebih"
               message={warnings.tooLarge}
-            />
-          )}
-          {warnings.ratioMismatch && (
-            <WarningBadge
-              icon="🔄"
-              title="Rasio tidak sesuai"
-              message={warnings.ratioMismatch}
             />
           )}
         </div>
@@ -217,6 +212,27 @@ function SpecItem({ label, value }: { label: string; value: string }) {
     <div className="bg-white/70 rounded-lg px-2.5 py-1.5 border border-gold-200/40">
       <p className="font-sans text-[9px] font-bold uppercase tracking-[0.1em] text-gold-600">{label}</p>
       <p className="font-sans text-xs font-semibold text-ink-800 mt-0.5">{value}</p>
+    </div>
+  )
+}
+
+/** Baris checklist status validasi (✓ / ✗ / pending) */
+function CheckRow({ label, status, okText, failText }: { label: string; status: 'ok' | 'fail' | null; okText: string; failText: string }) {
+  if (!status) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="w-4 text-center text-ink-300">·</span>
+        <span className="font-sans text-xs text-ink-400">{label} — menunggu file</span>
+      </div>
+    )
+  }
+  const ok = status === 'ok'
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`w-4 text-center font-bold ${ok ? 'text-green-600' : 'text-red-500'}`}>{ok ? '✓' : '✗'}</span>
+      <span className={`font-sans text-xs font-medium ${ok ? 'text-green-700' : 'text-red-600'}`}>
+        {label} {ok ? okText : failText}
+      </span>
     </div>
   )
 }

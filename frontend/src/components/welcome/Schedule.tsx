@@ -38,7 +38,7 @@ export default function Schedule() {
   }, [])
 
   return (
-    <section id="jadwal" className="py-12 md:py-24 bg-ivory-100 scroll-mt-24">
+    <section id="jadwal" className="py-16 md:py-20 bg-ivory-100 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
         {loading ? <ScheduleSkeleton /> : (
           <>
@@ -51,13 +51,13 @@ export default function Schedule() {
 
             <FadeUp className="flex flex-col md:flex-row md:items-end justify-between gap-10 mb-18">
               <div>
-                <Label>Jadwal Ibadah &amp; Persekutuan</Label>
+                <Label>Jadwal Ibadah</Label>
                 <h2
                   className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
                   style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}
                 >
-                  Jadwal{' '}
-                  <em className="italic gold-text not-italic">Ibadah Minggu</em>
+                  Jadwal Ibadah{' '}
+                  <em className="italic gold-text not-italic">Minggu Ini</em>
                 </h2>
               </div>
               <p className="font-sans text-ink-500 text-[0.9rem] max-w-xs leading-relaxed">

@@ -7,6 +7,7 @@ import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
+import { BRAND_SHORT } from '@/config/brand'
 import type { Berita } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -29,7 +30,7 @@ export default function BeritaPage() {
   const [page, setPage] = useState(1)
 
   useEffect(() => {
-    document.title = 'Berita Gereja - DSCM Batu'
+    document.title = `Berita Gereja - ${BRAND_SHORT}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Berita dan pengumuman terbaru Gereja DSCM Batu.')
   }, [])
 

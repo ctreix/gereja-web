@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Berita;
+use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -32,9 +33,12 @@ class BeritaController extends Controller
             'status'    => 'required|in:draft,publish',
         ]);
 
-        // Handle thumbnail upload
+        // Handle thumbnail upload — validasi ketat (format, ukuran, resolusi, rasio)
         if ($request->hasFile('thumbnail')) {
-            $request->validate(['thumbnail' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['thumbnail' => ImageValidation::rules('berita')],
+                ImageValidation::messages('berita', 'thumbnail'),
+            );
             $validated['thumbnail'] = $request->file('thumbnail')->store('berita', 'public');
         }
 
@@ -70,7 +74,10 @@ class BeritaController extends Controller
 
         // Handle thumbnail upload — hapus yang lama jika ada
         if ($request->hasFile('thumbnail')) {
-            $request->validate(['thumbnail' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['thumbnail' => ImageValidation::rules('berita')],
+                ImageValidation::messages('berita', 'thumbnail'),
+            );
             $oldRaw = $berita->getRawOriginal('thumbnail');
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);

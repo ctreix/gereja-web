@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GaleriAlbum;
+use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -30,9 +31,12 @@ class GaleriAlbumController extends Controller
             'status'      => 'required|in:draft,publish',
         ]);
 
-        // Handle cover_image upload via Laravel Storage
+        // Handle cover_image upload via Laravel Storage — validasi ketat
         if ($request->hasFile('cover_image')) {
-            $request->validate(['cover_image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['cover_image' => ImageValidation::rules('galeri_cover')],
+                ImageValidation::messages('galeri_cover', 'cover_image'),
+            );
             $path = $request->file('cover_image')->store('galeri', 'public');
             $validated['cover_image'] = $path;
         }
@@ -68,7 +72,10 @@ class GaleriAlbumController extends Controller
 
         // Handle cover_image: upload baru, hapus yang lama
         if ($request->hasFile('cover_image')) {
-            $request->validate(['cover_image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['cover_image' => ImageValidation::rules('galeri_cover')],
+                ImageValidation::messages('galeri_cover', 'cover_image'),
+            );
             $oldRaw = $galeriAlbum->getRawOriginal('cover_image');
             if ($oldRaw && !str_starts_with($oldRaw, 'data:') && !str_starts_with($oldRaw, 'http')) {
                 Storage::disk('public')->delete($oldRaw);

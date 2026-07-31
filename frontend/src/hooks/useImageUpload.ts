@@ -2,20 +2,21 @@ import { useState, useCallback } from 'react'
 import api from '@/lib/api'
 import type { ImageSpec } from '@/lib/imageSpecs'
 
+/** Fallback bila dipakai tanpa spec (tetap ketat: hanya JPG/PNG/WebP). */
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB default
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+export type CheckStatus = 'ok' | 'fail' | null
+
+export interface ImageValidationChecks {
+  format: CheckStatus
+  size: CheckStatus
+  resolution: CheckStatus
+}
 
 export interface ImageValidationWarnings {
-  /** Gambar terlalu kecil dari rekomendasi minimum */
-  tooSmall?: string
-  /** Gambar terlalu besar dari rekomendasi maksimum */
+  /** Gambar jauh lebih besar dari rekomendasi (non-blocking, info saja) */
   tooLarge?: string
-  /** Rasio tidak sesuai rekomendasi */
-  ratioMismatch?: string
-  /** Format tidak didukung (hard error) */
-  formatError?: string
-  /** Ukuran file melebihi batas (hard error) */
-  sizeError?: string
 }
 
 export interface ImageDimensions {
@@ -30,7 +31,9 @@ export interface ImageUploadResult {
   error: string
   /** Validation warnings (non-blocking, user-friendly) */
   warnings: ImageValidationWarnings
-  /** Whether a file is currently being read */
+  /** Per-check status (format/size/resolution) untuk checklist UI */
+  checks: ImageValidationChecks
+  /** Whether a file is currently being read (formulir HARUS menunggu ini selesai) */
   isProcessing: boolean
   /** File name (if available) */
   fileName: string
@@ -77,65 +80,60 @@ function calcAspectRatio(w: number, h: number): string {
 }
 
 /**
- * Validasi dimensi gambar terhadap spesifikasi.
- * Mengembalikan array pesan warning (bukan error blocking).
+ * Cek rasio aspek dengan toleransi yang SAMA dengan backend
+ * (app/Support/ImageValidation.php) agar frontend & backend konsisten.
+ *
+ * - "~2:1" (longgar) : actual dalam [expected*0.75, expected*1.25]
+ * - "1:1", "16:9"    : |actual − expected| ≤ 0.05
  */
-function validateDimensions(
-  dims: ImageDimensions,
-  spec?: ImageSpec
-): ImageValidationWarnings {
-  const warnings: ImageValidationWarnings = {}
+function ratioMatches(actualW: number, actualH: number, expectedRatio?: string): boolean {
+  if (!expectedRatio) return true
+  if (actualH <= 0) return false
+  const actualRatio = actualW / actualH
 
-  if (!spec) return warnings
-
-  const { width, height } = dims
-
-  // Cek terlalu kecil
-  if (spec.minWidth && width < spec.minWidth) {
-    warnings.tooSmall = `Gambar terlalu kecil: ${width} × ${height} px. Minimal ${spec.minWidth} × ${spec.minHeight || '?'} px agar terlihat baik.`
-  } else if (spec.minHeight && height < spec.minHeight) {
-    warnings.tooSmall = `Gambar terlalu kecil: ${width} × ${height} px. Minimal ${spec.minWidth || '?'} × ${spec.minHeight} px agar terlihat baik.`
+  if (expectedRatio.startsWith('~')) {
+    const expected = parseFloat(expectedRatio.slice(1))
+    return actualRatio >= expected * 0.75 && actualRatio <= expected * 1.25
   }
 
-  // Cek terlalu besar (informasi)
-  if (spec.maxWidth && width > spec.maxWidth * 1.5) {
-    warnings.tooLarge = `Gambar cukup besar (${width} × ${height} px). Disarankan maksimal ${spec.maxWidth} × ${spec.maxHeight || '?'} px untuk performa website.`
-  } else if (spec.maxHeight && height > spec.maxHeight * 1.5) {
-    warnings.tooLarge = `Gambar cukup besar (${width} × ${height} px). Disarankan maksimal ${spec.maxWidth || '?'} × ${spec.maxHeight} px untuk performa website.`
-  }
-
-  // Cek rasio
-  if (spec.ratio && spec.ratio !== '~2:1') {
-    const actualRatio = calcAspectRatio(width, height)
-    const expected = spec.ratio.replace('~', '').trim()
-    if (actualRatio !== expected) {
-      warnings.ratioMismatch = `Rasio gambar ${actualRatio}, tidak sesuai rekomendasi ${spec.ratio}. Gambar mungkin akan terpotong atau tidak proporsional.`
-    }
-  } else if (spec.ratio === '~2:1') {
-    // ~2:1 — perkiraan, beri toleransi
-    const actualRatio = width / height
-    if (actualRatio < 1.5 || actualRatio > 2.5) {
-      const displayRatio = calcAspectRatio(width, height)
-      warnings.ratioMismatch = `Rasio gambar ${displayRatio} (${width}×${height}), tidak sesuai rekomendasi ~2:1. Gambar mungkin akan terpotong.`
-    }
-  }
-
-  return warnings
+  const [ew, eh] = expectedRatio.split(':').map(Number)
+  const expected = eh > 0 ? ew / eh : 0
+  return Math.abs(actualRatio - expected) <= 0.05
 }
 
 /**
- * Hook for handling image file selection with client-side validation.
+ * Membuat pesan error spesifikasi yang mudah dipahami admin.
+ * Digunakan untuk error blocking — HANYA menyebutkan yang gagal.
+ */
+function buildSpecError(spec: ImageSpec | undefined, failures: { format?: string; size?: string; resolution?: string }): string {
+  const lines: string[] = ['Gambar tidak memenuhi spesifikasi:']
+
+  if (failures.format) lines.push(`• Format: ${failures.format}`)
+  if (failures.size) lines.push(`• Ukuran: ${failures.size}`)
+  if (failures.resolution) lines.push(`• Resolusi: ${failures.resolution}`)
+
+  return lines.join('\n')
+}
+
+/**
+ * Hook for handling image file selection with STRICT client-side validation.
  *
- * Validates file type (JPEG, PNG, WebP, GIF, AVIF), file size (max 5MB),
- * image dimensions, and aspect ratio against the given spec.
- * Converts the file to a base64 data URL string.
+ * VALIDASI BLOCKING (file TIDAK akan dipakai bila gagal):
+ *   - Format (MIME type sesuai spec.mimeTypes)
+ *   - Ukuran (spec.maxSizeMB)
+ *   - Resolusi minimal (spec.minWidth / spec.minHeight)
+ *   - Rasio aspek (spec.ratio, dengan toleransi)
  *
- * @param spec - Optional image specification for advanced validation
+ * Saat salah satu gagal → `file` di-set null, dan pesan error detail
+ * ditampilkan. Request upload TIDAK akan dibuat.
+ *
+ * @param spec - Optional image specification for strict validation
  */
 export function useImageUpload(spec?: ImageSpec): ImageUploadResult {
   const [preview, setPreview] = useState('')
   const [error, setError] = useState('')
   const [warnings, setWarnings] = useState<ImageValidationWarnings>({})
+  const [checks, setChecks] = useState<ImageValidationChecks>({ format: null, size: null, resolution: null })
   const [isProcessing, setIsProcessing] = useState(false)
   const [fileName, setFileName] = useState('')
   const [fileSize, setFileSize] = useState(0)
@@ -146,6 +144,7 @@ export function useImageUpload(spec?: ImageSpec): ImageUploadResult {
     setPreview('')
     setError('')
     setWarnings({})
+    setChecks({ format: null, size: null, resolution: null })
     setFileName('')
     setFileSize(0)
     setFile(null)
@@ -153,10 +152,11 @@ export function useImageUpload(spec?: ImageSpec): ImageUploadResult {
     setIsProcessing(false)
   }, [])
 
-  const handleFile = useCallback((file: File | null | undefined) => {
+  const handleFile = useCallback((selected: File | null | undefined) => {
     // Clear previous state
     setError('')
     setWarnings({})
+    setChecks({ format: null, size: null, resolution: null })
     setPreview('')
     setFileName('')
     setFileSize(0)
@@ -164,70 +164,112 @@ export function useImageUpload(spec?: ImageSpec): ImageUploadResult {
     setDimensions(null)
     setIsProcessing(false)
 
-    if (!file) return
+    if (!selected) return
 
-    // ─── Validate format ─────────────────────────────────────────────
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      const formatName = file.type?.split('/')[1]?.toUpperCase() || 'tidak dikenal'
-      setError(
-        `Format file "${formatName}" tidak didukung.\n\n` +
-        `Gunakan format: JPG, PNG, WebP, GIF, atau AVIF.\n\n` +
-        `Format yang anda pilih: ${formatName}`
-      )
-      setWarnings({
-        formatError: `Format "${formatName}" tidak didukung. Pilih file dengan format JPG, PNG, WebP, GIF, atau AVIF.`,
-      })
-      return
+    const failures: { format?: string; size?: string; resolution?: string } = {}
+    const nextChecks: ImageValidationChecks = { format: 'ok', size: 'ok', resolution: 'ok' }
+
+    // ─── Validate format (BLOCKING) ────────────────────────────────
+    const allowedMime = spec?.mimeTypes?.length ? spec.mimeTypes : ALLOWED_TYPES
+    const formatName = selected.type?.split('/')[1]?.toUpperCase() || selected.name.split('.').pop()?.toUpperCase() || 'tidak dikenal'
+    if (!allowedMime.includes(selected.type)) {
+      nextChecks.format = 'fail'
+      failures.format = `Format "${formatName}" tidak diizinkan. Gunakan ${spec?.formats || 'JPG, PNG, atau WebP'}.`
     }
 
-    // ─── Max size limit (5MB default, or spec max) ──────────────────
+    // ─── Validate size (BLOCKING) ──────────────────────────────────
     const maxBytes = spec ? spec.maxSizeMB * 1024 * 1024 : MAX_FILE_SIZE
-    if (file.size > maxBytes) {
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(1)
-      const maxMB = (maxBytes / (1024 * 1024)).toFixed(0)
-      setError(
-        `Ukuran file terlalu besar: ${sizeMB} MB.\n\n` +
-        `Maksimal ukuran file: ${maxMB} MB per file.\n\n` +
-        `Perkecil ukuran gambar atau gunakan kompresi (contoh: TinyPNG, Squoosh).`
-      )
-      setWarnings({
-        sizeError: `Ukuran file ${sizeMB} MB melebihi batas ${maxMB} MB. Gunakan gambar yang lebih kecil atau kompres terlebih dahulu.`,
-      })
-      return
+    if (selected.size > maxBytes) {
+      nextChecks.size = 'fail'
+      failures.size = `File ${formatFileSize(selected.size)} melebihi batas maksimal ${spec ? spec.maxSizeMB : 5} MB.`
+    }
+
+    if (failures.format || failures.size) {
+      setError(buildSpecError(spec, failures))
+      setChecks(nextChecks)
+      return // ← JANGAN lanjut: file tetap null, tidak ada request
     }
 
     setIsProcessing(true)
-    setFileName(file.name)
-    setFileSize(file.size)
-    setFile(file)
+    setFileName(selected.name)
+    setFileSize(selected.size)
 
     const reader = new FileReader()
     reader.onload = async () => {
       const dataUrl = reader.result as string
       setPreview(dataUrl)
-      setIsProcessing(false)
 
-      // Load dimensions & validate against spec
+      // Load dimensions & validate minimum resolution + ratio (BLOCKING)
       try {
         const dims = await loadImageDimensions(dataUrl)
         setDimensions(dims)
 
-        if (spec) {
-          const ws = validateDimensions(dims, spec)
-          setWarnings(ws)
+        const resolutionFailures: string[] = []
+
+        // Min width
+        if (spec?.minWidth && dims.width < spec.minWidth) {
+          resolutionFailures.push(
+            `Resolusi ${dims.width} × ${dims.height} px terlalu kecil. Minimal ${spec.minWidth} × ${spec.minHeight || '?'} px.`
+          )
+        }
+        // Min height (hanya dicek bila minWidth lolos)
+        if (!resolutionFailures.length && spec?.minHeight && dims.height < spec.minHeight) {
+          resolutionFailures.push(
+            `Resolusi ${dims.width} × ${dims.height} px terlalu kecil. Minimal ${spec.minWidth || '?'} × ${spec.minHeight} px.`
+          )
+        }
+        // Ratio
+        if (spec?.ratio && !ratioMatches(dims.width, dims.height, spec.ratio)) {
+          resolutionFailures.push(
+            `Rasio gambar ${calcAspectRatio(dims.width, dims.height)} tidak sesuai spesifikasi ${spec.ratio}.`
+          )
+        }
+
+        if (resolutionFailures.length > 0) {
+          nextChecks.resolution = 'fail'
+          setChecks(nextChecks)
+          setError(`Gambar tidak memenuhi spesifikasi:\n• Resolusi: ${resolutionFailures.join('\n• Resolusi: ')}`)
+          setIsProcessing(false)
+          return // ← file tetap null, tidak ada request
+        }
+
+        setChecks(nextChecks)
+        setFile(selected)
+
+        // Informational warning — gambar jauh lebih besar dari rekomendasi
+        if (spec?.maxWidth || spec?.maxHeight) {
+          const tooBig =
+            (spec.maxWidth && dims.width > spec.maxWidth * 1.5) ||
+            (spec.maxHeight && dims.height > spec.maxHeight * 1.5)
+          if (tooBig) {
+            setWarnings({
+              tooLarge: `Gambar cukup besar (${dims.width} × ${dims.height} px). Disarankan maksimal ${spec.maxWidth || '?'} × ${spec.maxHeight || '?'} px untuk performa website.`,
+            })
+          }
         }
       } catch {
-        // Dimensi tidak bisa divalidasi — bukan error fatal
+        // Dimensi tidak bisa divalidasi → tolak agar tidak ada file lolos tanpa kepastian resolusi
+        if (spec?.minWidth || spec?.minHeight || spec?.ratio) {
+          nextChecks.resolution = 'fail'
+          setChecks(nextChecks)
+          setError('Gambar tidak memenuhi spesifikasi:\n• Resolusi: gagal membaca dimensi gambar. Pastikan file adalah gambar yang valid.')
+          setIsProcessing(false)
+          return
+        }
+        setChecks(nextChecks)
+        setFile(selected)
       }
+      setIsProcessing(false)
     }
     reader.onerror = () => {
       setError('Gagal membaca file. Silakan coba lagi atau gunakan file gambar lain.')
+      setChecks({ format: 'fail', size: null, resolution: null })
       setIsProcessing(false)
     }
-    reader.readAsDataURL(file)
+    reader.readAsDataURL(selected)
   }, [spec])
 
-  return { preview, error, warnings, isProcessing, fileName, fileSize, file, dimensions, handleFile, clear }
+  return { preview, error, warnings, checks, isProcessing, fileName, fileSize, file, dimensions, handleFile, clear }
 }
 
 /**
@@ -264,18 +306,60 @@ export function createUploadFormData(
 
 /**
  * Sends an upload request via axios.
- * Uses POST for both create and update (with _method spoofing for updates).
+ * Always POST — Laravel handles update via `_method: PUT` spoofing
+ * (already appended by `createUploadFormData` when isUpdate=true).
  */
 export async function sendUploadRequest(
   endpoint: string,
-  fd: FormData,
-  isUpdate: boolean
+  fd: FormData
 ): Promise<{ status: number; data: unknown }> {
-  const method = 'post' // Always POST (Laravel handles _method)
-
   const response = await api.post(endpoint, fd)
-
   return { status: response.status, data: response.data }
+}
+
+/**
+ * Validasi SATU file gambar terhadap spec — dipakai untuk upload ganda
+ * (galeri foto) agar konsisten dengan UploadField.
+ *
+ * Return: pesan error (string) bila gagal, atau null bila LULUS.
+ */
+export async function validateImageFile(file: File, spec?: ImageSpec): Promise<string | null> {
+  const allowedMime = spec?.mimeTypes?.length ? spec.mimeTypes : ALLOWED_TYPES
+  const maxBytes = spec ? spec.maxSizeMB * 1024 * 1024 : MAX_FILE_SIZE
+
+  // Format
+  if (!allowedMime.includes(file.type)) {
+    const formatName = file.type?.split('/')[1]?.toUpperCase() || file.name.split('.').pop()?.toUpperCase() || 'tidak dikenal'
+    return `Format "${formatName}" tidak diizinkan. Gunakan ${spec?.formats || 'JPG, PNG, atau WebP'}.`
+  }
+  // Ukuran
+  if (file.size > maxBytes) {
+    return `Ukuran "${file.name}" terlalu besar (${formatFileSize(file.size)}). Maksimal ${spec ? spec.maxSizeMB : 5} MB per file.`
+  }
+  // Resolusi & rasio
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as string)
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+    const dims = await loadImageDimensions(dataUrl)
+    if (spec?.minWidth && dims.width < spec.minWidth) {
+      return `Gambar "${file.name}" terlalu kecil: ${dims.width} × ${dims.height} px. Minimal lebar ${spec.minWidth} px.`
+    }
+    if (spec?.minHeight && dims.height < spec.minHeight) {
+      return `Gambar "${file.name}" terlalu kecil: ${dims.width} × ${dims.height} px. Minimal tinggi ${spec.minHeight} px.`
+    }
+    if (spec?.ratio && !ratioMatches(dims.width, dims.height, spec.ratio)) {
+      return `Gambar "${file.name}" rasio ${calcAspectRatio(dims.width, dims.height)} tidak sesuai spesifikasi ${spec.ratio}.`
+    }
+  } catch {
+    if (spec?.minWidth || spec?.minHeight || spec?.ratio) {
+      return `Gambar "${file.name}" gagal dibaca untuk validasi dimensi.`
+    }
+  }
+  return null
 }
 
 /**

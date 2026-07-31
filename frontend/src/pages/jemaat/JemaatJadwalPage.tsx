@@ -6,6 +6,7 @@ import { JadwalPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
+import { BRAND_SHORT } from '@/config/brand'
 import type { JadwalIbadah } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -37,7 +38,7 @@ function getTag(name: string): string {
 
 export default function JadwalPage() {
   useEffect(() => {
-    document.title = 'Jadwal Ibadah - DSCM Batu'
+    document.title = `Jadwal Ibadah - ${BRAND_SHORT}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Jadwal ibadah dan persekutuan Gereja DSCM Batu.')
   }, [])
 

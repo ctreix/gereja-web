@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'r
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
-import { useImageUpload, formatFileSize } from '@/hooks/useImageUpload'
+import { useImageUpload, validateImageFile } from '@/hooks/useImageUpload'
 import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { GaleriAlbum, GaleriFoto } from '@/types'
 
@@ -14,8 +14,6 @@ const emptyForm = {
   status: 'draft' as 'publish' | 'draft',
 }
 
-const ALLOWED_FORMATS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
-const MAX_FILE_SIZE = 5 * 1024 * 1024
 const GALERI_FOTO_SPEC = IMAGE_SPECS.galeriFoto
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -87,7 +85,7 @@ function FotoLightbox({
         {/* Image */}
         <div className="flex items-center justify-center max-h-[80vh] overflow-hidden rounded-2xl bg-ink-950 border border-ivory-200/20">
           <img
-            src={foto.image_url}
+            src={foto.image_url || undefined}
             alt={foto.filename}
             className="max-w-full max-h-[80vh] object-contain rounded-2xl"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
@@ -230,7 +228,7 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
         style={{ borderColor: cover ? '#CA9118' : '#EEE2CF' }}
       >
         <img
-          src={foto.image_url}
+          src={foto.image_url || undefined}
           alt={foto.filename}
           className="w-full h-full object-cover"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
@@ -389,28 +387,8 @@ export default function AdminGaleriPage() {
   const coverUpload = useImageUpload(IMAGE_SPECS.galeriCover)
 
   // ── Validate a single file (reusable for multi-upload) ──────────────
-  const validateImageFile = async (file: File): Promise<string | null> => {
-    // Format check
-    if (!ALLOWED_FORMATS.includes(file.type)) {
-      const ext = file.name.split('.').pop()?.toUpperCase() || file.type?.split('/')[1]?.toUpperCase() || 'tidak dikenal'
-      return `Format "${ext}" tidak didukung. Gunakan JPG, PNG, WebP, GIF, atau AVIF.`
-    }
-    // Size check
-    if (file.size > MAX_FILE_SIZE) {
-      return `Ukuran "${file.name}" terlalu besar (${formatFileSize(file.size)}). Maksimal 5 MB per file.`
-    }
-    // Dimension check: minimal 1200 px lebar
-    try {
-      const dataUrl = await readFileAsDataUrl(file)
-      const dims = await loadImageDimensions(dataUrl)
-      if (GALERI_FOTO_SPEC.minWidth && dims.width < GALERI_FOTO_SPEC.minWidth) {
-        return `Gambar "${file.name}" terlalu kecil: ${dims.width} × ${dims.height} px. Minimal lebar ${GALERI_FOTO_SPEC.minWidth} px agar terlihat baik di galeri.`
-      }
-    } catch {
-      // Jika gagal baca dimensi, tidak perlu blokir
-    }
-    return null
-  }
+  // Pakai validasi SHARED agar konsisten dengan UploadField & modul lain.
+  const validateGaleriFoto = (file: File) => validateImageFile(file, GALERI_FOTO_SPEC)
 
   // ── Handle multiple image upload ────────────────────────────────────────
   const [multiUploadError, setMultiUploadError] = useState('')
@@ -424,7 +402,7 @@ export default function AdminGaleriPage() {
     // Validate each file first
     const validItems: { file: File; dataUrl: string }[] = []
     for (let i = 0; i < files.length; i++) {
-      const err = await validateImageFile(files[i])
+      const err = await validateGaleriFoto(files[i])
       if (err) {
         setMultiUploadError(err)
         if (fileInputRef.current) fileInputRef.current.value = ''
@@ -446,6 +424,11 @@ export default function AdminGaleriPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.judul.trim()) return
+    // Blokir submit bila cover terpilih tidak memenuhi spesifikasi / masih diproses
+    if (coverUpload.error || coverUpload.isProcessing) {
+      setErrorMsg(coverUpload.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Cover album tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
+      return
+    }
     setSaving(true)
     setErrorMsg('')
 
@@ -578,7 +561,7 @@ export default function AdminGaleriPage() {
       const file = input.files?.[0]
       if (!file) return
 
-      const err = await validateImageFile(file)
+      const err = await validateGaleriFoto(file)
       if (err) {
         setErrorMsg(err)
         return
@@ -946,7 +929,7 @@ export default function AdminGaleriPage() {
                   if (!files || files.length === 0) return
 
                   for (let i = 0; i < files.length; i++) {
-                    const err = await validateImageFile(files[i])
+                    const err = await validateGaleriFoto(files[i])
                     if (err) {
                       setErrorMsg(err)
                       if (e.target) (e.target as HTMLInputElement).value = ''

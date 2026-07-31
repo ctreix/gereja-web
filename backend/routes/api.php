@@ -5,7 +5,7 @@ use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\GaleriAlbumController;
 use App\Http\Controllers\GaleriFotoController;
 use App\Http\Controllers\JadwalIbadahController;
-use App\Http\Controllers\PengaturanWebsiteController;
+use App\Http\Controllers\InformasiGerejaController;
 use App\Http\Controllers\KomisiController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\PengurusController;
@@ -49,7 +49,7 @@ Route::get('/laporan-keuangan',    [LaporanKeuanganController::class, 'index']);
 Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
 Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
 Route::get('/laporan-keuangan/{laporanKeuangan}', [LaporanKeuanganController::class, 'show']);
-Route::get('/pengaturan-website',  [PengaturanWebsiteController::class, 'show']);
+Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);
 
 // Struktur Organisasi (landing page)
 Route::get('/pengurus',            [PengurusController::class, 'index']);
@@ -99,11 +99,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // Users list for admin
         Route::get('/users', [UserController::class, 'index']);
 
-        // Pengaturan Website
-        Route::get('/pengaturan-website', [PengaturanWebsiteController::class, 'show']);
-        Route::post('/pengaturan-website', [PengaturanWebsiteController::class, 'update']);
-        Route::post('/pengaturan-website/upload-logo', [PengaturanWebsiteController::class, 'uploadLogo']);
-        Route::post('/pengaturan-website/upload-hero', [PengaturanWebsiteController::class, 'uploadHero']);
+        // Informasi Gereja
+        Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);
+        Route::post('/informasi-gereja', [InformasiGerejaController::class, 'update']);
 
         // Pengurus - CRUD
         Route::apiResource('/pengurus', PengurusController::class);

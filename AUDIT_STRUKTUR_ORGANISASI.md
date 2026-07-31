@@ -155,16 +155,19 @@
 | `password` | string(255) | hashed |
 | `role` | string(255) | **`admin`** (default sejak migration 2026_07_28) |
 
-### 1.7 Entity: PENGATURAN WEBSITE (Settings)
+### 1.7 Entity: INFORMASI GEREJA (Kontak & Lokasi)
 
-**Tabel:** `pengaturan_websites`
-**Model:** `App\Models\PengaturanWebsite`
-**Controller:** `App\Http\Controllers\PengaturanWebsiteController`
+**Tabel:** `informasi_gereja` (sebelumnya `pengaturan_websites`)
+**Model:** `App\Models\InformasiGereja`
+**Controller:** `App\Http\Controllers\InformasiGerejaController`
 
-Relevan dengan organisasi karena menyimpan metadata gereja:
-- `tahun_berdiri`
-- `jumlah_jemaat`
-- `jumlah_komisi`
+> **Refactor 2026-08-01:** Branding & statistik dipindah/hapus.
+> Kolom `tahun_berdiri`, `jumlah_jemaat`, `jumlah_komisi` dihapus dari tabel
+> (migration `2026_08_01_000001_rename_pengaturan_websites_to_informasi_gereja`).
+
+Field yang tersisa (kontak/lokasi/sosmed):
+- `alamat`, `google_maps`, `nomor_telepon`, `email`
+- `instagram`, `facebook`, `youtube`, `whatsapp`
 
 ### 1.8 Ringkasan Relasi Antar Entity
 
@@ -255,13 +258,14 @@ Setiap section memiliki:
 | 6 | **Bidang** | `/admin/bidang` | LayoutList |
 | 7 | Galeri | `/admin/galeri` | Images |
 | 8 | Laporan Keuangan | `/admin/laporan-keuangan` | Wallet |
+| 9 | **Informasi Gereja** | `/admin/informasi-gereja` | Info |
 
 **Tidak ada di sidebar admin:**
-- Renungan (controller ada, halaman admin tidak ada)
-- Pengaturan Website (ada di route `/admin/pengaturan` tapi tidak ada di sidebar! — tapi ada di route)
+- ~~Renungan~~ — modul dihapus total (model, controller, route, tabel `renungans` di-drop)
 - Struktur Organisasi (tidak perlu, karena sudah diwakili oleh Pengurus + Komisi + Bidang)
 
-> **Catatan:** Route `/admin/pengaturan` ada di `App.tsx` tapi **tidak** muncul di sidebar `AppLayout.tsx`.
+> **Perbaikan:** Menu "Informasi Gereja" (sebelumnya "Pengaturan Website")
+> kini muncul di sidebar admin.
 
 ### 2.5 Menu ExploreNav (Bottom Navigation Card)
 
@@ -303,36 +307,19 @@ Muncul di bagian bawah setiap halaman publik:
 
 ### 3.1 Data Source
 
-Halaman "Tentang Kami" di landing (`About.tsx`) mengambil data dari **3 sumber**:
+Halaman "Tentang Kami" di landing (`About.tsx`) mengambil data dari **2 sumber**:
 
-#### Sumber 1: Stats (dari settings → database)
+#### Sumber 1: Text konten (statis di source code)
+
+Paragraf visi singkat di-hardcode di `About.tsx` (refactor 2026-08-01).
+Field `tentang_gereja` / `deskripsi_singkat` dihapus dari tabel `informasi_gereja`.
+
+#### Sumber 2: Tim Pelayanan (dari database → endpoint komposit)
 
 ```tsx
-interface AboutProps {
-  settings?: {
-    tahun_berdiri?: string
-    jumlah_jemaat?: string
-    jumlah_komisi?: string
-    tentang_gereja?: string
-    deskripsi_singkat?: string
-  } | null
-}
+api.get<Organisasi>('/organisasi')
+  .then(res => setOrganisasi(res.data))
 ```
-
-Data berasal dari `GET /api/pengaturan-website` (dipanggil di `WelcomePage.tsx`).
-
-**Tapi** ada fallback **hardcode**:
-- `tahun_berdiri`: fallback `'1998'`
-- `jumlah_jemaat`: fallback `'1.000+'`
-- `jumlah_komisi`: fallback `'6'`
-
-#### Sumber 2: Text konten (hardcode)
-
-Paragraf di halaman Tentang:
-> "Gereja DSCM Batu adalah persekutuan orang-orang percaya yang rindu..."
-> "Selama lebih dari dua dekade, kami setia mendampingi..."
-
-**Ini HARDCODE** — tidak berasal dari database. Field `tentang_gereja` di tabel `pengaturan_websites` tidak dipakai di sini.
 
 #### Sumber 3: Tim Pelayanan (dari database → endpoint komposit)
 
@@ -357,7 +344,6 @@ Yang ditampilkan di About.tsx **hanya** `gembala_sidang` + `majelis` (digabung s
 
 | Skenario | Yang Terjadi |
 |----------|-------------|
-| Settings null | Fallback hardcode (1998, 1.000+, 6) |
 | API gagal | Error banner "Gagal memuat data organisasi." |
 | Tim pelayanan kosong | Empty state 👥 "Belum ada data pelayan" |
 | Foto null | Placeholder inisial (huruf pertama nama) |
@@ -370,8 +356,8 @@ Yang ditampilkan di About.tsx **hanya** `gembala_sidang` + `majelis` (digabung s
 
 | Aspek | Status |
 |-------|--------|
-| Stats (tahun berdiri, jemaat, komisi) | ✅ Dari database (pengaturan_websites) dengan fallback hardcode |
-| Konten paragraf "Tentang" | ❌ **Hardcode** — tidak memanfaatkan field `tentang_gereja` dari database |
+| Stats (tahun berdiri, jemaat, komisi) | ❌ **Dihapus** (refactor 2026-08-01) — landing bukan dashboard statistik |
+| Konten paragraf "Tentang" | ✅ Statis di source code (branding tetap, bukan CMS) |
 | Tim Pelayanan (foto, nama, jabatan) | ✅ Dari database (tabel pengurus, via endpoint /organisasi) |
 | Foto tim pelayanan | ✅ Dari storage dengan accessor URL |
 | Link ke halaman lengkap | ✅ `/struktur-organisasi` (hasil perbaikan sebelumnya) |
@@ -615,7 +601,7 @@ Anggota Komisi
 | 3 | **Tambah field `jenjang`** atau `tingkat` di `pengurus` | **Sedang** | Untuk menentukan level hierarki secara numerik |
 | 4 | **Ubah `bidangs.ketua` jadi FK** ke `pengurus` | **Sedang** | Formal hubungan antara Bidang dan Pengurus |
 | 5 | **Tampilkan kategori `komisi`** di Landing About | **Rendah** | Saat ini pengurus kategori komisi tidak tampil di "Tim Pelayanan" |
-| 6 | **Pakai field `tentang_gereja`** dari database di About.tsx | **Rendah** | Kurangi hardcode |
+| 6 | ~~Pakai field `tentang_gereja`~~ — **SELESAI** (field dihapus, teks statis di source) | — | Selesai refactor 2026-08-01 |
 | 7 | **Tambah field `jumlah_anggota`** di komisi (atau computed) | **Rendah** | Bisa ditampilkan di card landing |
 
 ### 7.3 Rekomendasi Struktur Data Baru
@@ -659,7 +645,8 @@ Halaman Struktur Organisasi bisa ditingkatkan dengan:
 
 ### 7.5 Rekomendasi Menu Admin
 
-Tambahkan menu **Pengaturan Website** ke sidebar admin `AppLayout.tsx` karena saat ini routenya ada tapi tidak muncul di sidebar.
+✅ **SELESAI** — Menu **"Informasi Gereja"** (sebelumnya "Pengaturan Website")
+telah ditambahkan ke sidebar admin `AppLayout.tsx` (route `/admin/informasi-gereja`).
 
 ### 7.6 Kesimpulan
 

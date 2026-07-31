@@ -27,7 +27,7 @@ export interface NavLink {
  * - Berita            → scroll ke News (`#berita`)
  * - Galeri            → scroll ke Gallery (`#galeri`)
  * - Laporan Keuangan  → scroll ke FinancePreview (`#laporan-keuangan`)
- * - Kontak            → scroll ke CallToAction/Footer (`#kontak`)
+ * - Kontak            → scroll ke LocationContact (`#kontak`)
  */
 
 /**

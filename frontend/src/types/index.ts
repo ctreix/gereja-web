@@ -206,3 +206,18 @@ export interface Organisasi {
   komisi: Komisi[]
   bidang: Bidang[]
 }
+
+/**
+ * Informasi Gereja — single source of truth (tabel `informasi_gereja`).
+ * Hanya kontak, lokasi, dan media sosial yang dikelola admin.
+ */
+export interface InformasiGereja {
+  alamat: string
+  google_maps: string
+  nomor_telepon: string
+  email: string
+  instagram: string
+  facebook: string
+  youtube: string
+  whatsapp: string
+}

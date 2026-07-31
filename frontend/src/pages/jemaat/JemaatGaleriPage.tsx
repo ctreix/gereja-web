@@ -7,6 +7,7 @@ import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
+import { BRAND_SHORT } from '@/config/brand'
 import type { GaleriAlbum } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -73,7 +74,7 @@ function AlbumCard({ album, index }: { album: GaleriAlbum; index: number }) {
 
 export default function GaleriPage() {
   useEffect(() => {
-    document.title = 'Galeri Foto - DSCM Batu'
+    document.title = `Galeri Foto - ${BRAND_SHORT}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Dokumentasi foto kegiatan gereja DSCM Batu.')
   }, [])
 

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { useLandingNavigation } from '@/hooks/useLandingNavigation'
+import { BRAND_SHORT } from '@/config/brand'
+import ChurchLogo from '@/components/ChurchLogo'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -43,22 +45,18 @@ export default function PublicNavbar() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-3.5 group shrink-0"
           >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-400 ${
+            <ChurchLogo
+              className={`w-9 h-9 rounded-xl transition-all duration-400 ${
                 isLanding && !scrolled
                   ? 'bg-white/12 border border-white/18 backdrop-blur-sm'
                   : 'bg-ink-950 shadow-md'
               }`}
-            >
-              <svg width="14" height="14" viewBox="0 0 18 18" fill="none">
-                <path d="M9 1v16M1 9h16" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
-              </svg>
-            </div>
+            />
             <div className="leading-none">
               <div className={`font-display font-semibold text-[1.05rem] leading-none tracking-tight transition-colors ${
                 isLanding && !scrolled ? 'text-white' : 'text-ink-950'
               }`}>
-                DSCM Batu
+                {BRAND_SHORT}
               </div>
               <div className={`font-sans text-[8.5px] tracking-[0.32em] uppercase font-bold mt-[4px] transition-colors ${
                 isLanding && !scrolled ? 'text-gold-300' : 'text-gold-600'

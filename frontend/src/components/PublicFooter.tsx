@@ -1,8 +1,11 @@
-import type { MouseEvent } from 'react'
+import { type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, MessageSquare, Video, ChevronRight, MapPin, Clock, Phone, Mail } from 'lucide-react'
+import { Camera, MessageSquare, Video, Share2, ChevronRight, MapPin, Phone, Mail } from 'lucide-react'
 import { useLandingNavigation } from '@/hooks/useLandingNavigation'
 import { scrollToSectionEl } from '@/lib/utils'
+import { SITE_NAME } from '@/config/brand'
+import ChurchLogo from '@/components/ChurchLogo'
+import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 
 function FooterNavLink({ label, sectionId, onLanding }: { label: string; sectionId: string; onLanding: boolean }) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -29,6 +32,21 @@ function FooterNavLink({ label, sectionId, onLanding }: { label: string; section
 
 export default function PublicFooter() {
   const { footerLinks, isLanding } = useLandingNavigation()
+  const settings = useInformasiGereja()
+
+  const socials = [
+    { Icon: Camera, href: settings?.instagram || '', label: 'Instagram' },
+    { Icon: Share2, href: settings?.facebook || '', label: 'Facebook' },
+    { Icon: Video, href: settings?.youtube || '', label: 'YouTube' },
+    { Icon: MessageSquare, href: settings?.whatsapp || '', label: 'WhatsApp' },
+  ].filter(s => s.href && s.href !== '#')
+
+  const contacts = [
+    { Icon: MapPin, text: settings?.alamat },
+    { Icon: Phone, text: settings?.nomor_telepon },
+    { Icon: Mail, text: settings?.email },
+  ].filter((c): c is { Icon: typeof MapPin; text: string } => !!c.text)
+
   return (
     <footer id="page-footer" className="bg-ink-950 border-t border-white/5 pt-24 pb-10">
       <div className="max-w-7xl mx-auto px-6 sm:px-12">
@@ -37,34 +55,32 @@ export default function PublicFooter() {
           {/* Brand */}
           <div className="md:col-span-5">
             <div className="flex items-center gap-4 mb-7">
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-gold-600 shadow-[0_4px_16px_rgba(202,145,24,0.30)]">
-                <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
-                  <path d="M9 1v16M1 9h16" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
-                </svg>
-              </div>
+              <ChurchLogo
+                size={16}
+                className="w-11 h-11 rounded-xl bg-gold-600 shadow-[0_4px_16px_rgba(202,145,24,0.30)]"
+              />
               <div>
-                <div className="font-display font-semibold text-[1.25rem] text-white leading-none">Gereja DSCM Batu</div>
-                <div className="font-sans text-gold-500 text-[9px] tracking-[0.32em] uppercase font-bold mt-1">Kota Batu, Jawa Timur</div>
+                <div className="font-display font-semibold text-[1.25rem] text-white leading-none">
+                  {SITE_NAME}
+                </div>
               </div>
             </div>
             <p className="font-sans text-white/36 text-sm leading-[1.8] max-w-[280px] mb-9">
               Rumah rohani bagi setiap pribadi dan keluarga untuk berakar, bertumbuh, dan berdampak bagi Kota Batu.
             </p>
-            <div className="flex gap-3">
-              {[
-                { Icon: Camera, href: '#', label: 'Instagram' },
-                { Icon: MessageSquare, href: '#', label: 'WhatsApp' },
-                { Icon: Video, href: '#', label: 'YouTube' },
-              ].map(({ Icon, href, label }, i) => (
-                <a key={i} href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="w-10 h-10 rounded-xl bg-white/5 border border-white/7 flex items-center justify-center text-white/32 hover:text-white hover:border-gold-500/35 hover:bg-white/8 transition-all duration-300">
-                  <Icon size={16} />
-                </a>
-              ))}
-            </div>
+            {socials.length > 0 && (
+              <div className="flex gap-3">
+                {socials.map(({ Icon, href, label }) => (
+                  <a key={label} href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="w-10 h-10 rounded-xl bg-white/5 border border-white/7 flex items-center justify-center text-white/32 hover:text-white hover:border-gold-500/35 hover:bg-white/8 transition-all duration-300">
+                    <Icon size={16} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Navigation */}
@@ -86,29 +102,30 @@ export default function PublicFooter() {
             <h4 className="font-display font-semibold text-[1.05rem] text-white mb-7 flex items-center gap-3">
               <span className="h-px w-5 bg-gold-600" /> Kontak &amp; Lokasi
             </h4>
-            <ul className="space-y-5">
-              {[
-                { Icon: MapPin, text: 'Jl. Raya Batu No. 123, Kota Batu, Jawa Timur 65314' },
-                { Icon: Clock, text: 'Sekretariat: Selasa – Sabtu · 08.00 – 16.00 WIB' },
-                { Icon: Phone, text: '+62 812-3456-7890' },
-                { Icon: Mail, text: 'info@gerejadscmbatu.org' },
-              ].map(({ Icon, text }, i) => (
-                <li key={i} className="flex items-start gap-3.5">
-                  <Icon size={14} className="text-gold-600 shrink-0 mt-0.5" />
-                  <span className="font-sans text-white/36 text-sm leading-[1.7]">{text}</span>
-                </li>
-              ))}
-            </ul>
+            {contacts.length > 0 ? (
+              <ul className="space-y-5">
+                {contacts.map(({ Icon, text }, i) => (
+                  <li key={i} className="flex items-start gap-3.5">
+                    <Icon size={14} className="text-gold-600 shrink-0 mt-0.5" />
+                    <span className="font-sans text-white/36 text-sm leading-[1.7]">{text}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-sans text-white/36 text-sm leading-[1.7]">
+                Informasi kontak akan segera tersedia.
+              </p>
+            )}
           </div>
         </div>
 
         {/* Ornamental divider */}
-        <div className="sacred-divider mb-9">✦ Gereja DSCM Batu ✦</div>
+        <div className="sacred-divider mb-9">✦ {SITE_NAME} ✦</div>
 
         {/* Bottom bar */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-3">
           <span className="font-sans text-white/20 text-xs">
-            &copy; {new Date().getFullYear()} Gereja DSCM Batu. Semua hak dilindungi.
+            &copy; {new Date().getFullYear()} {SITE_NAME}. Semua hak dilindungi.
           </span>
           <span className="font-display italic text-gold-700/45 text-[0.95rem]">
             &ldquo;Bertumbuh bersama dalam kasih Kristus.&rdquo;

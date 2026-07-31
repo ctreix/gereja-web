@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { BRAND_SHORT } from '@/config/brand'
+import ChurchLogo from '@/components/ChurchLogo'
 import {
   LayoutDashboard,
-  Users,
   Newspaper,
   CalendarDays,
   Building2,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   UserCheck,
   LayoutList,
+  Info,
 } from 'lucide-react'
 
 interface NavItem {
@@ -33,6 +35,7 @@ const adminNav: NavItem[] = [
   { label: 'Bidang', to: '/admin/bidang', icon: <LayoutList size={17} /> },
   { label: 'Galeri', to: '/admin/galeri', icon: <Images size={17} /> },
   { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: <Wallet size={17} /> },
+  { label: 'Informasi Gereja', to: '/admin/informasi-gereja', icon: <Info size={17} /> },
 ]
 
 interface AppLayoutProps {
@@ -92,15 +95,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
             className="flex items-center gap-3 group"
             onClick={closeSidebar}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-600 to-gold-700 flex items-center justify-center shadow-[0_4px_12px_rgba(202,145,24,0.25)] group-hover:shadow-[0_4px_16px_rgba(202,145,24,0.35)] transition-shadow duration-300 shrink-0">
-              <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
-                <path d="M9 1v16M1 9h16" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
-                <circle cx="9" cy="9" r="5.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" opacity="0.4"/>
-              </svg>
-            </div>
+            <ChurchLogo
+              withRing
+              size={15}
+              className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-600 to-gold-700 shadow-[0_4px_12px_rgba(202,145,24,0.25)] group-hover:shadow-[0_4px_16px_rgba(202,145,24,0.35)] transition-shadow duration-300"
+            />
             <div className="leading-none">
               <p className="font-display font-bold text-ink-950 text-base leading-none tracking-tight">
-                DSCM Batu
+                {BRAND_SHORT}
               </p>
               <p className="font-sans text-gold-600 text-[7px] tracking-[0.35em] uppercase font-bold mt-1">
                 Administrator

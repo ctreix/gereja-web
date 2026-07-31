@@ -171,7 +171,7 @@ php artisan serve --host=0.0.0.0 --port=$PORT
 
 ```bash
 # Test API
-curl https://api.dscmbatu.org/api/pengaturan-website
+curl https://api.dscmbatu.org/api/informasi-gereja
 
 # Test login (should return 200 + CSRF cookie)
 curl -I https://api.dscmbatu.org/sanctum/csrf-cookie
@@ -258,7 +258,7 @@ seperti di Render. Cukup jalankan `php artisan storage:link` sekali.
 ### 6. Verify
 
 ```bash
-curl https://api.dscmbatu.org/api/pengaturan-website
+curl https://api.dscmbatu.org/api/informasi-gereja
 curl -I https://api.dscmbatu.org/sanctum/csrf-cookie
 ```
 
@@ -281,15 +281,16 @@ curl -I https://api.dscmbatu.org/sanctum/csrf-cookie
 | **Output Directory** | `dist` |
 | **Install Command** | `npm install` |
 
-### 3. `vercel.json` (already exists)
+### 4. Hero Image — Statis (di source code)
 
-```json
-{
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
-```
+Branding (logo, nama gereja, latar Hero) bersifat **statis**, bukan CMS.
+
+Untuk mengubah gambar latar Hero saat deploy:
+1. Ganti file `frontend/public/assets/hero.png`
+2. Build ulang: `npm run build`
+3. Deploy `dist/`
+
+> Jika file tidak ada, Hero otomatis fallback ke gradient gelap-gold (tanpa gambar).
 
 ---
 
@@ -451,11 +452,11 @@ php artisan optimize
 
 ## Post-Deployment Checklist
 
-- [ ] `https://api.dscmbatu.org/api/pengaturan-website` → returns JSON ✅
+- [ ] `https://api.dscmbatu.org/api/informasi-gereja` → returns JSON ✅
 - [ ] `https://dscmbatu.org` → landing page loads ✅
 - [ ] Login admin → redirect ke `/admin/dashboard` ✅
 - [ ] Session login bekerja (cek cookie) ✅
 - [ ] CRUD Berita/Galeri/Jadwal/Komisi → semua bekerja ✅
 - [ ] Upload gambar → file tersimpan ✅
 - [ ] Halaman publik (jadwal, berita, galeri) → data muncul ✅
-- [ ] Isi data Pengaturan Website di admin ✅
+- [ ] Isi data Informasi Gereja di admin ✅

@@ -9,6 +9,7 @@ import { TablePageSkeleton, DetailPageSkeleton } from '@/components/PageSkeleton
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
+import { SITE_NAME, BRAND_SHORT } from '@/config/brand'
 import { formatRupiah } from '@/lib/utils'
 import type { LaporanKeuangan, RincianKeuangan, ChartDataResponse } from '@/types'
 
@@ -38,7 +39,7 @@ export default function FinanceReportPage() {
   const openFromState = (location.state as { openLaporanId?: number } | null)?.openLaporanId
 
   useEffect(() => {
-    document.title = 'Laporan Keuangan - Gereja DSCM Batu'
+    document.title = `Laporan Keuangan - ${SITE_NAME}`
   }, [])
 
   // ── State ───────────────────────────────────────────────────────────────
@@ -130,15 +131,6 @@ export default function FinanceReportPage() {
     Pengeluaran: d.total_pengeluaran,
   })) || []
 
-  // ── Kategori aggregation for detail ──────────────────────────────────────
-  const aggregateKategori = (rincian: RincianKeuangan[], jenis: string) => {
-    const grouped: Record<string, number> = {}
-    rincian.filter(r => r.jenis === jenis).forEach(r => {
-      grouped[r.kategori] = (grouped[r.kategori] || 0) + r.jumlah
-    })
-    return Object.entries(grouped).sort((a, b) => b[1] - a[1])
-  }
-
   // ── Skeleton ─────────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -178,7 +170,7 @@ export default function FinanceReportPage() {
           {/* Title */}
           <div className="section-label text-gold-600 mb-6">Laporan Keuangan Gereja</div>
           <h1 className="font-display font-bold text-ink-950 leading-tight mb-4" style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}>
-            Laporan Kas <em className="italic gold-text not-italic">DSCM Batu</em>
+            Laporan Kas <em className="italic gold-text not-italic">{BRAND_SHORT}</em>
           </h1>
           <p className="font-sans text-ink-500 text-base mb-10 max-w-xl leading-[1.8]">
             Transparansi pengelolaan keuangan gereja untuk mendukung pelayanan dan misi.
@@ -269,7 +261,7 @@ export default function FinanceReportPage() {
                       tickFormatter={(v: number) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(0)}jt` : v >= 1_000 ? `${(v / 1_000).toFixed(0)}rb` : String(v)} />
                     <Tooltip
                       contentStyle={{ borderRadius: '12px', border: '1px solid #EEE2CF', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}
-                      formatter={(value: number) => formatRupiah(value)} />
+                      formatter={(value) => formatRupiah(Number(value) || 0)} />
                     <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
                     <Bar dataKey="Pemasukan" fill="#CA9118" radius={[4, 4, 0, 0]} maxBarSize={32} />
                     <Bar dataKey="Pengeluaran" fill="#DC2626" radius={[4, 4, 0, 0]} maxBarSize={32} />

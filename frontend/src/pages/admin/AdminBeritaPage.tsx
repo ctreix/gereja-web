@@ -48,6 +48,11 @@ export default function AdminBeritaPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    // Blokir submit bila file terpilih tidak memenuhi spesifikasi / masih diproses
+    if (thumbnail.error || thumbnail.isProcessing) {
+      setErrorMsg(thumbnail.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Thumbnail tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
+      return
+    }
     setSaving(true)
     try {
       const isUpdate = !!editing
@@ -59,7 +64,7 @@ export default function AdminBeritaPage() {
       )
 
       const endpoint = isUpdate ? `/admin/berita/${editing!.id}` : '/admin/berita'
-      await sendUploadRequest(endpoint, fd, isUpdate)
+      await sendUploadRequest(endpoint, fd)
 
       flash(isUpdate ? 'Berita berhasil diperbarui.' : 'Berita berhasil ditambahkan.')
       const fresh = await loadData()

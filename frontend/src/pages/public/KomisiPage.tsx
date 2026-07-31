@@ -6,6 +6,7 @@ import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
+import { BRAND_SHORT } from '@/config/brand'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -22,7 +23,7 @@ const GRADIENTS = [
 
 export default function KomisiPage() {
   useEffect(() => {
-    document.title = 'Komisi & Pelayanan - DSCM Batu'
+    document.title = `Komisi & Pelayanan - ${BRAND_SHORT}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Pelayanan dan komisi yang ada di Gereja DSCM Batu.')
   }, [])
 

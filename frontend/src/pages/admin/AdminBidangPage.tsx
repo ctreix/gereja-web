@@ -29,8 +29,7 @@ export default function AdminBidangPage() {
   const [anggotaFormOpen, setAnggotaFormOpen] = useState(false)
   const [editAnggota, setEditAnggota] = useState<AnggotaBidang | null>(null)
   const [anggotaForm, setAnggotaForm] = useState({ nama: '', jabatan: '' })
-  const [anggotaFoto, setAnggotaFoto] = useState<File | null>(null)
-  const [anggotaPreview, setAnggotaPreview] = useState('')
+  const anggotaFoto = useImageUpload(IMAGE_SPECS.anggotaBidang)
   const [savingAnggota, setSavingAnggota] = useState(false)
 
   const loadData = async () => {
@@ -57,6 +56,11 @@ export default function AdminBidangPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    // Blokir submit bila file terpilih tidak memenuhi spesifikasi / masih diproses
+    if (foto.error || foto.isProcessing) {
+      setErrorMsg(foto.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Foto tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
+      return
+    }
     setSaving(true)
     try {
       const isUpdate = !!editing
@@ -65,7 +69,7 @@ export default function AdminBidangPage() {
         'foto', foto.file, isUpdate
       )
       const endpoint = isUpdate ? `/admin/bidang/${editing!.id}` : '/admin/bidang'
-      await sendUploadRequest(endpoint, fd, isUpdate)
+      await sendUploadRequest(endpoint, fd)
       flash(isUpdate ? 'Bidang berhasil diperbarui.' : 'Bidang berhasil ditambahkan.')
       await loadData()
       setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
@@ -93,32 +97,29 @@ export default function AdminBidangPage() {
 
   const openAnggotaCreate = () => {
     setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' })
-    setAnggotaFoto(null); setAnggotaPreview(''); setAnggotaFormOpen(true)
+    anggotaFoto.clear(); setAnggotaFormOpen(true)
   }
 
   const openAnggotaEdit = (a: AnggotaBidang) => {
     setEditAnggota(a)
     setAnggotaForm({ nama: a.nama, jabatan: a.jabatan || '' })
-    setAnggotaFoto(null); setAnggotaPreview(''); setAnggotaFormOpen(true)
-  }
-
-  const handleAnggotaFoto = (file: File | null | undefined) => {
-    if (!file) { setAnggotaFoto(null); setAnggotaPreview(''); return }
-    setAnggotaFoto(file)
-    const reader = new FileReader()
-    reader.onload = () => setAnggotaPreview(reader.result as string)
-    reader.readAsDataURL(file)
+    anggotaFoto.clear(); setAnggotaFormOpen(true)
   }
 
   const saveAnggota = async () => {
     if (!anggotaForm.nama.trim() || expandedId === null) return
+    // Blokir simpan bila file terpilih tidak memenuhi spesifikasi / masih diproses
+    if (anggotaFoto.error || anggotaFoto.isProcessing) {
+      flash(anggotaFoto.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Foto anggota tidak memenuhi spesifikasi (format, ukuran, atau resolusi).')
+      return
+    }
     setSavingAnggota(true)
     try {
       const fd = new FormData()
       fd.append('bidang_id', String(expandedId))
       fd.append('nama', anggotaForm.nama)
       fd.append('jabatan', anggotaForm.jabatan)
-      if (anggotaFoto) fd.append('foto', anggotaFoto)
+      if (anggotaFoto.file) fd.append('foto', anggotaFoto.file)
 
       if (editAnggota) {
         fd.append('_method', 'PUT')
@@ -132,8 +133,7 @@ export default function AdminBidangPage() {
       setAnggotaFormOpen(false)
       setEditAnggota(null)
       setAnggotaForm({ nama: '', jabatan: '' })
-      setAnggotaFoto(null)
-      setAnggotaPreview('')
+      anggotaFoto.clear()
       loadAnggota(expandedId)
       loadData()
     } catch (err) { flash(getApiError(err, 'Gagal menyimpan anggota.')) }
@@ -261,13 +261,15 @@ export default function AdminBidangPage() {
                           placeholder="Nama anggota" className="input-admin text-sm" />
                         <input type="text" value={anggotaForm.jabatan} onChange={e => setAnggotaForm(f => ({ ...f, jabatan: e.target.value }))}
                           placeholder="Jabatan (opsional)" className="input-admin text-sm" />
-                        <div>
-                          <input type="file" accept="image/*" onChange={e => handleAnggotaFoto(e.target.files?.[0])}
-                            className="w-full text-xs text-ink-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gold-600 file:text-white hover:file:bg-gold-500 file:cursor-pointer" />
-                          {anggotaPreview && <img src={anggotaPreview} alt="Preview" className="h-16 w-16 object-cover rounded-lg mt-2 border border-ivory-200" />}
-                        </div>
+                        <UploadField
+                          label="Foto Anggota (opsional)"
+                          upload={anggotaFoto}
+                          existingUrl={editAnggota?.foto}
+                          spec={IMAGE_SPECS.anggotaBidang}
+                          saving={savingAnggota}
+                        />
                         <div className="flex gap-2">
-                          <button onClick={() => { setAnggotaFormOpen(false); setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' }); setAnggotaFoto(null); setAnggotaPreview('') }}
+                          <button onClick={() => { setAnggotaFormOpen(false); setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' }); anggotaFoto.clear() }}
                             className="btn-admin btn-admin-ghost btn-admin-sm flex-1">Batal</button>
                           <button onClick={saveAnggota} disabled={savingAnggota} className="btn-admin btn-admin-primary btn-admin-sm flex-1 disabled:opacity-60">
                             {savingAnggota ? 'Menyimpan...' : (editAnggota ? 'Perbarui' : 'Simpan')}

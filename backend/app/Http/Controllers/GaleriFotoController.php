@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GaleriAlbum;
 use App\Models\GaleriFoto;
+use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -33,9 +34,12 @@ class GaleriFotoController extends Controller
             'urutan'   => $request->urutan ?? (($max = GaleriFoto::where('album_id', $request->album_id)->max('urutan')) !== null ? $max + 1 : 0),
         ];
 
-        // Handle file upload via Laravel Storage
+        // Handle file upload via Laravel Storage — validasi ketat
         if ($request->hasFile('image')) {
-            $request->validate(['image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['image' => ImageValidation::rules('galeri_foto')],
+                ImageValidation::messages('galeri_foto', 'image'),
+            );
             $path = $request->file('image')->store('galeri', 'public');
             $data['image_path'] = $path;
             $data['data_url'] = $path; // simpan path mentah, accessor akan konversi ke URL
@@ -75,7 +79,10 @@ class GaleriFotoController extends Controller
 
         // Handle image replacement — delete old file, store new one
         if ($request->hasFile('image')) {
-            $request->validate(['image' => 'file|image|mimes:jpeg,png,webp,gif,avif|max:5120']);
+            $request->validate(
+                ['image' => ImageValidation::rules('galeri_foto')],
+                ImageValidation::messages('galeri_foto', 'image'),
+            );
 
             $oldPath = $galeriFoto->getRawOriginal('image_path') ?: $galeriFoto->getRawOriginal('data_url');
             if ($oldPath && !str_starts_with($oldPath, 'data:') && !str_starts_with($oldPath, 'http')) {

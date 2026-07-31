@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async'
+import { SITE_NAME, SITE_URL, DEFAULT_DESC } from '@/config/brand'
 
 interface SEOProps {
   title: string
@@ -15,11 +16,7 @@ interface SEOProps {
   noIndex?: boolean
 }
 
-const SITE_NAME = 'Gereja DSCM Batu'
-const SITE_URL = 'https://dscmbatu.org'
 const DEFAULT_IMAGE = '/icons.svg'
-const DEFAULT_DESC =
-  'Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu.'
 
 export default function SEO({
   title,
@@ -112,7 +109,7 @@ export function OrganizationSchema() {
           '@context': 'https://schema.org',
           '@type': 'Church',
           name: SITE_NAME,
-          alternateName: 'Gereja DSCM Batu',
+          alternateName: SITE_NAME,
           url: SITE_URL,
           description: DEFAULT_DESC,
           address: {
@@ -121,7 +118,6 @@ export function OrganizationSchema() {
             addressRegion: 'Jawa Timur',
             addressCountry: 'ID',
           },
-          foundingDate: '2020',
         })}
       </script>
     </Helmet>

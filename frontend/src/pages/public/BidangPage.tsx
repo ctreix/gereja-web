@@ -6,6 +6,7 @@ import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
+import { BRAND_SHORT } from '@/config/brand'
 import api from '@/lib/api'
 import type { Bidang } from '@/types'
 
@@ -22,7 +23,7 @@ const GRADIENTS = [
 
 export default function BidangPage() {
   useEffect(() => {
-    document.title = 'Bidang Pelayanan - DSCM Batu'
+    document.title = `Bidang Pelayanan - ${BRAND_SHORT}`
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Bidang-bidang pelayanan di Gereja DSCM Batu.')
   }, [])
 
