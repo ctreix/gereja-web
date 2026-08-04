@@ -1,17 +1,23 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     /**
      * Ubah default role dari 'member' ke 'admin'.
      * Sistem sekarang hanya menggunakan Guest + Admin.
+     *
+     * Dipakai Schema::table()->change() (bukan raw SQL MySQL) agar portable
+     * dan tetap berjalan di test DB sqlite (:memory:).
      */
     public function up(): void
     {
-        DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(255) NOT NULL DEFAULT 'admin'");
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('role', 255)->default('admin')->change();
+        });
     }
 
     /**
@@ -19,6 +25,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(255) NOT NULL DEFAULT 'member'");
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('role', 255)->default('member')->change();
+        });
     }
 };

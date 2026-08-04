@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { Shield, ExternalLink } from 'lucide-react'
+import { PUBLIC_SITE_URL } from '@/config/brand'
+import { Shield } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { isAdminDomain, getPublicUrl } from '@/config/domain'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -14,7 +14,6 @@ export default function LoginPage() {
 
   // Ambil redirect path dari location state (jika diarahkan dari ProtectedRoute)
   const from = (location.state as { from?: string } | null)?.from || '/'
-  const onAdminDomain = isAdminDomain()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,15 +26,6 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(email, password)
-
-      // Admin subdomain: redirect ke halaman admin yang dituju, atau dashboard
-      if (onAdminDomain) {
-        const target = from.startsWith('/admin/') ? from : '/admin/dashboard'
-        navigate(target, { replace: true })
-        return
-      }
-
-      // Redirect ke halaman yang dituju sebelumnya (default: landing)
       navigate(from, { replace: true })
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Email atau password salah.')
@@ -125,31 +115,14 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Back to home */}
-          <div className="mt-6 pt-6 border-t border-ivory-200 text-center space-y-2">
-            {onAdminDomain ? (
-              <>
-                <a
-                  href={getPublicUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-sans text-sm text-ink-400 hover:text-ink-700 transition-colors inline-flex items-center gap-1.5"
-                >
-                  ← Buka Website Publik
-                  <ExternalLink size={11} />
-                </a>
-                <div className="text-xs text-ink-300">
-                  Login ini hanya untuk subdomain admin.
-                </div>
-              </>
-            ) : (
-              <Link
-                to="/"
-                className="font-sans text-sm text-ink-400 hover:text-ink-700 transition-colors"
-              >
-                ← Kembali ke Beranda
-              </Link>
-            )}
+          {/* Back to public website */}
+          <div className="mt-6 pt-6 border-t border-ivory-200 text-center">
+            <a
+              href={PUBLIC_SITE_URL}
+              className="font-sans text-sm text-ink-400 hover:text-ink-700 transition-colors"
+            >
+              ← Kembali ke Beranda
+            </a>
           </div>
         </div>
       </motion.div>

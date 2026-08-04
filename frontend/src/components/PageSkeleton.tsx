@@ -106,16 +106,3 @@ export function TablePageSkeleton({ rows = 5 }: { rows?: number }) {
   )
 }
 
-/** Fallback image handler — ganti src dengan emoji placeholder jika gambar gagal dimuat */
-export function imgErrorHandler(e: React.SyntheticEvent<HTMLImageElement, Event>) {
-  const target = e.currentTarget
-  target.style.display = 'none'
-  // Show fallback icon if parent has relative positioning
-  const parent = target.parentElement
-  if (parent && !parent.querySelector('.img-fallback')) {
-    const fallback = document.createElement('div')
-    fallback.className = 'img-fallback absolute inset-0 flex items-center justify-center'
-    fallback.innerHTML = '<span style="font-size:2rem;opacity:0.2">🖼️</span>'
-    parent.appendChild(fallback)
-  }
-}

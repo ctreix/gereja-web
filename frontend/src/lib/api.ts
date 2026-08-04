@@ -1,8 +1,17 @@
 import axios from 'axios'
 
-// VITE_API_URL — in production, set this to the backend's full URL (e.g. https://api.domain.com)
-// In development with Vite proxy, leaving it empty falls back to '/api' (proxied by Vite)
-const API_BASE = import.meta.env.VITE_API_URL || '/api'
+// Perluas tipe axios agar request bisa menandai dirinya sebagai request yang
+// 401-nya TIDAK boleh memicu event global `auth:unauthorized`.
+// (dipakai misalnya oleh hydration GET /user untuk guest — 401 di sana wajar.)
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** 401 pada request ini tidak memicu event global auth:unauthorized. */
+    skipAuthEvent?: boolean
+  }
+}
+
+// Development localhost-only: seluruh request diproxy Vite ke backend (lihat vite.config.ts).
+const API_BASE = '/api'
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -30,8 +39,13 @@ api.interceptors.response.use(
       case 401:
         // Unauthorized — session expired or not logged in
         console.warn('[API] 401 Unauthorized')
-        // Notify AuthContext to clear stale user data
-        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+        // Notify AuthContext to clear stale user data.
+        // Request dengan flag `skipAuthEvent` (mis. hydration GET /user utk guest)
+        // TIDAK memicu event global — 401 tsb adalah hal wajar (belum login),
+        // bukan session yang tiba-tiba habis.
+        if (!error.config?.skipAuthEvent) {
+          window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+        }
         break
 
       case 403:
@@ -129,17 +143,10 @@ export function getApiError(err: unknown, fallback = 'Terjadi kesalahan. Silakan
 /**
  * Get a fresh CSRF cookie from Sanctum before state-changing requests.
  *
- * The Sanctum CSRF endpoint lives at /sanctum/csrf-cookie (NOT under /api/),
- * so we construct the URL manually using VITE_API_URL (stripping '/api' suffix).
- *
- * Development (no VITE_API_URL):  GET /sanctum/csrf-cookie  (proxied by Vite)
- * Production (VITE_API_URL set):  GET https://backend/sanctum/csrf-cookie
+ * Endpoint /sanctum/csrf-cookie — diproxy Vite ke backend di development.
  */
 export const getCsrfCookie = () => {
-  const csrfBase = import.meta.env.VITE_API_URL
-    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
-    : ''
-  return axios.get(`${csrfBase}/sanctum/csrf-cookie`, { withCredentials: true })
+  return axios.get('/sanctum/csrf-cookie', { withCredentials: true })
 }
 
 export default api

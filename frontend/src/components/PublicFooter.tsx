@@ -32,7 +32,7 @@ function FooterNavLink({ label, sectionId, onLanding }: { label: string; section
 
 export default function PublicFooter() {
   const { footerLinks, isLanding } = useLandingNavigation()
-  const settings = useInformasiGereja()
+  const { data: settings, loading, error } = useInformasiGereja()
 
   const socials = [
     { Icon: Camera, href: settings?.instagram || '', label: 'Instagram' },
@@ -113,7 +113,7 @@ export default function PublicFooter() {
               </ul>
             ) : (
               <p className="font-sans text-white/36 text-sm leading-[1.7]">
-                Informasi kontak akan segera tersedia.
+                {loading ? 'Memuat informasi kontak...' : error ? 'Informasi kontak tidak dapat dimuat.' : 'Informasi kontak akan segera tersedia.'}
               </p>
             )}
           </div>

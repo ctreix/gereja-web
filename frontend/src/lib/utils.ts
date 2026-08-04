@@ -3,8 +3,9 @@
 /**
  * API base URL — digunakan sebagai basis untuk membentuk URL gambar
  * apabila backend mengembalikan path relatif (bukan full URL).
+ * Development localhost-only: path relatif dilayani langsung via proxy Vite.
  */
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$/, '')
+const API_BASE_URL = ''
 
 /**
  * SATU helper untuk semua URL gambar di aplikasi ini.

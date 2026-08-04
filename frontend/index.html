@@ -14,34 +14,20 @@
     <title>Gereja DSCM Batu - Komunitas Iman yang Berdampak</title>
     <meta name="description" content="Gereja DSCM Batu - Komunitas yang berakar pada kasih dan kebenaran. Ibadah Raya setiap Minggu pukul 08.00 & 17.00 WIB." />
     <meta name="robots" content="index, follow" />
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
 
-    <!-- Open Graph / Facebook -->
+    <!-- Open Graph / Facebook (URL di-set runtime oleh SEO.tsx) -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://dscmbatu.org/" />
     <meta property="og:title" content="Gereja DSCM Batu - Keluarga Allah di Kota Batu" />
     <meta property="og:description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
     <meta property="og:image" content="/icons.svg" />
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://dscmbatu.org/" />
-    <meta property="twitter:title" content="Gereja DSCM Batu - Keluarga Allah di Kota Batu" />
-    <meta property="twitter:description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
-
-    <!-- Dynamic OG URL override (sets correct URL on page load) -->
-    <script>
-      (function() {
-        var url = location.origin;
-        document.querySelectorAll('meta[property="og:url"], meta[property="twitter:url"]').forEach(function(el) {
-          el.setAttribute('content', url + '/');
-        });
-      })();
-    </script>
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gereja DSCM Batu - Keluarga Allah di Kota Batu" />
+    <meta name="twitter:description" content="Website Resmi Gereja DSCM Batu. Tempat bersekutu, beribadah, dan bertumbuh bersama dalam iman, kasih, dan pelayanan kristiani di Kota Batu." />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

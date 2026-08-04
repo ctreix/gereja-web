@@ -1,12 +1,8 @@
-import { MapPin, Phone, Mail, MessageSquare, ExternalLink, Camera, Video, Share2 } from 'lucide-react'
+import { MapPin, Phone, Mail, MessageSquare, ExternalLink, Camera, Video, Share2, RefreshCw } from 'lucide-react'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import { SITE_NAME } from '@/config/brand'
-import type { InformasiGereja } from '@/types'
-
-interface LocationContactProps {
-  settings?: InformasiGereja | null
-}
+import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 
 /** True jika URL Google Maps bisa langsung di-embed sebagai iframe. */
 const isEmbeddableMap = (url: string): boolean =>
@@ -19,7 +15,9 @@ const SOCIALS = [
   { key: 'whatsapp', Icon: MessageSquare, label: 'WhatsApp' },
 ] as const
 
-export default function LocationContact({ settings }: LocationContactProps) {
+export default function LocationContact() {
+  const { data: settings, loading, error, refreshInformasiGereja } = useInformasiGereja()
+
   const mapUrl = settings?.google_maps || ''
   const embeddable = isEmbeddableMap(mapUrl)
 
@@ -53,7 +51,25 @@ export default function LocationContact({ settings }: LocationContactProps) {
           </p>
         </FadeUp>
 
-        {!hasData ? (
+        {loading && !settings ? (
+          <div className="text-center py-16">
+            <div className="inline-block w-10 h-10 border-4 border-gold-500 border-t-transparent rounded-full animate-spin mb-4" />
+            <p className="font-sans text-ink-400 text-sm">Memuat informasi lokasi &amp; kontak...</p>
+          </div>
+        ) : error && !settings ? (
+          <div className="text-center py-16">
+            <div className="text-5xl mb-4">⚠️</div>
+            <p className="font-display font-bold text-ink-950 text-xl mb-2">Gagal Memuat Informasi</p>
+            <p className="font-sans text-ink-400 text-sm max-w-sm mx-auto mb-6">Data informasi gereja tidak dapat diambil. Periksa koneksi Anda, lalu coba lagi.</p>
+            <button
+              type="button"
+              onClick={() => void refreshInformasiGereja()}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink-950 text-white text-xs font-bold uppercase tracking-[0.1em] hover:bg-gold-700 hover:-translate-y-0.5 transition-all duration-200"
+            >
+              <RefreshCw size={13} /> Coba Lagi
+            </button>
+          </div>
+        ) : !hasData ? (
           <div className="text-center py-16">
             <div className="text-5xl mb-4">📍</div>
             <p className="font-display font-bold text-ink-950 text-xl mb-2">Informasi Lokasi Belum Tersedia</p>

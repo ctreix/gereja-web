@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect, useCallback, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
@@ -41,7 +41,7 @@ export default function AdminPengurusPage() {
   const [saving, setSaving] = useState(false)
   const foto = useImageUpload(IMAGE_SPECS.pengurus)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const url = filterKategori ? `/admin/pengurus?kategori=${filterKategori}` : '/admin/pengurus'
       const res = await api.get<Pengurus[]>(url)
@@ -53,7 +53,7 @@ export default function AdminPengurusPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filterKategori])
 
   const loadKomisi = async () => {
     try {
@@ -62,7 +62,7 @@ export default function AdminPengurusPage() {
     } catch { /* silent */ }
   }
 
-  useEffect(() => { loadData() }, [filterKategori])
+  useEffect(() => { loadData() }, [loadData])
   useEffect(() => { loadKomisi() }, [])
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }

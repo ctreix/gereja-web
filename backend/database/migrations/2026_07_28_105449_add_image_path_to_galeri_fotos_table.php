@@ -11,8 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Guard hasColumn — kolom image_path juga ditambahkan oleh
+        // migrate_images_to_file_storage (2026_07_24); pada DB baru jangan dobel.
         Schema::table('galeri_fotos', function (Blueprint $table) {
-            $table->string('image_path')->nullable()->after('data_url');
+            if (!Schema::hasColumn('galeri_fotos', 'image_path')) {
+                $table->string('image_path')->nullable()->after('data_url');
+            }
         });
     }
 
@@ -22,7 +26,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('galeri_fotos', function (Blueprint $table) {
-            $table->dropColumn('image_path');
+            if (Schema::hasColumn('galeri_fotos', 'image_path')) {
+                $table->dropColumn('image_path');
+            }
         });
     }
 };

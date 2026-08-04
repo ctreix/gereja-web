@@ -4,9 +4,6 @@ import PublicNavbar from '@/components/PublicNavbar'
 import PublicFooter from '@/components/PublicFooter'
 import { InformasiGerejaProvider } from '@/contexts/InformasiGerejaContext'
 
-/** Tinggi navbar dalam px — digunakan untuk offset konten di halaman non-landing */
-const NAVBAR_HEIGHT = 64
-
 interface PublicLayoutProps {
   children: ReactNode
   className?: string

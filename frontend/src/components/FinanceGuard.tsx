@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Lock, Shield, Eye, EyeOff } from 'lucide-react'
-import api, { getCsrfCookie } from '@/lib/api'
+import { getCsrfCookie } from '@/lib/api'
+import financeApi, { setFinanceToken } from '@/lib/finance'
 import { useToast } from '@/components/Toast'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -13,68 +14,92 @@ interface FinanceGuardProps {
 /**
  * FinanceGuard — Route guard untuk halaman Laporan Keuangan.
  *
- * ✅ Login via form elegan (bukan alert browser).
- * ✅ Toast notifikasi: login berhasil / logout otomatis.
- * ✅ Session habis → langsung kembali ke guest.
- * ✅ Auto-logout via backend saat komponen unmount.
- * ✅ State login disimpan di React state (bukan cookie/storage).
+ * REQUIREMENT CLIENT (page-scoped session):
+ *   ✅ Membuka /laporan-keuangan WAJIB login terlebih dahulu.
+ *   ✅ Keluar dari halaman (pindah menu lain) → otomatis logout.
+ *   ✅ Ingin lihat lagi → harus login lagi.
  *
- * Flow:
- *   Buka /laporan-keuangan
- *     ↓ (belum login)
- *   Tampilkan form login (email + password)
- *     ↓ (login sukses → toast "Login berhasil")
- *   Tampilkan FinanceReportPage
- *     ↓ (klik Home / menu lain / session habis)
- *   FinanceGuard reset → POST /logout → toast logout
+ * Implementasi (token pendek — TERPISAH dari session admin):
+ *   - Login via POST /api/finance/login → backend membuat Sanctum token
+ *     pendek (ability 'finance', TTL 60 menit) TANPA session cookie.
+ *   - Token disimpan di memory (lib/finance.ts) dan dikirim via
+ *     Authorization: Bearer ke endpoint laporan keuangan.
+ *   - Keluar halaman (unmount) → POST /api/finance/logout → token di-revoke.
+ *     Session admin panel TIDAK tersentuh sama sekali.
+ *   - `didLoginRef` guard: logout saat unmount HANYA dikirim jika user
+ *     benar-benar login di mount ini — aman terhadap StrictMode double-mount.
  */
 export default function FinanceGuard({ children }: FinanceGuardProps) {
   const toast = useToast()
+  // `toast` (nilai context) berubah referensi setiap ToastProvider re-render
+  // (mis. saat toast muncul/hilang). Jika dipakai langsung di dep array effect,
+  // cleanup effect ikut jalan saat re-render → logout palsu saat baru login.
+  // Ref ini memastikan efek auto-logout HANYA jalan saat unmount beneran.
+  const toastRef = useRef(toast)
+  toastRef.current = toast
+
   const [authorized, setAuthorized] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const wasAuthorized = useRef(false) // track login state untuk toast logout
+  const [submitting, setSubmitting] = useState(false)
 
-  // ── Session Expired: listener 401 global ────────────────────────────────
+  /** True hanya jika user benar-benar login pada mount ini (bukan StrictMode simulasi). */
+  const didLoginRef = useRef(false)
+
+  // ── Token expired saat viewing → kembali ke form login ──────────────────
   useEffect(() => {
     const handler = () => {
-      if (wasAuthorized.current) {
-        toast.info('Sesi Anda telah berakhir. Silakan login kembali.')
-        setAuthorized(false)
-        wasAuthorized.current = false
-      }
+      if (!didLoginRef.current) return
+      didLoginRef.current = false
+      setFinanceToken(null)
+      setAuthorized(false)
+      toastRef.current.info('Sesi laporan keuangan telah berakhir. Silakan login kembali.')
     }
-    window.addEventListener('auth:unauthorized', handler)
-    return () => window.removeEventListener('auth:unauthorized', handler)
-  }, [toast])
+    window.addEventListener('finance:unauthorized', handler)
+    return () => window.removeEventListener('finance:unauthorized', handler)
+  }, [])
 
-  // ── Auto-logout saat komponen unmount (user pindah halaman) ─────────────
+  // ── Auto-logout saat keluar halaman (user pindah menu lain) ─────────────
   useEffect(() => {
     return () => {
-      if (wasAuthorized.current) {
-        toast.info('Anda telah keluar dari laporan keuangan.')
-      }
-      // Hapus session di backend
-      api.post('/logout').catch(() => {})
+      // HANYA logout jika benar-benar login di mount ini.
+      // Dep array KOSONG + toastRef: cleanup ini hanya berjalan saat
+      // komponen BENAR-BENAR unmount (pindah menu lain).
+      // - StrictMode di dev men-trigger cleanup seketika saat mount
+      //   (mount → unmount → mount) — guard didLoginRef mencegah logout palsu.
+      // - Tidak bergantung `toast` agar cleanup TIDAK ikut jalan saat
+      //   ToastProvider re-render (yang dulu membuat logout palsu
+      //   tepat setelah login sukses / setiap toast muncul).
+      if (!didLoginRef.current) return
+
+      toastRef.current.info('Anda telah keluar dari laporan keuangan.')
+      // Revoke token finance di backend → kembali harus login lagi.
+      financeApi.post('/finance/logout').catch(() => {})
+      // Bersihkan token dari memory.
+      setFinanceToken(null)
     }
-  }, [toast])
+  }, [])
 
   // ── Login handler ────────────────────────────────────────────────────────
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    setLoading(true)
+    setSubmitting(true)
 
     try {
       // CSRF cookie wajib untuk Sanctum stateful SPA
       await getCsrfCookie()
-      // Login via Sanctum — backend akan set session cookie
-      await api.post('/login', { email, password })
+      // Login khusus finance — backend membuat token pendek (tanpa session cookie)
+      const res = await financeApi.post<{ token: string; expires_at: string }>(
+        '/finance/login',
+        { email, password },
+      )
+      // Simpan token di memory; request laporan keuangan otomatis memakainya.
+      setFinanceToken(res.data.token)
+      didLoginRef.current = true
       setAuthorized(true)
-      wasAuthorized.current = true
       setEmail('')
       setPassword('')
       toast.success('Login berhasil')
@@ -88,7 +113,7 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
         setError('Terjadi kesalahan. Silakan coba lagi nanti.')
       }
     } finally {
-      setLoading(false)
+      setSubmitting(false)
     }
   }
 
@@ -193,10 +218,10 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={submitting}
               className="btn-admin btn-admin-primary w-full justify-center py-3.5"
             >
-              {loading ? (
+              {submitting ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   Memproses...

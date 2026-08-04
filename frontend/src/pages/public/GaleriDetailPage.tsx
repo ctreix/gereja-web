@@ -16,7 +16,6 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 function Lightbox({
   foto,
-  albumJudul,
   allFotos,
   currentIndex,
   onClose,
@@ -24,7 +23,6 @@ function Lightbox({
   onNext,
 }: {
   foto: GaleriFoto
-  albumJudul: string
   allFotos: GaleriFoto[]
   currentIndex: number
   onClose: () => void
@@ -160,7 +158,6 @@ export default function GaleriDetailPage() {
       {lightboxIndex !== null && fotos[lightboxIndex] && (
         <Lightbox
           foto={fotos[lightboxIndex]}
-          albumJudul={album.judul}
           allFotos={fotos}
           currentIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}

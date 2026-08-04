@@ -13,6 +13,7 @@ use App\Http\Controllers\BidangController;
 use App\Http\Controllers\AnggotaBidangController;
 use App\Http\Controllers\OrganisasiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\FinanceLoginController;
 use App\Http\Controllers\Auth\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,11 @@ use Illuminate\Support\Facades\Route;
 // Route login POST — untuk login form
 Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 
+// Finance login — token pendek TERPISAH dari session admin (tidak set cookie session)
+// throttle:5,1 = maks 5 percobaan per menit (cegah brute force)
+Route::post('/finance/login', [FinanceLoginController::class, 'store'])->middleware('throttle:5,1');
+Route::post('/finance/logout', [FinanceLoginController::class, 'destroy']);
+
 // Route 'login' (GET) — redirect target saat unauthenticated oleh auth:sanctum
 Route::get('/login', function () {
     return response()->json(['message' => 'Silakan login terlebih dahulu.'], 401);
@@ -45,10 +51,6 @@ Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
 Route::get('/komisi',              [KomisiController::class, 'index']);
 Route::get('/komisi/{komisi}',       [KomisiController::class, 'show']);
 Route::get('/jadwal/{jadwal}',       [JadwalIbadahController::class, 'show']);
-Route::get('/laporan-keuangan',    [LaporanKeuanganController::class, 'index']);
-Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
-Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
-Route::get('/laporan-keuangan/{laporanKeuangan}', [LaporanKeuanganController::class, 'show']);
 Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);
 
 // Struktur Organisasi (landing page)
@@ -65,6 +67,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy']);
     Route::get('/user',    [UserController::class, 'currentUser']);
 
+    // ─── Laporan Keuangan (HANYA finance token) ─────────────────────────────
+    // Proteksi: FinanceAuthMiddleware — hanya menerima token pendek finance
+    // (Authorization: Bearer dari /api/finance/login). Preview landing tidak
+    // lagi fetch endpoint ini (selalu terkunci), jadi tidak ada jalur session.
+    // Custom routes (chart/years) didaftarkan SEBELUM route model binding {laporanKeuangan}.
+    Route::middleware('finance-auth')->group(function () {
+        Route::get('/laporan-keuangan',    [LaporanKeuanganController::class, 'index']);
+        Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
+        Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
+        Route::get('/laporan-keuangan/{laporanKeuangan}', [LaporanKeuanganController::class, 'show']);
+    });
+
     // ─── Admin Routes ─────────────────────────────────────────────────────────
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
@@ -75,13 +89,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('/jadwal', JadwalIbadahController::class);
 
         // Berita - CRUD
-        Route::apiResource('/berita', BeritaController::class);
+        // NOTE: ->parameters() wajib. Str::singular('berita') menghasilkan 'beritum'
+        // (inflector Inggris) — tidak cocok dengan `Berita $berita` → binding gagal → silent no-op.
+        Route::apiResource('/berita', BeritaController::class)->parameters(['berita' => 'berita']);
 
         // Komisi - CRUD
         Route::apiResource('/komisi', KomisiController::class);
 
         // Galeri Albums - CRUD
-        Route::apiResource('/galeri', GaleriAlbumController::class);
+        // NOTE: ->parameters() wajib agar param route 'galeriAlbum' cocok dengan `GaleriAlbum $galeriAlbum`.
+        Route::apiResource('/galeri', GaleriAlbumController::class)->parameters(['galeri' => 'galeriAlbum']);
 
         // Galeri Photos - nested
         Route::get('/galeri-foto', [GaleriFotoController::class, 'index']);
@@ -104,8 +121,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/informasi-gereja', [InformasiGerejaController::class, 'update']);
 
         // Pengurus - CRUD
-        Route::apiResource('/pengurus', PengurusController::class);
-        Route::get('/pengurus/all', [PengurusController::class, 'index']); // fallback via all
+        // NOTE: ->parameters() wajib. Str::singular('pengurus') menghasilkan 'penguru'
+        // — tidak cocok dengan `Pengurus $pengurus` → binding gagal → silent no-op.
+        Route::apiResource('/pengurus', PengurusController::class)->parameters(['pengurus' => 'pengurus']);
 
         // Bidang - CRUD
         Route::apiResource('/bidang', BidangController::class);

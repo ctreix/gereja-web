@@ -1,15 +1,10 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
-import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/Toast'
 import ErrorBoundary from '@/components/ErrorBoundary'
-import ProtectedRoute from '@/components/ProtectedRoute'
 import FinanceGuard from '@/components/FinanceGuard'
 import ScrollToTop from '@/components/ScrollToTop'
 import PublicLayout from '@/components/PublicLayout'
-import AppLayout from '@/components/AppLayout'
-import { isAdminDomain } from '@/config/domain'
 
 // ─── Public Pages ─────────────────────────────────────────────────────────
 import WelcomePage from '@/pages/public/WelcomePage'
@@ -21,22 +16,6 @@ import BidangDetailPage from '@/pages/public/BidangDetailPage'
 import BeritaDetailPage from '@/pages/public/BeritaDetailPage'
 import GaleriDetailPage from '@/pages/public/GaleriDetailPage'
 import JadwalDetailPage from '@/pages/public/JadwalDetailPage'
-
-// ─── Auth Pages ────────────────────────────────────────────────────────────
-import LoginPage from '@/pages/auth/LoginPage'
-
-// ─── Admin Pages (lazy-loaded — hanya di-load saat di subdomain admin) ───
-const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'))
-const AdminInformasiGerejaPage = lazy(() => import('@/pages/admin/AdminInformasiGerejaPage'))
-const AdminJadwalPage = lazy(() => import('@/pages/admin/AdminJadwalPage'))
-const AdminJadwalCreatePage = lazy(() => import('@/pages/admin/AdminJadwalCreatePage'))
-const AdminJadwalEditPage = lazy(() => import('@/pages/admin/AdminJadwalEditPage'))
-const AdminBeritaPage = lazy(() => import('@/pages/admin/AdminBeritaPage'))
-const AdminKomisiPage = lazy(() => import('@/pages/admin/AdminKomisiPage'))
-const AdminPengurusPage = lazy(() => import('@/pages/admin/AdminPengurusPage'))
-const AdminBidangPage = lazy(() => import('@/pages/admin/AdminBidangPage'))
-const AdminGaleriPage = lazy(() => import('@/pages/admin/AdminGaleriPage'))
-const AdminLaporanKeuanganPage = lazy(() => import('@/pages/admin/AdminLaporanKeuanganPage'))
 
 // ─── Public Pages (fully public, no auth required) ────────────────────────────
 import JadwalPage from '@/pages/jemaat/JemaatJadwalPage'
@@ -77,99 +56,20 @@ function NotFoundPage() {
   )
 }
 
-// ─── Admin 404 (dengan AppLayout sidebar) ───────────────────────────────────
-
-function AdminNotFoundPage() {
-  return (
-    <AppLayout>
-      <div className="flex items-center justify-center min-h-[70vh] px-6">
-        <div className="text-center max-w-md">
-          <div className="text-8xl mb-6">🔍</div>
-          <h1 className="font-display font-bold text-ink-950 text-6xl mb-3">404</h1>
-          <h2 className="font-display font-semibold text-ink-950 text-2xl mb-2">Halaman Tidak Ditemukan</h2>
-          <p className="text-ink-400 text-base mb-8 leading-relaxed font-sans">
-            Halaman admin yang Anda cari tidak tersedia.
-          </p>
-          <Link to="/admin/dashboard" className="btn-admin btn-admin-primary">
-            ← Kembali ke Dashboard
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-// ─── Admin Routes (hanya muncul di subdomain admin) ─────────────────────────
-
-function AdminRoutes() {
-  return (
-    <Suspense fallback={
-      <AppLayout>
-        <div className="flex items-center gap-3 text-ink-400 font-sans text-sm">
-          <div className="w-5 h-5 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
-          Memuat halaman...
-        </div>
-      </AppLayout>
-    }>
-    <Routes>
-      {/* Root → redirect ke dashboard */}
-      <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
-
-      {/* Auth */}
-      <Route path="/login" element={<LoginPage />} />
-
-      {/* Admin dashboard & CRUD */}
-      <Route path="/admin/dashboard" element={
-        <ProtectedRoute requiredRole="admin"><AdminDashboardPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/jadwal" element={
-        <ProtectedRoute requiredRole="admin"><AdminJadwalPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/jadwal/create" element={
-        <ProtectedRoute requiredRole="admin"><AdminJadwalCreatePage /></ProtectedRoute>
-      } />
-      <Route path="/admin/jadwal/:id/edit" element={
-        <ProtectedRoute requiredRole="admin"><AdminJadwalEditPage /></ProtectedRoute>
-      } />
-      {/* Admin Jemaat dihapus — tidak ada konsep member */}
-      <Route path="/admin/berita" element={
-        <ProtectedRoute requiredRole="admin"><AdminBeritaPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/komisi" element={
-        <ProtectedRoute requiredRole="admin"><AdminKomisiPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/pengurus" element={
-        <ProtectedRoute requiredRole="admin"><AdminPengurusPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/bidang" element={
-        <ProtectedRoute requiredRole="admin"><AdminBidangPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/galeri" element={
-        <ProtectedRoute requiredRole="admin"><AdminGaleriPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/informasi-gereja" element={
-        <ProtectedRoute requiredRole="admin"><AdminInformasiGerejaPage /></ProtectedRoute>
-      } />
-      <Route path="/admin/laporan-keuangan" element={
-        <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>
-      } />
-
-      {/* 404 */}
-      <Route path="*" element={<AdminNotFoundPage />} />
-    </Routes>
-    </Suspense>
-  )
-}
-
-// ─── Public Routes (hanya muncul di domain publik) ──────────────────────────
-
-function PublicRoutes() {
+/**
+ * App — SPA WEB PUBLIK (domain.com / localhost:5173 di dev).
+ *
+ * PISAH TOTAL dari panel admin (keputusan arsitektur 2026-08-04):
+ *   - SPA ini TIDAK memuat /login admin, /admin/*, ataupun AuthProvider.
+ *   - Admin dashboard hidup di SPA terpisah: AdminApp.tsx (admin.html).
+ *   - Laporan keuangan di sini memakai token finance terpisah (FinanceGuard),
+ *     bukan session admin — konsisten dengan "admin hanya login di panel".
+ */
+function AppRoutes() {
   return (
     <Routes>
-      {/* Root — Landing Page */}
+      {/* ── Public Routes ── */}
       <Route path="/" element={<WelcomePage />} />
-
-      {/* Laporan Keuangan — login via modal di FinanceGuard */}
       <Route path="/laporan-keuangan" element={
         <FinanceGuard><FinanceReportPage /></FinanceGuard>
       } />
@@ -190,100 +90,15 @@ function PublicRoutes() {
   )
 }
 
-// ─── Root Router ───────────────────────────────────────────────────────────
-
-function AppRoutes() {
-  const adminDomain = isAdminDomain()
-  const isDev = import.meta.env.DEV
-
-  // Production: strict subdomain separation
-  if (adminDomain) {
-    return <AdminRoutes />
-  }
-
-  // Development: include admin routes so /login and /admin/* work on localhost
-  if (isDev) {
-    return (
-      <Suspense fallback={
-        <div className="flex items-center justify-center min-h-screen bg-ivory-100">
-          <div className="w-10 h-10 border-4 border-gold-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      }>
-      <Routes>
-        {/* ── Public Routes ── */}
-        <Route path="/" element={<WelcomePage />} />
-        <Route path="/laporan-keuangan" element={
-          <FinanceGuard><FinanceReportPage /></FinanceGuard>
-        } />
-        <Route path="/jadwal" element={<JadwalPage />} />
-        <Route path="/berita" element={<BeritaPage />} />
-        <Route path="/berita/:id" element={<BeritaDetailPage />} />
-        <Route path="/komisi" element={<KomisiPage />} />
-        <Route path="/komisi/:id" element={<KomisiDetailPage />} />
-        <Route path="/bidang" element={<BidangPage />} />
-        <Route path="/bidang/:id" element={<BidangDetailPage />} />
-        <Route path="/jadwal/:id" element={<JadwalDetailPage />} />
-        <Route path="/galeri" element={<GaleriPage />} />
-        <Route path="/galeri/:id" element={<GaleriDetailPage />} />
-
-        {/* ── Admin Routes (dev only) ── */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin/dashboard" element={
-          <ProtectedRoute requiredRole="admin"><AdminDashboardPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/jadwal" element={
-          <ProtectedRoute requiredRole="admin"><AdminJadwalPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/jadwal/create" element={
-          <ProtectedRoute requiredRole="admin"><AdminJadwalCreatePage /></ProtectedRoute>
-        } />
-        <Route path="/admin/jadwal/:id/edit" element={
-          <ProtectedRoute requiredRole="admin"><AdminJadwalEditPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/berita" element={
-          <ProtectedRoute requiredRole="admin"><AdminBeritaPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/komisi" element={
-          <ProtectedRoute requiredRole="admin"><AdminKomisiPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/pengurus" element={
-          <ProtectedRoute requiredRole="admin"><AdminPengurusPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/bidang" element={
-          <ProtectedRoute requiredRole="admin"><AdminBidangPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/galeri" element={
-          <ProtectedRoute requiredRole="admin"><AdminGaleriPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/informasi-gereja" element={
-          <ProtectedRoute requiredRole="admin"><AdminInformasiGerejaPage /></ProtectedRoute>
-        } />
-        <Route path="/admin/laporan-keuangan" element={
-          <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>
-        } />
-
-        {/* 404 */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-      </Suspense>
-    )
-  }
-
-  // Production: public domain only
-  return <PublicRoutes />
-}
-
 export default function App() {
   return (
     <HelmetProvider>
       <BrowserRouter>
         <ScrollToTop />
         <ErrorBoundary>
-          <AuthProvider>
-            <ToastProvider>
-              <AppRoutes />
-            </ToastProvider>
-          </AuthProvider>
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
         </ErrorBoundary>
       </BrowserRouter>
     </HelmetProvider>

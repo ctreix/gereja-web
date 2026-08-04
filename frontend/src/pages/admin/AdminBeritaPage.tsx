@@ -67,7 +67,7 @@ export default function AdminBeritaPage() {
       await sendUploadRequest(endpoint, fd)
 
       flash(isUpdate ? 'Berita berhasil diperbarui.' : 'Berita berhasil ditambahkan.')
-      const fresh = await loadData()
+      await loadData()
 
       setFormOpen(false); setEditing(null); setForm(defaultForm); thumbnail.clear()
     } catch (err) {

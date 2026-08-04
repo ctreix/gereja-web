@@ -53,7 +53,7 @@ export default function AdminKomisiPage() {
       await sendUploadRequest(endpoint, fd)
 
       flash(isUpdate ? 'Komisi berhasil diperbarui.' : 'Komisi berhasil ditambahkan.')
-      const fresh = await loadData()
+      await loadData()
 
       setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
     } catch (err) {

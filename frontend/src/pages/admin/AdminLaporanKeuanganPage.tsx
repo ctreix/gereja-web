@@ -2,7 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { formatRupiah } from '@/lib/utils'
-import type { LaporanKeuangan, RincianKeuangan } from '@/types'
+import type { LaporanKeuangan } from '@/types'
 
 const KATEGORI_PEMASUKAN = [
   { value: 'persembahan', label: 'Persembahan' },
@@ -45,11 +45,14 @@ export default function AdminLaporanKeuanganPage() {
   const [editing, setEditing] = useState<LaporanKeuangan | null>(null)
   const [form, setForm] = useState(defaultForm)
   const [successMsg, setSuccessMsg] = useState('')
-  const [error, setError] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
 
   const loadData = async () => {
     try { const res = await api.get<LaporanKeuangan[]>('/admin/laporan-keuangan'); setItems(res.data) }
-    catch { setError('Gagal memuat laporan keuangan') }
+    catch {
+      setErrorMsg('Gagal memuat data laporan keuangan.')
+      if (import.meta.env.DEV) console.error('Gagal memuat laporan keuangan')
+    }
     finally { setLoading(false) }
   }
   useEffect(() => { loadData() }, [])
@@ -177,6 +180,7 @@ export default function AdminLaporanKeuanganPage() {
         </div>
 
         {successMsg && <div className="p-3 rounded-xl bg-gold-50 border border-gold-200 text-gold-700 text-sm">{successMsg}</div>}
+        {errorMsg && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{errorMsg}</div>}
 
         {formOpen && (
           <div className="glass p-6">

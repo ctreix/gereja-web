@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { BRAND_SHORT } from '@/config/brand'
+import { BRAND_SHORT, PUBLIC_SITE_URL } from '@/config/brand'
 import ChurchLogo from '@/components/ChurchLogo'
 import {
   LayoutDashboard,
@@ -152,15 +152,15 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <Link
-            to="/"
+          <a
+            href={PUBLIC_SITE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-medium text-ink-400 hover:text-gold-700 hover:bg-gold-50 transition-all duration-200"
           >
             <ExternalLink size={13} />
             Lihat Website
-          </Link>
+          </a>
 
           <button
             id="btn-logout"

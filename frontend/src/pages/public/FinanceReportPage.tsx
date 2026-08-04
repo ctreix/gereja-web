@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Calendar, ChevronRight, TrendingUp, TrendingDown, Wallet, Filter } from 'lucide-react'
@@ -8,7 +8,7 @@ import {
 import { TablePageSkeleton, DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
-import api from '@/lib/api'
+import financeApi from '@/lib/finance'
 import { SITE_NAME, BRAND_SHORT } from '@/config/brand'
 import { formatRupiah } from '@/lib/utils'
 import type { LaporanKeuangan, RincianKeuangan, ChartDataResponse } from '@/types'
@@ -60,23 +60,23 @@ export default function FinanceReportPage() {
   const [chartTahun, setChartTahun] = useState<number>(new Date().getFullYear())
 
   // ── Load data ──────────────────────────────────────────────────────────
-  const buildUrl = () => {
+  const buildUrl = useCallback(() => {
     if (filterMode === 'month') return `/laporan-keuangan?bulan=${filterBulan}&tahun=${filterTahun}`
     if (filterMode === 'year') return `/laporan-keuangan?tahun=${filterTahun}`
     return '/laporan-keuangan'
-  }
+  }, [filterMode, filterTahun, filterBulan])
 
   useEffect(() => {
     setLoading(true)
-    api.get<LaporanKeuangan[]>(buildUrl())
+    financeApi.get<LaporanKeuangan[]>(buildUrl())
       .then(res => setLaporan(res.data))
       .catch(() => setLaporan([]))
       .finally(() => setLoading(false))
-  }, [filterMode, filterTahun, filterBulan])
+  }, [buildUrl])
 
   // Load available years
   useEffect(() => {
-    api.get<number[]>('/laporan-keuangan/years')
+    financeApi.get<number[]>('/laporan-keuangan/years')
       .then(res => { if (res.data.length > 0) { setAvailableYears(res.data); setFilterTahun(res.data[0]); setChartTahun(res.data[0]) } })
       .catch(() => {})
   }, [])
@@ -95,7 +95,7 @@ export default function FinanceReportPage() {
 
   // Load chart data
   useEffect(() => {
-    api.get<ChartDataResponse>('/laporan-keuangan/chart', { params: { tahun: chartTahun } })
+    financeApi.get<ChartDataResponse>('/laporan-keuangan/chart', { params: { tahun: chartTahun } })
       .then(res => setChartData(res.data))
       .catch(() => setChartData(null))
   }, [chartTahun])
@@ -109,7 +109,7 @@ export default function FinanceReportPage() {
     // Set selectedLaporan segera dengan data dasar agar DetailView langsung render (loading skeleton)
     setSelectedLaporan(item)
     try {
-      const res = await api.get<LaporanKeuangan>(`/laporan-keuangan/${item.id}`)
+      const res = await financeApi.get<LaporanKeuangan>(`/laporan-keuangan/${item.id}`)
       setSelectedLaporan(res.data)
     } catch {
       // Jangan set null — biarkan data dasar tampil dengan error banner

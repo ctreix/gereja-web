@@ -8,17 +8,19 @@ interface ProtectedRouteProps {
 }
 
 /**
- * Route protection — hanya Guest dan Admin.
+ * Route protection — HANYA dipakai di SPA admin (AdminApp.tsx).
  *
- * Matrix akses:
- * ┌────────────────┬─────────┬─────────┐
- * │ Route          │ Guest   │ Admin   │
- * ├────────────────┼─────────┼─────────┤
- * │ Halaman publik │ ✅      │ ✅      │
- * │ /login         │ ✅      │ ✅      │
- * │ /laporan-keuangan/* │ ❌→login│ ✅ │
- * │ /admin/*       │ ❌→login│ ✅      │
- * └────────────────┴─────────┴─────────┘
+ * Arsitektur dua-SPA (2026-08-04): web publik dan panel admin terpisah.
+ * Web publik tidak punya /login maupun /admin/*; halaman laporan keuangan
+ * di web publik memakai token finance terpisah (FinanceGuard), bukan guard ini.
+ *
+ * Matrix akses (SPA admin):
+ * ┌─────────────┬─────────┬─────────┐
+ * │ Route       │ Guest   │ Admin   │
+ * ├─────────────┼─────────┼─────────┤
+ * │ /login      │ ✅      │ ✅      │
+ * │ /admin/*    │ ❌→login│ ✅      │
+ * └─────────────┴─────────┴─────────┘
  */
 export default function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, loading } = useAuth()

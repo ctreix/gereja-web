@@ -9,14 +9,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('beritas', function (Blueprint $table) {
-            $table->string('thumbnail', 500)->nullable()->after('ringkasan');
+            if (!Schema::hasColumn('beritas', 'thumbnail')) {
+                $table->string('thumbnail', 500)->nullable()->after('ringkasan');
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('beritas', function (Blueprint $table) {
-            $table->dropColumn('thumbnail');
+            if (Schema::hasColumn('beritas', 'thumbnail')) {
+                $table->dropColumn('thumbnail');
+            }
         });
     }
 };

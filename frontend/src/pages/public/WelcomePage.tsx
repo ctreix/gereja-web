@@ -1,6 +1,5 @@
 import PublicLayout from '@/components/PublicLayout'
 import SEO, { OrganizationSchema } from '@/components/SEO'
-import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 import { SITE_NAME } from '@/config/brand'
 
 import BackToTop from '@/components/welcome/BackToTop'
@@ -15,8 +14,6 @@ import FinancePreview from '@/components/welcome/FinancePreview'
 import LocationContact from '@/components/welcome/LocationContact'
 
 export default function WelcomePage() {
-  const settings = useInformasiGereja()
-
   return (
     <PublicLayout>
       <SEO
@@ -35,7 +32,7 @@ export default function WelcomePage() {
       <News />
       <Gallery />
       <FinancePreview />
-      <LocationContact settings={settings} />
+      <LocationContact />
     </PublicLayout>
   )
 }

@@ -24,72 +24,11 @@ return [
         Sanctum::currentApplicationUrlWithPort(),
     ))),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Stateful Domain (Production override)
-    |--------------------------------------------------------------------------
-    |
-    | Di production dengan multi-subdomain, gunakan SANCTUM_STATEFUL_DOMAINS
-    | dengan wildcard (.domain.com) agar Sanctum menerima cookie dari
-    | domain.com dan admin.domain.com secara bersamaan.
-    |
-    | Contoh:
-    |   SANCTUM_STATEFUL_DOMAINS=.dscmbatu.org,localhost,localhost:5173
-    |
-    */
-
-    /*
-    |--------------------------------------------------------------------------
-    | Sanctum Guards
-    |--------------------------------------------------------------------------
-    |
-    | This array contains the authentication guards that will be checked when
-    | Sanctum is trying to authenticate a request. If none of these guards
-    | are able to authenticate the request, Sanctum will use the bearer
-    | token that's present on an incoming request for authentication.
-    |
-    */
-
     'guard' => ['web'],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Expiration Minutes
-    |--------------------------------------------------------------------------
-    |
-    | This value controls the number of minutes until an issued token will be
-    | considered expired. This will override any values set in the token's
-    | "expires_at" attribute, but first-party sessions are not affected.
-    |
-    */
 
     'expiration' => null,
 
-    /*
-    |--------------------------------------------------------------------------
-    | Token Prefix
-    |--------------------------------------------------------------------------
-    |
-    | Sanctum can prefix new tokens in order to take advantage of numerous
-    | security scanning initiatives maintained by open source platforms
-    | that notify developers if they commit tokens into repositories.
-    |
-    | See: https://docs.github.com/en/code-security/secret-scanning/about-secret-scanning
-    |
-    */
-
     'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Sanctum Middleware
-    |--------------------------------------------------------------------------
-    |
-    | When authenticating your first-party SPA with Sanctum you may need to
-    | customize some of the middleware Sanctum uses while processing the
-    | request. You may change the middleware listed below as required.
-    |
-    */
 
     'middleware' => [
         'authenticate_session' => AuthenticateSession::class,
@@ -97,4 +36,4 @@ return [
         'validate_csrf_token' => ValidateCsrfToken::class,
     ],
 
-];
+];

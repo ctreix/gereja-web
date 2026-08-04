@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-// eslint-disable-next-line react(only-export-components)
+// oxlint-disable-next-line react/only-export-components
 export function useToast(): ToastContextType {
   const context = useContext(ToastContext)
   if (!context) throw new Error('useToast must be used within ToastProvider')

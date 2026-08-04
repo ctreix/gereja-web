@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { useToast } from '@/components/Toast'
+import { INFOGEREJA_UPDATED_EVENT } from '@/contexts/InformasiGerejaContext'
 import type { InformasiGereja } from '@/types'
 
 const defaultForm: InformasiGereja = {
@@ -19,12 +20,13 @@ function Input({ label, value, onChange, type = 'text', placeholder }: { label: 
 }
 
 export default function AdminInformasiGerejaPage() {
-  const toast = useToast()
+  const { warning, success, error: toastError } = useToast()
   const [form, setForm] = useState<InformasiGereja>(defaultForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  const loadData = async () => {
+  // useCallback + dep [warning] (stabil) → loadData stabil → useEffect tidak berulang
+  const loadData = useCallback(async () => {
     try {
       const res = await api.get<InformasiGereja>('/admin/informasi-gereja')
       // Kolom nullable bisa mengembalikan null pada baris baru → normalisasi per-field agar selalu string
@@ -40,10 +42,10 @@ export default function AdminInformasiGerejaPage() {
         whatsapp: data.whatsapp ?? '',
       })
     }
-    catch { toast.warning('Gagal memuat data informasi gereja.') }
+    catch { warning('Gagal memuat data informasi gereja.') }
     finally { setLoading(false) }
-  }
-  useEffect(() => { loadData() }, [])
+  }, [warning])
+  useEffect(() => { void loadData() }, [loadData])
 
   const update = (key: keyof InformasiGereja, value: string) => setForm(prev => ({ ...prev, [key]: value }))
 
@@ -52,9 +54,12 @@ export default function AdminInformasiGerejaPage() {
     setSaving(true)
     try {
       await api.post('/admin/informasi-gereja', form)
-      toast.success('Informasi gereja berhasil disimpan.')
+      success('Informasi gereja berhasil disimpan.')
       await loadData()
-    } catch (err) { toast.error(getApiError(err, 'Gagal menyimpan informasi gereja.')) }
+      // Beri tahu context publik (InformasiGerejaProvider) agar data langsung diperbarui
+      // tanpa perlu hard reload. Provider mendengarkan event ini dan refetch diam-diam.
+      window.dispatchEvent(new CustomEvent(INFOGEREJA_UPDATED_EVENT))
+    } catch (err) { toastError(getApiError(err, 'Gagal menyimpan informasi gereja.')) }
     finally { setSaving(false) }
   }
 
