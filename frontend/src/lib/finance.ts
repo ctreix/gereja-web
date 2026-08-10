@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_ORIGIN } from '@/lib/env'
 
 /**
  * financeApi — axios instance khusus endpoint Laporan Keuangan.
@@ -10,7 +11,7 @@ import axios from 'axios'
  *     (yang akan me-reset session admin global).
  */
 const financeApi = axios.create({
-  baseURL: '/api',
+  baseURL: `${API_ORIGIN}/api`,
   // withCredentials wajib agar cookie CSRF (XSRF-TOKEN) ikut terbaca & terkirim
   // (sama seperti instance `api`) — endpoint finance tetap berbasis Bearer token,
   // session admin yang kebetulan ada TIDAK digunakan untuk autentikasi laporan.

@@ -13,7 +13,10 @@ const KATEGORI = [
 ]
 
 interface PengurusForm {
-  nama: string
+  nama_panggilan: string
+  nama_lengkap: string
+  tempat_lahir: string
+  tanggal_lahir: string
   jabatan: string
   kategori: 'gembala_sidang' | 'majelis' | 'komisi'
   komisi_id: number | null
@@ -23,7 +26,8 @@ interface PengurusForm {
 }
 
 const defaultForm: PengurusForm = {
-  nama: '', jabatan: '', kategori: 'majelis',
+  nama_panggilan: '', nama_lengkap: '', tempat_lahir: '', tanggal_lahir: '',
+  jabatan: '', kategori: 'majelis',
   komisi_id: null, deskripsi: '',
   urutan: 0, status: 'publish',
 }
@@ -71,7 +75,9 @@ export default function AdminPengurusPage() {
   const openEdit = (item: Pengurus) => {
     setEditing(item)
     setForm({
-      nama: item.nama, jabatan: item.jabatan, kategori: item.kategori,
+      nama_panggilan: item.nama_panggilan || '', nama_lengkap: item.nama_lengkap || item.nama,
+      tempat_lahir: item.tempat_lahir || '', tanggal_lahir: item.tanggal_lahir || '',
+      jabatan: item.jabatan, kategori: item.kategori,
       komisi_id: item.komisi_id, deskripsi: item.deskripsi || '',
       urutan: item.urutan, status: item.status || 'publish',
     })
@@ -91,7 +97,9 @@ export default function AdminPengurusPage() {
       const isUpdate = !!editing
       const fd = createUploadFormData(
         {
-          nama: form.nama, jabatan: form.jabatan, kategori: form.kategori,
+          nama_panggilan: form.nama_panggilan, nama_lengkap: form.nama_lengkap,
+          tempat_lahir: form.tempat_lahir, tanggal_lahir: form.tanggal_lahir || '',
+          jabatan: form.jabatan, kategori: form.kategori,
           komisi_id: form.komisi_id, deskripsi: form.deskripsi,
           urutan: form.urutan, status: form.status,
         },
@@ -162,35 +170,51 @@ export default function AdminPengurusPage() {
             <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Lengkap *</label>
-                  <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Pdt. Andi" className="input-admin" />
+                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Panggilan <span className="text-ink-400 font-normal">(opsional — fallback: nama lengkap)</span></label>
+                  <input type="text" value={form.nama_panggilan} onChange={e => set('nama_panggilan', e.target.value)} placeholder="Pdt. Andi" className="input-admin" />
                 </div>
+                <div>
+                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Lengkap *</label>
+                  <input type="text" value={form.nama_lengkap} onChange={e => set('nama_lengkap', e.target.value)} required placeholder="Pdt. Andi Setiawan, M.Th." className="input-admin" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tempat Lahir <span className="text-ink-400 font-normal">(opsional)</span></label>
+                  <input type="text" value={form.tempat_lahir} onChange={e => set('tempat_lahir', e.target.value)} placeholder="Batu" className="input-admin" />
+                </div>
+                <div>
+                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tanggal Lahir <span className="text-ink-400 font-normal">(opsional)</span></label>
+                  <input type="date" value={form.tanggal_lahir} onChange={e => set('tanggal_lahir', e.target.value)} className="input-admin" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Jabatan *</label>
                   <input type="text" value={form.jabatan} onChange={e => set('jabatan', e.target.value)} required placeholder="Gembala Sidang / Sekretaris" className="input-admin" />
                 </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Kategori *</label>
                   <select value={form.kategori} onChange={e => set('kategori', e.target.value)} className="input-admin">
                     {KATEGORI.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
                   </select>
                 </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Urutan</label>
                   <input type="number" value={form.urutan} onChange={e => set('urutan', parseInt(e.target.value) || 0)} min={0} className="input-admin" />
                 </div>
+                {form.kategori === 'komisi' && (
+                  <div>
+                    <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Komisi (opsional)</label>
+                    <select value={form.komisi_id || ''} onChange={e => set('komisi_id', e.target.value ? parseInt(e.target.value) : null)} className="input-admin">
+                      <option value="">— Tidak terikat komisi —</option>
+                      {komisiList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
+                    </select>
+                  </div>
+                )}
               </div>
-              {form.kategori === 'komisi' && (
-                <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Komisi (opsional)</label>
-                  <select value={form.komisi_id || ''} onChange={e => set('komisi_id', e.target.value ? parseInt(e.target.value) : null)} className="input-admin">
-                    <option value="">— Tidak terikat komisi —</option>
-                    {komisiList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
-                  </select>
-                </div>
-              )}
               <UploadField label="Foto" upload={foto} existingUrl={editing?.foto} spec={IMAGE_SPECS.pengurus} saving={saving} />
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi (opsional)</label>
@@ -228,8 +252,9 @@ export default function AdminPengurusPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-display font-bold text-ink-950 text-base truncate">{item.nama}</h3>
-                    <p className="text-ink-500 text-sm">{item.jabatan}</p>
+                    <h3 className="font-display font-bold text-ink-950 text-base truncate">{item.nama_panggilan || item.nama}</h3>
+                    <p className="text-ink-500 text-sm truncate">{item.nama_lengkap || item.nama}</p>
+                    <p className="text-ink-400 text-xs mt-0.5">{item.jabatan}</p>
                     <span className={`inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${badgeColor(item.kategori)}`}>
                       {kategoriLabel(item.kategori)}
                     </span>

@@ -5,16 +5,17 @@ import {
   Newspaper, CalendarDays, Building2, Images,
   TrendingUp, TrendingDown, Wallet, ChevronRight,
   Sparkles, UserCheck, LayoutList, ArrowUpRight,
-  BarChart3, Info, Plus,
+  BarChart3, Info, Plus, Users,
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
 } from 'recharts'
 import AppLayout from '@/components/AppLayout'
+import SurplusBadge from '@/components/SurplusBadge'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
-import { formatRupiah } from '@/lib/utils'
+import { formatRupiah, surplusData, sortJadwalByHariJam } from '@/lib/utils'
 import type { AdminDashboard } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -39,27 +40,43 @@ function StatCard({
   value,
   color,
   delay = 0,
+  to,
 }: {
   icon: React.ReactNode
   label: string
   value: number
   color: string
   delay?: number
+  /** Jika diisi, seluruh kartu menjadi link (mis. stat Member → /admin/member) */
+  to?: string
 }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease, delay }}
-      className="stat-card"
-    >
+  const content = (
+    <>
       <div className={`icon-gold icon-gold-lg ${color}`}>
         {icon}
       </div>
       <div>
         <p className="font-sans text-ink-400 text-xs font-medium uppercase tracking-[0.06em]">{label}</p>
-        <p className="font-display font-bold text-ink-950 text-2xl mt-0.5">{value.toLocaleString()}</p>
+        <p className="font-sans font-bold text-ink-950 text-2xl mt-0.5 tabular-nums">{value.toLocaleString()}</p>
       </div>
+    </>
+  )
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease, delay }}
+      className={`stat-card ${to ? 'stat-card-link' : ''}`}
+    >
+      {to ? (
+        <Link to={to} className="flex items-center gap-5 w-full h-full group" title={`Kelola ${label}`}>
+          {content}
+          <ChevronRight size={16} className="text-ink-300 group-hover:text-gold-600 group-hover:translate-x-0.5 transition-all duration-300 ml-auto shrink-0" />
+        </Link>
+      ) : (
+        content
+      )}
     </motion.div>
   )
 }
@@ -109,12 +126,14 @@ function KeuanganCard({
   value,
   color,
   delay = 0,
+  children,
 }: {
   icon: React.ReactNode
   label: string
-  value: number
+  value?: number
   color: string
   delay?: number
+  children?: React.ReactNode
 }) {
   return (
     <motion.div
@@ -128,7 +147,9 @@ function KeuanganCard({
       </div>
       <div className="min-w-0">
         <p className="font-sans text-ink-400 text-xs font-medium">{label}</p>
-        <p className="font-display font-bold text-ink-950 text-lg mt-0.5 truncate">{formatRupiah(value)}</p>
+        {children ?? (
+          <p className="font-sans font-semibold text-ink-950 text-[16px] sm:text-[17px] lg:text-[18px] mt-0.5 truncate tabular-nums leading-none">{formatRupiah(value)}</p>
+        )}
       </div>
     </motion.div>
   )
@@ -218,6 +239,11 @@ export default function AdminDashboardPage() {
 
   const firstName = user?.name?.split(' ')[0] || user?.name || 'Admin'
 
+  // Surplus / defisit dihitung dari pemasukan − pengeluaran (terminologi baru)
+  const surplus = data
+    ? surplusData(data.ringkasan_keuangan.total_pemasukan, data.ringkasan_keuangan.total_pengeluaran)
+    : surplusData(0, 0)
+
   // Siapkan data chart
   const chartData = (data?.chart_bulanan || []).map(d => ({
     name: NAMA_BULAN[d.bulan - 1] || `Bulan ${d.bulan}`,
@@ -296,20 +322,21 @@ export default function AdminDashboardPage() {
             {/* ── Stat Cards ──────────────────────────────────────── */}
             <div>
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Ringkasan Data</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
                 <StatCard icon={<Newspaper size={22} />} label="Berita" value={data.total_berita} color="bg-ivory-200 text-ink-600" delay={0} />
                 <StatCard icon={<CalendarDays size={22} />} label="Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.1} />
                 <StatCard icon={<UserCheck size={22} />} label="Pengurus" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0.1} />
                 <StatCard icon={<Images size={22} />} label="Album" value={data.total_album} color="bg-ivory-300 text-ink-700" delay={0.12} />
                 <StatCard icon={<Building2 size={22} />} label="Komisi" value={data.total_komisi} color="bg-gold-50 text-gold-600" delay={0.14} />
                 <StatCard icon={<LayoutList size={22} />} label="Bidang" value={data.total_bidang} color="bg-ivory-200 text-ink-600" delay={0.16} />
+                <StatCard icon={<Users size={22} />} label="Member" value={data.total_member} color="bg-gold-50/60 text-gold-600" delay={0.18} to="/admin/member" />
               </div>
             </div>
 
             {/* ── Quick Actions ───────────────────────────────────── */}
             <div>
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Aksi Cepat</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <QuickAction
                   icon={<Newspaper size={16} className="text-gold-600" />}
                   label="Tambah Berita"
@@ -365,6 +392,13 @@ export default function AdminDashboardPage() {
                   to="/admin/informasi-gereja"
                   color="bg-gold-50"
                   delay={0.4}
+                />
+                <QuickAction
+                  icon={<Users size={16} className="text-gold-600" />}
+                  label="Kelola Member"
+                  to="/admin/member"
+                  color="bg-gold-50/80"
+                  delay={0.45}
                 />
               </div>
             </div>
@@ -436,7 +470,7 @@ export default function AdminDashboardPage() {
                 <h2 className="font-display font-bold text-ink-950 text-xl">Ringkasan Keuangan</h2>
               </div>
               <p className="font-sans text-ink-400 text-xs mb-5">
-                Rekap total pemasukan, pengeluaran, dan saldo
+                Rekap total pemasukan, pengeluaran, dan surplus bulan ini
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <KeuanganCard
@@ -454,12 +488,15 @@ export default function AdminDashboardPage() {
                   delay={0.35}
                 />
                 <KeuanganCard
-                  icon={<Wallet size={18} className={data.ringkasan_keuangan.saldo >= 0 ? 'text-gold-600' : 'text-red-600'} />}
-                  label="Saldo Bersih"
-                  value={data.ringkasan_keuangan.saldo}
-                  color={data.ringkasan_keuangan.saldo >= 0 ? 'bg-gold-50' : 'bg-red-50'}
+                  icon={<Wallet size={18} className={surplus.isSurplus ? 'text-green-600' : 'text-red-600'} />}
+                  label={`${surplus.label} Bulan Ini`}
+                  color={surplus.isSurplus ? 'bg-green-50' : 'bg-red-50'}
                   delay={0.4}
-                />
+                >
+                  <div className="mt-1.5">
+                    <SurplusBadge masuk={data.ringkasan_keuangan.total_pemasukan} keluar={data.ringkasan_keuangan.total_pengeluaran} />
+                  </div>
+                </KeuanganCard>
               </div>
             </motion.div>
 
@@ -508,7 +545,8 @@ export default function AdminDashboardPage() {
                     </Link>
                   </div>
                   <div className="space-y-1">
-                    {data.recent_jadwal.slice(0, 5).map(item => (
+                    {/* Sortir (hari → jam) agar daftar jadwal terbaru konsisten dengan halaman lain */}
+                    {sortJadwalByHariJam(data.recent_jadwal).slice(0, 5).map(item => (
                       <RecentJadwalRow key={item.id} item={item} />
                     ))}
                   </div>

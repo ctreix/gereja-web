@@ -52,6 +52,7 @@ class AdminController extends Controller
 
         return response()->json([
             'total_users'        => User::count(),
+            'total_member'       => User::where('role', 'member')->count(),
             'total_jadwal'       => $totalJadwal,
             'total_berita'       => $totalBerita,
             'total_komisi'       => $totalKomisi,

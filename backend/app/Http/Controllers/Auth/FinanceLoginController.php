@@ -7,14 +7,17 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * FinanceLoginController — login khusus halaman Laporan Keuangan.
  *
- * Beda dengan login admin biasa:
+ * Beda dengan login admin biasa (session, /api/login):
  *   - Memakai Auth::validate() → TIDAK membuat session cookie.
+ *   - Kredensial = USERNAME + password — sama seperti admin login;
+ *     email bukan credential untuk jenis akun apa pun.
  *   - Mengeluarkan token Sanctum pendek (ability 'finance') yang disimpan
  *     frontend di memory (bukan cookie) dan dikirim via Authorization header.
  *   - Logout = revoke token → session admin TIDAK tersentuh.
@@ -29,19 +32,29 @@ class FinanceLoginController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        // Username disimpan lowercase (store member & backfill migration) —
+        // samakan input login agar konsisten (MySQL & SQLite).
+        $request->merge([
+            'username' => Str::lower(trim((string) $request->input('username', ''))),
+        ]);
+
         $validated = $request->validate([
-            'email'    => ['required', 'string', 'email'],
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
         // Validasi kredensial TANPA login session.
-        if (!Auth::validate($validated)) {
+        // Guard 'web' dieksplisitkan: Auth::validate() tanpa guard mengikuti
+        // default guard, yang bisa berubah jadi 'sanctum' (RequestGuard) di
+        // konteks test actingAs('sanctum') → error "Undefined array key request".
+        // SessionGuard::validate hanya memeriksa kredensial — tidak membuat session.
+        if (!Auth::guard('web')->validate($validated)) {
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'username' => trans('auth.failed'),
             ]);
         }
 
-        $user = User::where('email', $validated['email'])->firstOrFail();
+        $user = User::where('username', $validated['username'])->firstOrFail();
 
         $ttlMinutes = (int) env('FINANCE_TOKEN_TTL', 60);
         $expiresAt = now()->addMinutes($ttlMinutes);

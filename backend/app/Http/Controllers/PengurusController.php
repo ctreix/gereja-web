@@ -30,14 +30,24 @@ class PengurusController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'nama'      => 'required|string|max:255',
-            'jabatan'   => 'required|string|max:255',
-            'kategori'  => 'required|in:gembala_sidang,majelis,komisi',
-            'komisi_id' => 'nullable|exists:komisis,id',
-            'deskripsi' => 'nullable|string',
-            'urutan'    => 'nullable|integer|min:0',
-            'status'    => 'required|in:draft,publish',
+            // Biodata baru: nama_panggilan (singkat) + nama_lengkap; `nama` legacy tetap diterima
+            'nama'           => 'nullable|string|max:255',
+            'nama_panggilan' => 'nullable|string|max:100',
+            'nama_lengkap'   => 'required_without:nama|nullable|string|max:255',
+            'tempat_lahir'   => 'nullable|string|max:100',
+            'tanggal_lahir'  => 'nullable|date',
+            'jabatan'        => 'required|string|max:255',
+            'kategori'       => 'required|in:gembala_sidang,majelis,komisi',
+            'komisi_id'      => 'nullable|exists:komisis,id',
+            'deskripsi'      => 'nullable|string',
+            'urutan'         => 'nullable|integer|min:0',
+            'status'         => 'required|in:draft,publish',
         ]);
+
+        // Normalisasi nama: nama_lengkap wajib tersimpan; `nama` legacy = nama_lengkap
+        $validated['nama_lengkap'] = $validated['nama_lengkap'] ?? $validated['nama'];
+        $validated['nama']         = $validated['nama_lengkap'];
+        $validated['nama_panggilan'] = $validated['nama_panggilan'] ?? $validated['nama_lengkap'];
 
         // Handle foto upload — validasi ketat (format, ukuran, resolusi, rasio)
         if ($request->hasFile('foto')) {
@@ -67,14 +77,24 @@ class PengurusController extends Controller
     public function update(Request $request, Pengurus $pengurus): JsonResponse
     {
         $validated = $request->validate([
-            'nama'      => 'required|string|max:255',
-            'jabatan'   => 'required|string|max:255',
-            'kategori'  => 'required|in:gembala_sidang,majelis,komisi',
-            'komisi_id' => 'nullable|exists:komisis,id',
-            'deskripsi' => 'nullable|string',
-            'urutan'    => 'nullable|integer|min:0',
-            'status'    => 'required|in:draft,publish',
+            // Biodata baru: nama_panggilan (singkat) + nama_lengkap; `nama` legacy tetap diterima
+            'nama'           => 'nullable|string|max:255',
+            'nama_panggilan' => 'nullable|string|max:100',
+            'nama_lengkap'   => 'required_without:nama|nullable|string|max:255',
+            'tempat_lahir'   => 'nullable|string|max:100',
+            'tanggal_lahir'  => 'nullable|date',
+            'jabatan'        => 'required|string|max:255',
+            'kategori'       => 'required|in:gembala_sidang,majelis,komisi',
+            'komisi_id'      => 'nullable|exists:komisis,id',
+            'deskripsi'      => 'nullable|string',
+            'urutan'         => 'nullable|integer|min:0',
+            'status'         => 'required|in:draft,publish',
         ]);
+
+        // Normalisasi nama: nama_lengkap wajib tersimpan; `nama` legacy = nama_lengkap
+        $validated['nama_lengkap'] = $validated['nama_lengkap'] ?? $validated['nama'] ?? $pengurus->nama;
+        $validated['nama']         = $validated['nama_lengkap'];
+        $validated['nama_panggilan'] = $validated['nama_panggilan'] ?? $validated['nama_lengkap'];
 
         if ($request->hasFile('foto')) {
             $request->validate(

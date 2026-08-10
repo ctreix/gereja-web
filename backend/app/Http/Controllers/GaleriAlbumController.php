@@ -29,6 +29,13 @@ class GaleriAlbumController extends Controller
             'judul'       => 'required|string|max:255',
             'deskripsi'   => 'nullable|string',
             'status'      => 'required|in:draft,publish',
+            // Dokumentasi kegiatan: album boleh dikaitkan ke komisi ATAU bidang (bukan keduanya)
+            // nullable + Laravel ConvertEmptyStringsToNull → nilai kosong otomatis jadi null.
+            'komisi_id'   => ['nullable', 'integer', 'exists:komisis,id', 'prohibits:bidang_id'],
+            'bidang_id'   => ['nullable', 'integer', 'exists:bidangs,id', 'prohibits:komisi_id'],
+        ], [
+            'komisi_id.prohibits' => 'Album hanya bisa dikaitkan ke satu tujuan (Komisi atau Bidang, bukan keduanya).',
+            'bidang_id.prohibits' => 'Album hanya bisa dikaitkan ke satu tujuan (Komisi atau Bidang, bukan keduanya).',
         ]);
 
         // Handle cover_image upload via Laravel Storage — validasi ketat
@@ -68,6 +75,12 @@ class GaleriAlbumController extends Controller
             'judul'       => 'sometimes|required|string|max:255',
             'deskripsi'   => 'nullable|string',
             'status'      => 'sometimes|required|in:draft,publish',
+            // Dokumentasi kegiatan: album boleh dikaitkan ke komisi ATAU bidang (bukan keduanya)
+            'komisi_id'   => ['nullable', 'integer', 'exists:komisis,id', 'prohibits:bidang_id'],
+            'bidang_id'   => ['nullable', 'integer', 'exists:bidangs,id', 'prohibits:komisi_id'],
+        ], [
+            'komisi_id.prohibits' => 'Album hanya bisa dikaitkan ke satu tujuan (Komisi atau Bidang, bukan keduanya).',
+            'bidang_id.prohibits' => 'Album hanya bisa dikaitkan ke satu tujuan (Komisi atau Bidang, bukan keduanya).',
         ]);
 
         // Handle cover_image: upload baru, hapus yang lama

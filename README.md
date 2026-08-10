@@ -38,9 +38,70 @@ npm run dev
 | Role | Kredensial | Akses |
 |------|------------|-------|
 | Guest | — | Semua halaman publik |
-| Admin | admin@dscmbatu.org | `/login` → `/admin/dashboard` |
+| Admin | username `admin` + password | `/login` → `/admin/dashboard` |
+| Member | username + password (dibuat oleh admin) | `/laporan-keuangan` (login finance) |
 
-> Password admin ditentukan oleh `ADMIN_PASSWORD` di `.env`. Jalankan `php artisan db:seed --class=DatabaseSeeder` untuk membuat akun admin.
+> Password admin ditentukan oleh `ADMIN_PASSWORD` di `.env`. Jalankan `php artisan db:seed --class=DatabaseSeeder` untuk membuat/memastikan akun admin (username `admin`).
+
+## Autentikasi — Username + Password
+
+**Email bukan credential dan bukan atribut akun.** Semua akun (admin maupun
+member) hanya membutuhkan **username + password**. Login case-insensitive
+tentang username (disimpan lowercase otomatis).
+
+| Alur | Endpoint | Mekanisme |
+|------|----------|-----------|
+| **Admin login** | `POST /api/login` | Session Sanctum (cookie) → `RoleMiddleware` (`role:admin`) → panel admin |
+| **Member / Finance login** | `POST /api/finance/login` | Token Sanctum pendek (ability `finance`, TTL `FINANCE_TOKEN_TTL`) tanpa session → `FinanceAuthMiddleware` + `FinanceGuard` → Laporan Keuangan |
+| **Logout admin** | `POST /api/logout` | Hancurkan session |
+| **Logout finance** | `POST /api/finance/logout` | Revoke token finance (session admin tidak tersentuh) |
+
+### Aturan akun
+
+- **Username** unik, hanya huruf kecil, angka, titik, `_`, atau `-`; otomatis
+di-lowercase saat dibuat.
+- **Password** minimal 8 karakter, selalu di-hash (bcrypt) — tidak pernah
+disimpan plaintext, tidak pernah dikembalikan API, tidak tampil di UI.
+- Akun **member** dibuat / di-reset password / dihapus oleh admin melalui
+**Dashboard Admin → Member** (`/admin/member`).
+  - Hapus member → semua token Sanctum akun tersebut di-revoke (sesi lama mati).
+  - Reset password → token lama ikut di-revoke (member harus login ulang).
+  - Admin tidak bisa menghapus dirinya sendiri atau akun admin lain.
+
+### Email kontak gereja ≠ email akun
+
+Email yang dikelola di **Dashboard Admin → Informasi Gereja** adalah informasi
+kontak publik (tabel `informasi_gereja`) — **tidak** ada hubungannya dengan
+login/akun. Kolom `email` pada tabel `users` sudah dihapus.
+
+## Migrasi Akun Lama (email → username)
+
+Jika project pernah berjalan dengan login berbasis email, akun lama (mis.
+admin `admin@dscmbatu.org`) belum punya `username`. Migration
+`2026_08_10_000002_remove_email_from_users_table` menangani ini secara otomatis:
+
+1. **Backup database** terlebih dahulu.
+2. Jalankan migration:
+
+   ```bash
+   cd backend
+   php artisan migrate
+   ```
+
+   Migration akan:
+   - Mengisi `username` dari `email` untuk akun yang belum punya username
+     (contoh: `admin@dscmbatu.org` → `admin`), dengan dedupe otomatis
+     (`admin_1`, `admin_2`, …) jika terjadi konflik.
+   - Menghapus kolom `email` dan `email_verified_at` dari tabel `users`;
+     `username` menjadi NOT NULL.
+3. Pastikan akun admin ada:
+
+   ```bash
+   php artisan db:seed --class=DatabaseSeeder
+   ```
+
+4. **Verifikasi**: login admin dengan **username** (`admin`) + password lama
+   (`ADMIN_PASSWORD` yang sama). Login memakai email tidak lagi tersedia.
 
 ## Teknologi
 
@@ -48,7 +109,7 @@ npm run dev
 |-------|------|
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS 4, Framer Motion, Recharts |
 | Backend | Laravel 13, Sanctum, MySQL |
-| Auth | Sanctum SPA (cookie-based session) |
+| Auth | Sanctum SPA — session admin (cookie) + token finance pendek (ability `finance`); login berbasis **username** |
 
 ## Build & Test
 
@@ -70,6 +131,8 @@ web publik di `domain.com`. Satu repo, dua entry Vite:
 |-------|------|------|-----------------|
 | Publik | `index.html` → `src/App.tsx` | `/`, `/jadwal`, `/laporan-keuangan`, ... | `domain.com` |
 | Admin | `admin.html` → `src/AdminApp.tsx` | `/login`, `/admin/*` | `admin.domain.com` |
+
+> 📦 **Deployment produksi (Hostinger):** lihat [`DEPLOYMENT.md`](./DEPLOYMENT.md) — arsitektur deploy, template `.env` production, CORS/Sanctum, dan langkah upload.
 
 ### Di development (satu origin localhost:5173)
 

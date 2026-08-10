@@ -4,14 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\LaporanKeuangan;
 use App\Models\RincianKeuangan;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LaporanKeuanganController extends Controller
 {
     // ─── Kategori yang tersedia ─────────────────────────────────────────────
     const KATEGORI_PEMASUKAN  = ['persembahan', 'perpuluhan', 'donasi', 'lainnya'];
     const KATEGORI_PENGELUARAN = ['operasional', 'listrik', 'air', 'kegiatan', 'misi', 'sosial', 'pemeliharaan', 'lainnya'];
+
+    /** Pesan untuk kombinasi bulan+tahun yang sudah terpakai (lapisan API & DB). */
+    const PESAN_PERIODE_DUPLIKAT = 'Sudah ada laporan keuangan untuk bulan dan tahun tersebut. Pilih bulan atau tahun lain.';
 
     /**
      * Public: daftar laporan (ringkasan).
@@ -62,7 +67,11 @@ class LaporanKeuanganController extends Controller
         $validated = $request->validate([
             'judul'             => 'required|string|max:255',
             'periode'           => 'required|string|max:100',
-            'bulan'             => 'nullable|integer|min:1|max:12',
+            'bulan'             => [
+                'nullable', 'integer', 'min:1', 'max:12',
+                // Kombinasi Bulan + Tahun harus unik (satu laporan per periode)
+                Rule::unique('laporan_keuangans', 'bulan')->where('tahun', $request->input('tahun')),
+            ],
             'tahun'             => 'nullable|integer|min:2000|max:2099',
             'saldo_awal'        => 'nullable|numeric|min:0',
             'deskripsi'         => 'nullable|string',
@@ -72,6 +81,8 @@ class LaporanKeuanganController extends Controller
             'rincian.*.kategori' => 'required|string|max:100',
             'rincian.*.deskripsi' => 'nullable|string|max:500',
             'rincian.*.jumlah'  => 'required|numeric|min:0',
+        ], [
+            'bulan.unique' => self::PESAN_PERIODE_DUPLIKAT,
         ]);
 
         // Hitung total dari rincian
@@ -93,7 +104,12 @@ class LaporanKeuanganController extends Controller
         $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
         $validated['user_id']           = auth()->id();
 
-        $laporan = LaporanKeuangan::create($validated);
+        try {
+            $laporan = LaporanKeuangan::create($validated);
+        } catch (QueryException $e) {
+            // Safety net race condition — unique index (bulan, tahun) di level DB
+            $this->rethrowUniqueViolation($e, 'bulan', self::PESAN_PERIODE_DUPLIKAT);
+        }
 
         // Simpan rincian
         foreach ($rincianData as $r) {
@@ -118,7 +134,13 @@ class LaporanKeuanganController extends Controller
         $validated = $request->validate([
             'judul'             => 'required|string|max:255',
             'periode'           => 'required|string|max:100',
-            'bulan'             => 'nullable|integer|min:1|max:12',
+            'bulan'             => [
+                'nullable', 'integer', 'min:1', 'max:12',
+                // Kombinasi Bulan + Tahun harus unik — kecuali laporan ini sendiri
+                Rule::unique('laporan_keuangans', 'bulan')
+                    ->where('tahun', $request->input('tahun'))
+                    ->ignore($laporanKeuangan->id),
+            ],
             'tahun'             => 'nullable|integer|min:2000|max:2099',
             'saldo_awal'        => 'nullable|numeric|min:0',
             'deskripsi'         => 'nullable|string',
@@ -129,6 +151,8 @@ class LaporanKeuanganController extends Controller
             'rincian.*.kategori' => 'required|string|max:100',
             'rincian.*.deskripsi' => 'nullable|string|max:500',
             'rincian.*.jumlah'  => 'required|numeric|min:0',
+        ], [
+            'bulan.unique' => self::PESAN_PERIODE_DUPLIKAT,
         ]);
 
         // Hitung total dari rincian
@@ -173,7 +197,12 @@ class LaporanKeuanganController extends Controller
         $validated['saldo_awal']        = $request->input('saldo_awal', $laporanKeuangan->saldo_awal);
         $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
 
-        $laporanKeuangan->update($validated);
+        try {
+            $laporanKeuangan->update($validated);
+        } catch (QueryException $e) {
+            // Safety net race condition — unique index (bulan, tahun) di level DB
+            $this->rethrowUniqueViolation($e, 'bulan', self::PESAN_PERIODE_DUPLIKAT);
+        }
         $laporanKeuangan->load('rincian');
 
         return response()->json(['message' => 'Laporan keuangan berhasil diperbarui.', 'data' => $laporanKeuangan]);

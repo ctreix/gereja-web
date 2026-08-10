@@ -1,5 +1,6 @@
 import { type ChangeEvent, type RefObject } from 'react'
 import { formatFileSize, type ImageUploadResult } from '@/hooks/useImageUpload'
+import { getImageUrl } from '@/lib/utils'
 import type { ImageSpec } from '@/lib/imageSpecs'
 
 interface UploadFieldProps {
@@ -146,7 +147,7 @@ export default function UploadField({
           {/* Image preview */}
           <div className="relative inline-block rounded-xl overflow-hidden border border-ivory-200 shadow-[0_2px_12px_rgba(18,18,17,0.06)]">
             <img
-              src={showLocalPreview ? upload.preview : (existingUrl || '')}
+              src={showLocalPreview ? upload.preview : (getImageUrl(existingUrl) || '')}
               alt="Preview"
               className="max-h-48 w-auto object-contain bg-ivory-50"
               style={{ minHeight: '80px', minWidth: '120px' }}

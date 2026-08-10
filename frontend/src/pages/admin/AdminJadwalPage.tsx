@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AppLayout from '@/components/AppLayout'
 import api from '@/lib/api'
+import { sortJadwalByHariJam } from '@/lib/utils'
 import type { JadwalIbadah } from '@/types'
 
 export default function AdminJadwalPage() {
@@ -14,7 +15,8 @@ export default function AdminJadwalPage() {
   const fetchJadwal = () => {
     setLoading(true)
     api.get<JadwalIbadah[]>('/jadwal')
-      .then(res => setJadwal(res.data))
+      // Sortir (hari → jam) agar urutan tabel admin konsisten dengan halaman publik
+      .then(res => setJadwal(sortJadwalByHariJam(res.data)))
       .catch(() => setErrorMsg('Gagal memuat data jadwal.'))
       .finally(() => setLoading(false))
   }

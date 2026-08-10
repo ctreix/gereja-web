@@ -85,7 +85,7 @@ class RouteBindingCrudTest extends TestCase
     {
         return User::create([
             'name'     => 'Admin Uji',
-            'email'    => 'admin-uji@test.local',
+            'username' => 'admin-uji',
             'password' => 'AdminUji123!',
             'role'     => 'admin',
         ]);

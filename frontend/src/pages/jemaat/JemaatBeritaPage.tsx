@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Search, Calendar, ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
+import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
@@ -34,12 +35,30 @@ export default function BeritaPage() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', 'Berita dan pengumuman terbaru Gereja DSCM Batu.')
   }, [])
 
-  useEffect(() => {
-    api.get<Berita[]>('/berita')
-      .then(res => setBerita(res.data))
-      .catch(() => setBerita([]))
-      .finally(() => setLoading(false))
+  // loadingRef: cegah request bertumpuk (initial load + refetch background).
+  const loadingRef = useRef(false)
+
+  const loadData = useCallback(async (background = false) => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    if (!background) setLoading(true)
+    try {
+      const res = await api.get<Berita[]>('/berita')
+      setBerita(res.data)
+    } catch {
+      // Refetch background gagal → pertahankan data lama yang sedang tampil.
+      if (!background) setBerita([])
+    } finally {
+      loadingRef.current = false
+      if (!background) setLoading(false)
+    }
   }, [])
+
+  useEffect(() => { void loadData() }, [loadData])
+
+  // Refetch diam-diam saat tab kembali aktif → perubahan panel admin langsung tampil.
+  const refreshSilently = useCallback(() => { void loadData(true) }, [loadData])
+  useRefetchOnFocus(refreshSilently)
 
   const kategoriList = useMemo(() => {
     const cats = new Set(berita.map(b => b.kategori))
@@ -124,34 +143,38 @@ export default function BeritaPage() {
           <GridPageSkeleton count={6} />
         ) : (
           <div className="space-y-6">
-            {/* Search */}
-            <div className="relative">
-              <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-ink-300" />
-              <input
-                type="text"
-                value={search}
-                onChange={e => { setSearch(e.target.value); setPage(1) }}
-                placeholder="Cari berita atau pengumuman..."
-                className="w-full pl-12 pr-5 py-4 rounded-2xl bg-white border border-ivory-200 text-ink-900 text-base placeholder-ink-300 focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 transition shadow-sm"
-              />
-            </div>
-
-            {/* Kategori filter */}
-            {kategoriList.length > 1 && (
-              <div className="flex flex-wrap gap-2">
-                {kategoriList.map(k => (
-                  <button key={k} onClick={() => { setFilterKategori(k); setPage(1) }}
-                    className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                      filterKategori === k
-                        ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
-                        : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
-                    }`}
-                  >
-                    {k === 'Semua' ? '\uD83D\uDCCB Semua' : k}
-                  </button>
-                ))}
+            {/* Toolbar: pencarian + kategori dalam satu card */}
+            <div className="bg-white rounded-2xl border border-ivory-200 p-4 shadow-[0_1px_2px_rgba(18,18,17,0.03),0_4px_12px_rgba(18,18,17,0.04)]">
+              <div className="relative">
+                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-300 pointer-events-none" aria-hidden />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => { setSearch(e.target.value); setPage(1) }}
+                  placeholder="Cari berita atau pengumuman..."
+                  aria-label="Cari berita"
+                  className="w-full pl-11 pr-5 py-3 rounded-xl bg-ivory-50 border border-ivory-200 text-ink-900 text-sm placeholder-ink-300 focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 transition"
+                />
               </div>
-            )}
+
+              {/* Kategori filter */}
+              {kategoriList.length > 1 && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {kategoriList.map(k => (
+                    <button key={k} onClick={() => { setFilterKategori(k); setPage(1) }}
+                      aria-pressed={filterKategori === k}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                        filterKategori === k
+                          ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
+                          : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
+                      }`}
+                    >
+                      {k === 'Semua' ? '\uD83D\uDCCB Semua' : k}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Empty */}
             {filtered.length === 0 ? (

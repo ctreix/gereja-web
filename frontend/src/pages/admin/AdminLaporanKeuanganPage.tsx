@@ -1,7 +1,9 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect, useMemo, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { formatRupiah } from '@/lib/utils'
+import MoneyInput from '@/components/MoneyInput'
+import SurplusBadge from '@/components/SurplusBadge'
 import type { LaporanKeuangan } from '@/types'
 
 const KATEGORI_PEMASUKAN = [
@@ -33,8 +35,10 @@ interface RincianForm {
 }
 
 const defaultForm = {
-  judul: '', periode: '', bulan: new Date().getMonth() + 1, tahun: new Date().getFullYear(),
-  saldo_awal: '', deskripsi: '', status: 'draft' as 'draft' | 'publish',
+  bulan: new Date().getMonth() + 1,
+  tahun: new Date().getFullYear(),
+  deskripsi: '',
+  status: 'draft' as 'draft' | 'publish',
   rincian: [] as RincianForm[],
 }
 
@@ -46,34 +50,76 @@ export default function AdminLaporanKeuanganPage() {
   const [form, setForm] = useState(defaultForm)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  // Error validasi per-field dari respons 422 server (mis. bulan → duplikat periode)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
 
   const loadData = async () => {
-    try { const res = await api.get<LaporanKeuangan[]>('/admin/laporan-keuangan'); setItems(res.data) }
+    try { const res = await api.get<LaporanKeuangan[]>('/admin/laporan-keuangan'); setItems(res.data); setErrorMsg('') }
     catch {
       setErrorMsg('Gagal memuat data laporan keuangan.')
+      setTimeout(() => setErrorMsg(''), 5000)
       if (import.meta.env.DEV) console.error('Gagal memuat laporan keuangan')
     }
     finally { setLoading(false) }
   }
   useEffect(() => { loadData() }, [])
 
-  const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
-  const set = (k: string, v: any) => setForm(f => ({ ...f, [k]: v }))
+  const flash = (msg: string) => { setSuccessMsg(msg); setErrorMsg(''); setTimeout(() => setSuccessMsg(''), 3000) }
+  const clearFieldErrors = () => setFieldErrors({})
+  const clearRincianErrors = () => {
+    setFieldErrors(fe => {
+      const keys = Object.keys(fe).filter(k => k.startsWith('rincian'))
+      if (keys.length === 0) return fe
+      const next = { ...fe }
+      keys.forEach(k => delete next[k])
+      return next
+    })
+  }
+  const fieldErr = (key: string) => fieldErrors[key]?.[0]
+  const set = (k: string, v: any) => {
+    // Hapus error validasi field yang sedang diubah (termasuk rincian.* turunannya)
+    setFieldErrors(fe => {
+      if (!fe[k]) return fe
+      const next = { ...fe }
+      Object.keys(next).forEach(key => { if (key === k || key.startsWith(`${k}.`)) delete next[key] })
+      return next
+    })
+    setForm(f => ({ ...f, [k]: v }))
+  }
+
+  // ── Periode & judul dihasilkan otomatis dari Bulan + Tahun ────────────
+  const periodeAuto = `${NAMA_BULAN[(form.bulan - 1) % 12]} ${form.tahun}`
+  const judulAuto = `Laporan Keuangan ${periodeAuto}`
 
   // Hitung total dari rincian
   const totalPemasukan = form.rincian.filter(r => r.jenis === 'pemasukan').reduce((s, r) => s + (parseFloat(r.jumlah) || 0), 0)
   const totalPengeluaran = form.rincian.filter(r => r.jenis === 'pengeluaran').reduce((s, r) => s + (parseFloat(r.jumlah) || 0), 0)
-  const saldoAwal = parseFloat(form.saldo_awal) || 0
-  const saldoCalc = saldoAwal + totalPemasukan - totalPengeluaran
+  const selisih = totalPemasukan - totalPengeluaran
+  const isSurplus = selisih >= 0
+
+  // Error validasi rincian dari server (keys seperti rincian.0.jumlah)
+  const rincianErrors: string[] = Object.entries(fieldErrors)
+    .filter(([k]) => k.startsWith('rincian'))
+    .map(([, v]) => v[0] as string)
+
+  // ── Validasi: tidak boleh dua laporan pada Bulan + Tahun yang sama ────
+  const duplicateExists = items.some(i =>
+    i.id !== editing?.id && i.bulan === form.bulan && i.tahun === form.tahun,
+  )
+
+  const tahunOptions = useMemo(() => {
+    const years = items.map(i => i.tahun).filter((y): y is number => !!y)
+    const min = Math.min(new Date().getFullYear(), ...years)
+    const max = new Date().getFullYear() + 1
+    const arr: number[] = []
+    for (let y = max; y >= Math.min(min, max - 10); y--) arr.push(y)
+    return arr
+  }, [items])
 
   const openCreate = () => {
     setEditing(null)
-    setForm({
-      ...defaultForm,
-      bulan: new Date().getMonth() + 1,
-      tahun: new Date().getFullYear(),
-      periode: `${NAMA_BULAN[new Date().getMonth()]} ${new Date().getFullYear()}`,
-    })
+    clearFieldErrors()
+    setForm({ ...defaultForm, bulan: new Date().getMonth() + 1, tahun: new Date().getFullYear() })
     setFormOpen(true)
   }
 
@@ -83,15 +129,13 @@ export default function AdminLaporanKeuanganPage() {
       jenis: r.jenis,
       kategori: r.kategori,
       deskripsi: r.deskripsi || '',
-      jumlah: String(r.jumlah),
+      jumlah: String(Math.round(Number(r.jumlah) || 0)),
     }))
     setEditing(item)
+    clearFieldErrors()
     setForm({
-      judul: item.judul,
-      periode: item.periode,
       bulan: item.bulan || new Date().getMonth() + 1,
       tahun: item.tahun || new Date().getFullYear(),
-      saldo_awal: String(item.saldo_awal || 0),
       deskripsi: item.deskripsi || '',
       status: item.status,
       rincian,
@@ -101,6 +145,7 @@ export default function AdminLaporanKeuanganPage() {
 
   // ── Rincian handlers ──────────────────────────────────────────────────
   const addRincian = (jenis: 'pemasukan' | 'pengeluaran') => {
+    clearRincianErrors()
     const defaultKat = jenis === 'pemasukan' ? 'persembahan' : 'operasional'
     setForm(f => ({
       ...f,
@@ -109,6 +154,7 @@ export default function AdminLaporanKeuanganPage() {
   }
 
   const updateRincian = (index: number, field: string, value: any) => {
+    clearRincianErrors()
     setForm(f => {
       const rincian = [...f.rincian]
       rincian[index] = { ...rincian[index], [field]: value }
@@ -117,19 +163,24 @@ export default function AdminLaporanKeuanganPage() {
   }
 
   const removeRincian = (index: number) => {
+    clearRincianErrors()
     setForm(f => ({ ...f, rincian: f.rincian.filter((_, i) => i !== index) }))
   }
 
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (duplicateExists) {
+      setErrorMsg(`Laporan ${periodeAuto} sudah tersedia. Pilih bulan atau tahun lain.`)
+      setTimeout(() => setErrorMsg(''), 5000)
+      return
+    }
     try {
       const body = {
-        judul: form.judul,
-        periode: form.periode,
+        judul: judulAuto,
+        periode: periodeAuto,
         bulan: form.bulan,
         tahun: form.tahun,
-        saldo_awal: saldoAwal,
         deskripsi: form.deskripsi,
         status: form.status,
         rincian: form.rincian.map(r => ({
@@ -149,8 +200,14 @@ export default function AdminLaporanKeuanganPage() {
         flash('Laporan berhasil ditambahkan.')
       }
 
-      setFormOpen(false); setEditing(null); setForm(defaultForm); await loadData()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan laporan.')) }
+      setFormOpen(false); setEditing(null); setForm(defaultForm); clearFieldErrors(); await loadData()
+    } catch (err) {
+      // Tampilkan error validasi 422 per-field (pesan jelas dari server, mis. duplikat periode)
+      const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } }
+      if (axiosErr.response?.data?.errors) setFieldErrors(axiosErr.response.data.errors)
+      setErrorMsg(getApiError(err, 'Gagal menyimpan laporan.'))
+      setTimeout(() => setErrorMsg(''), 8000)
+    }
   }
 
   const handleDelete = async (id: number) => {
@@ -160,7 +217,16 @@ export default function AdminLaporanKeuanganPage() {
   }
 
   const togglePublish = async (item: LaporanKeuangan) => {
-    try { await api.put(`/admin/laporan-keuangan/${item.id}`, { ...item, status: item.status === 'publish' ? 'draft' : 'publish' }); await loadData() }
+    try {
+      await api.put(`/admin/laporan-keuangan/${item.id}`, {
+        judul: item.judul, periode: item.periode, bulan: item.bulan, tahun: item.tahun,
+        deskripsi: item.deskripsi, status: item.status === 'publish' ? 'draft' : 'publish',
+        rincian: (item.rincian || []).map(r => ({
+          id: r.id, jenis: r.jenis, kategori: r.kategori, deskripsi: r.deskripsi, jumlah: Number(r.jumlah) || 0,
+        })),
+      })
+      await loadData()
+    }
     catch (err) { flash(getApiError(err, 'Gagal mengubah status.')) }
   }
 
@@ -187,46 +253,46 @@ export default function AdminLaporanKeuanganPage() {
             <h2 className="font-display font-bold text-ink-950 text-lg mb-5">
               {editing ? 'Edit Laporan Keuangan' : 'Tambah Laporan Keuangan Baru'}
             </h2>
-            <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl">
-              {/* Informasi Dasar */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Judul Laporan</label>
-                  <input type="text" value={form.judul} onChange={e => set('judul', e.target.value)} required
-                    placeholder="Laporan Keuangan Bulanan" className="input-admin" />
-                </div>
-                <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Periode (teks)</label>
-                  <input type="text" value={form.periode} onChange={e => set('periode', e.target.value)} required
-                    placeholder="Januari 2026" className="input-admin" />
-                </div>
-                <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Saldo Awal (Rp)</label>
-                  <input type="number" value={form.saldo_awal} onChange={e => set('saldo_awal', e.target.value)} min="0"
-                    placeholder="0" className="input-admin" />
-                </div>
-              </div>
 
+            {duplicateExists && (
+              <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                Laporan <strong>{periodeAuto}</strong> sudah tersedia. Pilih bulan atau tahun lain agar tidak terjadi duplikasi.
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl">
+              {/* Periode — Bulan + Tahun saja; judul & periode teks dibuat otomatis */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Bulan</label>
-                  <select value={form.bulan} onChange={e => set('bulan', parseInt(e.target.value))} className="input-admin">
+                  <select value={form.bulan} onChange={e => set('bulan', parseInt(e.target.value))}
+                    className={`input-admin ${fieldErr('bulan') ? '!border-red-400' : ''}`}>
                     {NAMA_BULAN.map((nama, i) => <option key={i + 1} value={i + 1}>{nama}</option>)}
                   </select>
+                  {fieldErr('bulan') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('bulan')}</p>}
                 </div>
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tahun</label>
-                  <input type="number" value={form.tahun} onChange={e => set('tahun', parseInt(e.target.value) || new Date().getFullYear())}
-                    min={2020} max={2099} className="input-admin" />
+                  <select value={form.tahun} onChange={e => set('tahun', parseInt(e.target.value))}
+                    className={`input-admin ${fieldErr('tahun') ? '!border-red-400' : ''}`}>
+                    {tahunOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                  {fieldErr('tahun') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('tahun')}</p>}
                 </div>
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
-                  <select value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                  <select value={form.status} onChange={e => set('status', e.target.value)}
+                    className={`input-admin ${fieldErr('status') ? '!border-red-400' : ''}`}>
                     <option value="draft">Draft</option>
                     <option value="publish">Publish</option>
                   </select>
+                  {fieldErr('status') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('status')}</p>}
                 </div>
               </div>
+
+              <p className="text-xs text-ink-500 -mt-2">
+                Judul &amp; periode dibuat otomatis: <strong className="text-gold-700">{judulAuto}</strong>
+              </p>
 
               {/* Rincian Pemasukan */}
               <div className="border border-ivory-200 rounded-2xl p-5">
@@ -249,7 +315,7 @@ export default function AdminLaporanKeuanganPage() {
                 )}
                 <div className="mt-3 pt-3 border-t border-ivory-200 flex justify-between items-center">
                   <span className="text-xs font-semibold text-ink-500">Subtotal Pemasukan</span>
-                  <span className="font-display font-bold text-green-700">{formatRupiah(totalPemasukan)}</span>
+                  <span className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-green-700 tabular-nums leading-none">{formatRupiah(totalPemasukan)}</span>
                 </div>
               </div>
 
@@ -274,43 +340,48 @@ export default function AdminLaporanKeuanganPage() {
                 )}
                 <div className="mt-3 pt-3 border-t border-ivory-200 flex justify-between items-center">
                   <span className="text-xs font-semibold text-ink-500">Subtotal Pengeluaran</span>
-                  <span className="font-display font-bold text-red-700">{formatRupiah(totalPengeluaran)}</span>
+                  <span className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-red-700 tabular-nums leading-none">{formatRupiah(totalPengeluaran)}</span>
                 </div>
               </div>
 
-              {/* Saldo Summary */}
-              <div className={`p-5 rounded-2xl border ${saldoCalc >= 0 ? 'bg-gold-50 border-gold-200' : 'bg-red-50 border-red-200'}`}>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+              {/* Ringkasan — Surplus / Defisit bulan ini */}
+              <div className={`p-5 rounded-2xl border ${isSurplus ? 'bg-green-50/60 border-green-200' : 'bg-red-50/60 border-red-200'}`}>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                   <div>
-                    <p className="text-[10px] text-ink-400 uppercase tracking-wider font-semibold">Saldo Awal</p>
-                    <p className="font-display font-bold text-ink-950 text-lg mt-1">{formatRupiah(saldoAwal)}</p>
+                    <p className="text-[11px] text-ink-500 font-medium">Total Pemasukan</p>
+                    <p className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-green-700 mt-1 tabular-nums leading-none">{formatRupiah(totalPemasukan)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-ink-400 uppercase tracking-wider font-semibold">+ Pemasukan</p>
-                    <p className="font-display font-bold text-green-700 text-lg mt-1">{formatRupiah(totalPemasukan)}</p>
+                    <p className="text-[11px] text-ink-500 font-medium">Total Pengeluaran</p>
+                    <p className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-red-700 mt-1 tabular-nums leading-none">{formatRupiah(totalPengeluaran)}</p>
                   </div>
-                  <div>
-                    <p className="text-[10px] text-ink-400 uppercase tracking-wider font-semibold">− Pengeluaran</p>
-                    <p className="font-display font-bold text-red-700 text-lg mt-1">{formatRupiah(totalPengeluaran)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-ink-400 uppercase tracking-wider font-semibold">Saldo Akhir</p>
-                    <p className={`font-display font-bold text-lg mt-1 ${saldoCalc >= 0 ? 'text-gold-700' : 'text-red-700'}`}>
-                      {formatRupiah(saldoCalc)}
+                  <div className="flex flex-col items-center justify-center gap-1.5">
+                    <p className="text-[11px] text-ink-500 font-medium">
+                      {isSurplus ? 'Surplus Bulan Ini' : 'Defisit Bulan Ini'}
                     </p>
+                    <SurplusBadge masuk={totalPemasukan} keluar={totalPengeluaran} />
                   </div>
                 </div>
               </div>
+
+              {rincianErrors.length > 0 && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm space-y-1">
+                  {rincianErrors.map((m, i) => <p key={i}>• {m}</p>)}
+                </div>
+              )}
 
               <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi / Catatan</label>
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Catatan Pengurus <span className="text-ink-400 font-normal">(opsional)</span></label>
                 <textarea value={form.deskripsi} onChange={e => set('deskripsi', e.target.value)} rows={2}
-                  placeholder="Catatan ringkas tentang laporan ini" className="input-admin" />
+                  placeholder="Penjelasan singkat kondisi keuangan bulan ini, mis. 'Terdapat pengeluaran tambahan untuk renovasi ruang ibadah.'"
+                  className="input-admin" />
               </div>
 
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
-                <button type="submit" className="btn-admin btn-admin-primary flex-1">{editing ? 'Perbarui Laporan' : 'Simpan Laporan'}</button>
+                <button type="submit" disabled={duplicateExists} className="btn-admin btn-admin-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {editing ? 'Perbarui Laporan' : 'Simpan Laporan'}
+                </button>
               </div>
             </form>
           </div>
@@ -326,7 +397,7 @@ export default function AdminLaporanKeuanganPage() {
                   <th>Periode</th>
                   <th>Pemasukan</th>
                   <th>Pengeluaran</th>
-                  <th>Saldo Akhir</th>
+                  <th>Surplus / Defisit</th>
                   <th>Status</th>
                   <th className="text-right">Aksi</th>
                 </tr>
@@ -335,9 +406,11 @@ export default function AdminLaporanKeuanganPage() {
                 {items.map(item => (
                   <tr key={item.id}>
                     <td><p className="font-semibold text-ink-900">{item.periode}</p><p className="text-ink-400 text-xs mt-0.5">{item.judul}</p></td>
-                    <td className="font-semibold text-green-700">{formatRupiah(item.total_pemasukan)}</td>
-                    <td className="font-semibold text-red-600">{formatRupiah(item.total_pengeluaran)}</td>
-                    <td className={`font-bold font-display ${(item.saldo) >= 0 ? 'text-ink-900' : 'text-red-700'}`}>{formatRupiah(item.saldo)}</td>
+                    <td className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-green-700 tabular-nums leading-none whitespace-nowrap">{formatRupiah(item.total_pemasukan)}</td>
+                    <td className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-red-700 tabular-nums leading-none whitespace-nowrap">{formatRupiah(item.total_pengeluaran)}</td>
+                    <td>
+                      <SurplusBadge masuk={item.total_pemasukan} keluar={item.total_pengeluaran} />
+                    </td>
                     <td>
                       <button onClick={() => togglePublish(item)}
                         className={`badge-admin cursor-pointer transition ${item.status === 'publish' ? 'badge-publish' : 'badge-draft'}`}>
@@ -380,8 +453,8 @@ function RincianRow({
         placeholder="Deskripsi (opsional)" className="input-admin !py-1.5 text-sm flex-1 min-w-0" />
       <div className="flex items-center gap-1 shrink-0">
         <span className="text-xs text-ink-400 font-medium">Rp</span>
-        <input type="number" value={rincian.jumlah} onChange={e => onUpdate(index, 'jumlah', e.target.value)}
-          min="0" placeholder="0" className="input-admin !w-28 !py-1.5 text-sm text-right" />
+        <MoneyInput value={rincian.jumlah} onChange={v => onUpdate(index, 'jumlah', v)}
+          placeholder="0" className="input-admin !w-32 !py-1.5 text-sm text-right tabular-nums" />
       </div>
       <button type="button" onClick={() => onRemove(index)}
         className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition shrink-0"

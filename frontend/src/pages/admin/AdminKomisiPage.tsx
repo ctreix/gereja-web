@@ -17,6 +17,8 @@ export default function AdminKomisiPage() {
   const [form, setForm] = useState(defaultForm)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  // Error validasi per-field dari respons 422 server (mis. nama → duplikat)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [saving, setSaving] = useState(false)
   const foto = useImageUpload(IMAGE_SPECS.komisi)
 
@@ -27,10 +29,21 @@ export default function AdminKomisiPage() {
   }
   useEffect(() => { loadData() }, [])
 
-  const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
-  const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); setFormOpen(true) }
+  const flash = (msg: string) => { setSuccessMsg(msg); setErrorMsg(''); setTimeout(() => setSuccessMsg(''), 3000) }
+  const clearFieldErrors = () => setFieldErrors({})
+  const fieldErr = (key: string) => fieldErrors[key]?.[0]
+  const set = (k: string, v: string) => {
+    // Hapus error validasi field yang sedang diubah
+    setFieldErrors(fe => {
+      if (!fe[k]) return fe
+      const next = { ...fe }
+      Object.keys(next).forEach(key => { if (key === k || key.startsWith(`${k}.`)) delete next[key] })
+      return next
+    })
+    setForm(f => ({ ...f, [k]: v }))
+  }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors(); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); clearFieldErrors(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -55,9 +68,13 @@ export default function AdminKomisiPage() {
       flash(isUpdate ? 'Komisi berhasil diperbarui.' : 'Komisi berhasil ditambahkan.')
       await loadData()
 
-      setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
+      setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors()
     } catch (err) {
-      flash(getApiError(err, 'Gagal menyimpan komisi.'))
+      // Tampilkan error validasi 422 per-field (pesan jelas dari server, mis. duplikat nama)
+      const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } }
+      if (axiosErr.response?.data?.errors) setFieldErrors(axiosErr.response.data.errors)
+      setErrorMsg(getApiError(err, 'Gagal menyimpan komisi.'))
+      setTimeout(() => setErrorMsg(''), 8000)
     } finally {
       setSaving(false)
     }
@@ -104,7 +121,8 @@ export default function AdminKomisiPage() {
               </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Komisi</label>
-                <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Komisi Pemuda / Tim Musik / dll." className="input-admin" />
+                <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Komisi Pemuda / Tim Musik / dll." className={`input-admin ${fieldErr('nama') ? '!border-red-400' : ''}`} />
+                {fieldErr('nama') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('nama')}</p>}
               </div>
               <UploadField
                 label="Foto / Gambar"
@@ -113,12 +131,14 @@ export default function AdminKomisiPage() {
                 spec={IMAGE_SPECS.komisi}
                 saving={saving}
               />
+              {fieldErr('foto') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('foto')}</p>}
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
-                <select value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                <select value={form.status} onChange={e => set('status', e.target.value)} className={`input-admin ${fieldErr('status') ? '!border-red-400' : ''}`}>
                   <option value="publish">Published</option>
                   <option value="draft">Draft</option>
                 </select>
+                {fieldErr('status') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('status')}</p>}
               </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi Singkat</label>

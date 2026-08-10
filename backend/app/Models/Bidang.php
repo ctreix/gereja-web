@@ -44,4 +44,12 @@ class Bidang extends Model
     {
         return $this->hasMany(AnggotaBidang::class)->orderBy('urutan');
     }
+
+    /**
+     * Album dokumentasi kegiatan yang dikaitkan ke bidang ini.
+     */
+    public function galeriAlbums()
+    {
+        return $this->hasMany(GaleriAlbum::class, 'bidang_id');
+    }
 }

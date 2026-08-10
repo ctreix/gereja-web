@@ -1,8 +1,10 @@
 export interface User {
   id: number
   name: string
-  email: string
-  role: 'admin'
+  /** Identifier akun — dipakai login admin & member (email bukan atribut akun) */
+  username: string
+  role: 'admin' | 'member'
+  created_at?: string
 }
 
 export interface JadwalIbadah {
@@ -13,6 +15,24 @@ export interface JadwalIbadah {
   pendeta: string
   lokasi: string
   status?: 'draft' | 'publish'
+  created_at?: string
+  updated_at?: string
+}
+
+export interface JadwalKomisi {
+  id: number
+  komisi_id: number
+  nama_kegiatan: string
+  hari: string
+  jam_mulai: string
+  lokasi: string
+  status?: 'draft' | 'publish'
+  /** Relasi komisi (nama + icon) yang dimuat API untuk tampilan publik */
+  komisi?: {
+    id: number
+    nama: string
+    icon: string | null
+  } | null
   created_at?: string
   updated_at?: string
 }
@@ -41,6 +61,8 @@ export interface RecentJadwal {
 
 export interface AdminDashboard {
   total_users: number
+  /** Jumlah akun member (role 'member') — tampil di stat card dashboard */
+  total_member: number
   total_jadwal: number
   total_berita: number
   total_komisi: number
@@ -91,6 +113,9 @@ export interface GaleriAlbum {
   image_url: string | null
   status: 'publish' | 'draft'
   user_id?: number
+  /** Dokumentasi kegiatan — album dapat dikaitkan ke komisi ATAU bidang */
+  komisi_id?: number | null
+  bidang_id?: number | null
   created_at: string
   updated_at: string
   foto: GaleriFoto[]
@@ -119,6 +144,12 @@ export interface Komisi {
   deskripsi: string
   profil: string
   status?: 'draft' | 'publish'
+  /** Jadwal pelayanan komisi (hanya dimuat pada detail: /komisi/:id) */
+  jadwal_komisi?: JadwalKomisi[]
+  /** Susunan pengurus komisi (pengurus.komisi_id — hanya dimuat pada detail) */
+  pengurus?: Pengurus[]
+  /** Album dokumentasi kegiatan yang dikaitkan ke komisi ini (detail saja) */
+  galeri_albums?: GaleriAlbum[]
 }
 
 export interface RincianKeuangan {
@@ -162,7 +193,16 @@ export interface ChartDataResponse {
 
 export interface Pengurus {
   id: number
+  /** Legacy: nama lama (kompatibilitas API) — selalu = nama_lengkap */
   nama: string
+  /** Nama singkat / panggilan (refinement Tentang Kami) */
+  nama_panggilan: string | null
+  /** Nama lengkap */
+  nama_lengkap: string | null
+  /** Tempat lahir */
+  tempat_lahir: string | null
+  /** Tanggal lahir (YYYY-MM-DD) */
+  tanggal_lahir: string | null
   foto: string | null
   jabatan: string
   kategori: 'gembala_sidang' | 'majelis' | 'komisi'
@@ -198,6 +238,8 @@ export interface Bidang {
   created_at?: string
   updated_at?: string
   anggota: AnggotaBidang[]
+  /** Album dokumentasi kegiatan yang dikaitkan ke bidang ini (detail saja) */
+  galeri_albums?: GaleriAlbum[]
 }
 
 export interface Organisasi {

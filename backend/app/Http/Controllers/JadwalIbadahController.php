@@ -3,11 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalIbadah;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class JadwalIbadahController extends Controller
 {
+    /** Pesan untuk kombinasi hari+jam yang sudah terpakai (lapisan API & DB). */
+    const PESAN_HARI_JAM_DUPLIKAT = 'Sudah ada jadwal ibadah pada hari dan jam tersebut. Pilih hari atau jam lain.';
+
     /**
      * Display a listing of the jadwal ibadah.
      */
@@ -29,19 +34,37 @@ class JadwalIbadahController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        // Normalisasi jam terlebih dahulu agar perbandingan unique & nilai tersimpan konsisten (HH:MM).
+        // Nilai ternormalisasi ditulis kembali ke request agar validasi date_format:H:i
+        // memeriksa nilai yang benar-benar akan disimpan (bukan input mentah seperti "8:00").
+        $jamMulai = $this->normalizeJam((string) $request->input('jam_mulai', ''));
+        $request->merge(['jam_mulai' => $jamMulai]);
+
         $validated = $request->validate([
             'nama_ibadah'  => 'required|string|max:255',
-            'hari'         => 'required|string',
-            'jam_mulai'    => 'required',
+            // Kombinasi hari + jam_mulai harus unik (satu ibadah per hari+jam)
+            'hari'         => [
+                'required', 'string',
+                Rule::unique('jadwal_ibadah', 'hari')->where('jam_mulai', $jamMulai),
+            ],
+            'jam_mulai'    => ['required', 'date_format:H:i'],
             'pendeta'      => 'required|string|max:255',
             'lokasi'       => 'nullable|string|max:255',
             'status'       => 'nullable|in:draft,publish',
+        ], [
+            'hari.unique'          => self::PESAN_HARI_JAM_DUPLIKAT,
+            'jam_mulai.date_format' => self::PESAN_JAM_FORMAT,
         ]);
 
-        $validated['lokasi'] = $validated['lokasi'] ?? 'Main Hall Gereja';
-        $validated['status'] = $validated['status'] ?? 'publish';
+        $validated['lokasi']    = $validated['lokasi'] ?? 'Main Hall Gereja';
+        $validated['status']    = $validated['status'] ?? 'publish';
 
-        $jadwal = JadwalIbadah::create($validated);
+        try {
+            $jadwal = JadwalIbadah::create($validated);
+        } catch (QueryException $e) {
+            // Safety net race condition — unique index (hari, jam_mulai) di level DB
+            $this->rethrowUniqueViolation($e, 'hari', self::PESAN_HARI_JAM_DUPLIKAT);
+        }
 
         return response()->json([
             'message' => 'Jadwal ibadah berhasil ditambahkan!',
@@ -72,19 +95,40 @@ class JadwalIbadahController extends Controller
      */
     public function update(Request $request, string $id): JsonResponse
     {
+        // Normalisasi jam terlebih dahulu agar perbandingan unique & nilai tersimpan konsisten (HH:MM).
+        // Nilai ternormalisasi ditulis kembali ke request agar validasi date_format:H:i
+        // memeriksa nilai yang benar-benar akan disimpan (bukan input mentah seperti "8:00").
+        $jamMulai = $this->normalizeJam((string) $request->input('jam_mulai', ''));
+        $request->merge(['jam_mulai' => $jamMulai]);
+
         $validated = $request->validate([
             'nama_ibadah'  => 'required|string|max:255',
-            'hari'         => 'required|string',
-            'jam_mulai'    => 'required',
+            // Kombinasi hari + jam_mulai harus unik — kecuali jadwal ini sendiri
+            'hari'         => [
+                'required', 'string',
+                Rule::unique('jadwal_ibadah', 'hari')
+                    ->where('jam_mulai', $jamMulai)
+                    ->ignore($id),
+            ],
+            'jam_mulai'    => ['required', 'date_format:H:i'],
             'pendeta'      => 'required|string|max:255',
             'lokasi'       => 'nullable|string|max:255',
             'status'       => 'nullable|in:draft,publish',
+        ], [
+            'hari.unique'          => self::PESAN_HARI_JAM_DUPLIKAT,
+            'jam_mulai.date_format' => self::PESAN_JAM_FORMAT,
         ]);
 
         $jadwal              = JadwalIbadah::findOrFail($id);
         $validated['lokasi'] = $validated['lokasi'] ?? 'Main Hall Gereja';
         $validated['status'] = $validated['status'] ?? $jadwal->status ?? 'publish';
-        $jadwal->update($validated);
+
+        try {
+            $jadwal->update($validated);
+        } catch (QueryException $e) {
+            // Safety net race condition — unique index (hari, jam_mulai) di level DB
+            $this->rethrowUniqueViolation($e, 'hari', self::PESAN_HARI_JAM_DUPLIKAT);
+        }
 
         return response()->json([
             'message' => 'Jadwal ibadah berhasil diperbarui!',

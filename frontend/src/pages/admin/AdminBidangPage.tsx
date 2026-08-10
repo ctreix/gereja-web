@@ -19,6 +19,8 @@ export default function AdminBidangPage() {
   const [form, setForm] = useState(defaultForm)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  // Error validasi per-field dari respons 422 server (mis. nama → duplikat)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<number | null>(null)
 
@@ -31,6 +33,7 @@ export default function AdminBidangPage() {
   const [anggotaForm, setAnggotaForm] = useState({ nama: '', jabatan: '' })
   const anggotaFoto = useImageUpload(IMAGE_SPECS.anggotaBidang)
   const [savingAnggota, setSavingAnggota] = useState(false)
+  const [anggotaFieldErrors, setAnggotaFieldErrors] = useState<Record<string, string[]>>({})
 
   const loadData = async () => {
     try { const res = await api.get<Bidang[]>('/admin/bidang'); setItems(res.data); return res.data }
@@ -40,9 +43,20 @@ export default function AdminBidangPage() {
 
   useEffect(() => { loadData() }, [])
 
-  const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
-  const set = (k: string, v: any) => setForm(f => ({ ...f, [k]: v }))
-  const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); setFormOpen(true) }
+  const flash = (msg: string) => { setSuccessMsg(msg); setErrorMsg(''); setTimeout(() => setSuccessMsg(''), 3000) }
+  const clearFieldErrors = () => setFieldErrors({})
+  const fieldErr = (key: string) => fieldErrors[key]?.[0]
+  const set = (k: string, v: any) => {
+    // Hapus error validasi field yang sedang diubah
+    setFieldErrors(fe => {
+      if (!fe[k]) return fe
+      const next = { ...fe }
+      Object.keys(next).forEach(key => { if (key === k || key.startsWith(`${k}.`)) delete next[key] })
+      return next
+    })
+    setForm(f => ({ ...f, [k]: v }))
+  }
+  const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors(); setFormOpen(true) }
   const openEdit = (item: Bidang) => {
     setEditing(item)
     setForm({
@@ -51,6 +65,7 @@ export default function AdminBidangPage() {
       urutan: item.urutan, status: item.status || 'publish',
     })
     foto.clear()
+    clearFieldErrors()
     setFormOpen(true)
   }
 
@@ -72,8 +87,14 @@ export default function AdminBidangPage() {
       await sendUploadRequest(endpoint, fd)
       flash(isUpdate ? 'Bidang berhasil diperbarui.' : 'Bidang berhasil ditambahkan.')
       await loadData()
-      setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan bidang.')) }
+      setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors()
+    } catch (err) {
+      // Tampilkan error validasi 422 per-field (pesan jelas dari server, mis. duplikat nama)
+      const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } }
+      if (axiosErr.response?.data?.errors) setFieldErrors(axiosErr.response.data.errors)
+      setErrorMsg(getApiError(err, 'Gagal menyimpan bidang.'))
+      setTimeout(() => setErrorMsg(''), 8000)
+    }
     finally { setSaving(false) }
   }
 
@@ -95,15 +116,28 @@ export default function AdminBidangPage() {
     loadAnggota(bidangId)
   }
 
+  const clearAnggotaFieldErrors = () => setAnggotaFieldErrors({})
+  const anggotaFieldErr = (key: string) => anggotaFieldErrors[key]?.[0]
+  const setAnggota = (k: string, v: string) => {
+    // Hapus error validasi field anggota yang sedang diubah
+    setAnggotaFieldErrors(fe => {
+      if (!fe[k]) return fe
+      const next = { ...fe }
+      Object.keys(next).forEach(key => { if (key === k || key.startsWith(`${k}.`)) delete next[key] })
+      return next
+    })
+    setAnggotaForm(f => ({ ...f, [k]: v }))
+  }
+
   const openAnggotaCreate = () => {
     setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' })
-    anggotaFoto.clear(); setAnggotaFormOpen(true)
+    anggotaFoto.clear(); clearAnggotaFieldErrors(); setAnggotaFormOpen(true)
   }
 
   const openAnggotaEdit = (a: AnggotaBidang) => {
     setEditAnggota(a)
     setAnggotaForm({ nama: a.nama, jabatan: a.jabatan || '' })
-    anggotaFoto.clear(); setAnggotaFormOpen(true)
+    anggotaFoto.clear(); clearAnggotaFieldErrors(); setAnggotaFormOpen(true)
   }
 
   const saveAnggota = async () => {
@@ -134,9 +168,15 @@ export default function AdminBidangPage() {
       setEditAnggota(null)
       setAnggotaForm({ nama: '', jabatan: '' })
       anggotaFoto.clear()
+      clearAnggotaFieldErrors()
       loadAnggota(expandedId)
       loadData()
-    } catch (err) { flash(getApiError(err, 'Gagal menyimpan anggota.')) }
+    } catch (err) {
+      const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } }
+      if (axiosErr.response?.data?.errors) setAnggotaFieldErrors(axiosErr.response.data.errors)
+      setErrorMsg(getApiError(err, 'Gagal menyimpan anggota.'))
+      setTimeout(() => setErrorMsg(''), 8000)
+    }
     finally { setSavingAnggota(false) }
   }
 
@@ -171,11 +211,13 @@ export default function AdminBidangPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Bidang *</label>
-                  <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Media / Diakonia" className="input-admin" />
+                  <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Media / Diakonia" className={`input-admin ${fieldErr('nama') ? '!border-red-400' : ''}`} />
+                  {fieldErr('nama') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('nama')}</p>}
                 </div>
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Ketua *</label>
-                  <input type="text" value={form.ketua} onChange={e => set('ketua', e.target.value)} required placeholder="Nama ketua bidang" className="input-admin" />
+                  <input type="text" value={form.ketua} onChange={e => set('ketua', e.target.value)} required placeholder="Nama ketua bidang" className={`input-admin ${fieldErr('ketua') ? '!border-red-400' : ''}`} />
+                  {fieldErr('ketua') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('ketua')}</p>}
                 </div>
               </div>
               <UploadField label="Foto Bidang" upload={foto} existingUrl={editing?.foto} spec={IMAGE_SPECS.bidang} saving={saving} />
@@ -199,10 +241,11 @@ export default function AdminBidangPage() {
               </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
-                <select value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+                <select value={form.status} onChange={e => set('status', e.target.value)} className={`input-admin ${fieldErr('status') ? '!border-red-400' : ''}`}>
                   <option value="publish">Published</option>
                   <option value="draft">Draft</option>
                 </select>
+                {fieldErr('status') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('status')}</p>}
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
@@ -257,10 +300,12 @@ export default function AdminBidangPage() {
 
                     {anggotaFormOpen && (
                       <div className="mb-4 p-4 rounded-xl bg-white border border-ivory-200 space-y-3">
-                        <input type="text" value={anggotaForm.nama} onChange={e => setAnggotaForm(f => ({ ...f, nama: e.target.value }))}
-                          placeholder="Nama anggota" className="input-admin text-sm" />
-                        <input type="text" value={anggotaForm.jabatan} onChange={e => setAnggotaForm(f => ({ ...f, jabatan: e.target.value }))}
-                          placeholder="Jabatan (opsional)" className="input-admin text-sm" />
+                        <input type="text" value={anggotaForm.nama} onChange={e => setAnggota('nama', e.target.value)}
+                          placeholder="Nama anggota" className={`input-admin text-sm ${anggotaFieldErr('nama') ? '!border-red-400' : ''}`} />
+                        {anggotaFieldErr('nama') && <p className="text-red-600 text-xs mt-1">{anggotaFieldErr('nama')}</p>}
+                        <input type="text" value={anggotaForm.jabatan} onChange={e => setAnggota('jabatan', e.target.value)}
+                          placeholder="Jabatan (opsional)" className={`input-admin text-sm ${anggotaFieldErr('jabatan') ? '!border-red-400' : ''}`} />
+                        {anggotaFieldErr('jabatan') && <p className="text-red-600 text-xs mt-1">{anggotaFieldErr('jabatan')}</p>}
                         <UploadField
                           label="Foto Anggota (opsional)"
                           upload={anggotaFoto}
@@ -268,8 +313,9 @@ export default function AdminBidangPage() {
                           spec={IMAGE_SPECS.anggotaBidang}
                           saving={savingAnggota}
                         />
+                        {anggotaFieldErr('foto') && <p className="text-red-600 text-xs mt-1">{anggotaFieldErr('foto')}</p>}
                         <div className="flex gap-2">
-                          <button onClick={() => { setAnggotaFormOpen(false); setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' }); anggotaFoto.clear() }}
+                          <button onClick={() => { setAnggotaFormOpen(false); setEditAnggota(null); setAnggotaForm({ nama: '', jabatan: '' }); anggotaFoto.clear(); clearAnggotaFieldErrors() }}
                             className="btn-admin btn-admin-ghost btn-admin-sm flex-1">Batal</button>
                           <button onClick={saveAnggota} disabled={savingAnggota} className="btn-admin btn-admin-primary btn-admin-sm flex-1 disabled:opacity-60">
                             {savingAnggota ? 'Menyimpan...' : (editAnggota ? 'Perbarui' : 'Simpan')}

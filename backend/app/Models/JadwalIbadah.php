@@ -23,9 +23,4 @@ class JadwalIbadah extends Model
             'status' => 'string',
         ];
     }
-
-    public function absensis()
-    {
-        return $this->hasMany(Absensi::class, 'jadwal_ibadah_id');
-    }
 }

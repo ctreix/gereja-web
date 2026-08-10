@@ -1,6 +1,7 @@
-import { MapPin, Phone, Mail, MessageSquare, ExternalLink, Camera, Video, Share2, RefreshCw } from 'lucide-react'
+import { MapPin, MessageSquare, ExternalLink, Camera, Video, Share2, RefreshCw } from 'lucide-react'
 import FadeUp from './FadeUp'
 import Label from './Label'
+import ContactActionButtons from '@/components/ContactActionButtons'
 import { SITE_NAME } from '@/config/brand'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 
@@ -21,15 +22,18 @@ export default function LocationContact() {
   const mapUrl = settings?.google_maps || ''
   const embeddable = isEmbeddableMap(mapUrl)
 
+  // WhatsApp tampil sebagai CTA utama (bukan lagi ikon kecil) → dikeluarkan dari row sosial
+  const whatsappUrl = settings?.whatsapp && settings.whatsapp !== '#' ? settings.whatsapp : ''
   const socials = SOCIALS
     .map(({ key, Icon, label }) => ({ Icon, label, href: settings?.[key] || '' }))
-    .filter(s => s.href && s.href !== '#')
+    .filter(s => s.href && s.href !== '#' && s.href !== whatsappUrl)
 
   const hasData = !!(
     settings?.alamat ||
     mapUrl ||
     settings?.nomor_telepon ||
     settings?.email ||
+    whatsappUrl ||
     socials.length > 0
   )
 
@@ -43,11 +47,11 @@ export default function LocationContact() {
               className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]"
               style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}
             >
-              Menemukan <em className="italic gold-text not-italic">Kami</em>
+              Hubungi <em className="italic gold-text not-italic">Kami</em>
             </h2>
           </div>
           <p className="font-sans text-ink-500 text-[0.9rem] max-w-xs leading-relaxed">
-            Datang dan rasakan kehangatan persekutuan kami di Kota Batu.
+            Temukan kami di Kota Batu, atau hubungi tim kami untuk informasi ibadah dan pelayanan.
           </p>
         </FadeUp>
 
@@ -118,69 +122,46 @@ export default function LocationContact() {
               <div className="h-full rounded-3xl bg-ivory-100 border border-ivory-200 p-8 md:p-10 flex flex-col justify-center gap-7">
                 <div>
                   <h3 className="font-display font-bold text-ink-950 text-xl md:text-2xl mb-1.5">Kontak Gereja</h3>
-                  <p className="font-sans text-ink-400 text-xs">Hubungi kami untuk informasi lebih lanjut.</p>
+                  <p className="font-sans text-ink-400 text-xs">Tim kami siap membantu Anda — jangan ragu untuk menghubungi kami.</p>
                 </div>
 
-                <ul className="space-y-5">
-                  {settings?.alamat && (
-                    <li className="flex items-start gap-4">
-                      <span className="w-10 h-10 rounded-xl bg-gold-600/12 border border-gold-200 flex items-center justify-center text-gold-700 shrink-0">
-                        <MapPin size={17} />
-                      </span>
-                      <div>
-                        <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Alamat</div>
-                        <div className="font-sans text-ink-500 text-sm leading-relaxed">{settings?.alamat}</div>
-                      </div>
-                    </li>
-                  )}
-                  {settings?.nomor_telepon && (
-                    <li className="flex items-start gap-4">
-                      <span className="w-10 h-10 rounded-xl bg-gold-600/12 border border-gold-200 flex items-center justify-center text-gold-700 shrink-0">
-                        <Phone size={17} />
-                      </span>
-                      <div>
-                        <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Telepon</div>
-                        <a
-                          href={`tel:${settings?.nomor_telepon}`}
-                          className="font-sans text-ink-500 text-sm leading-relaxed hover:text-gold-700 transition-colors"
-                        >
-                          {settings?.nomor_telepon}
-                        </a>
-                      </div>
-                    </li>
-                  )}
-                  {settings?.email && (
-                    <li className="flex items-start gap-4">
-                      <span className="w-10 h-10 rounded-xl bg-gold-600/12 border border-gold-200 flex items-center justify-center text-gold-700 shrink-0">
-                        <Mail size={17} />
-                      </span>
-                      <div>
-                        <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Email</div>
-                        <a
-                          href={`mailto:${settings?.email}`}
-                          className="font-sans text-ink-500 text-sm leading-relaxed hover:text-gold-700 transition-colors"
-                        >
-                          {settings?.email}
-                        </a>
-                      </div>
-                    </li>
-                  )}
-                </ul>
+                {settings?.alamat && (
+                  <div className="flex items-start gap-4">
+                    <span className="w-10 h-10 rounded-xl bg-gold-600/12 border border-gold-200 flex items-center justify-center text-gold-700 shrink-0">
+                      <MapPin size={17} />
+                    </span>
+                    <div>
+                      <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Alamat</div>
+                      <div className="font-sans text-ink-500 text-sm leading-relaxed">{settings?.alamat}</div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Jarak gap-7 (28px) = sama seperti saat blok ini masih sibling card */}
+                <ContactActionButtons
+                  telepon={settings?.nomor_telepon}
+                  email={settings?.email}
+                  whatsapp={whatsappUrl}
+                  className="gap-7"
+                />
 
                 {socials.length > 0 && (
-                  <div className="flex gap-3">
-                    {socials.map(({ Icon, label, href }) => (
-                      <a
-                        key={label}
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={label}
-                        className="w-11 h-11 rounded-xl bg-white border border-ivory-200 flex items-center justify-center text-ink-500 hover:text-gold-700 hover:border-gold-300 hover:-translate-y-0.5 transition-all duration-200"
-                      >
-                        <Icon size={18} />
-                      </a>
-                    ))}
+                  <div className="pt-1">
+                    <p className="font-sans text-ink-400 text-[0.7rem] uppercase tracking-[0.08em] mb-3.5">Ikuti Kami di Media Sosial</p>
+                    <div className="flex gap-3">
+                      {socials.map(({ Icon, label, href }) => (
+                        <a
+                          key={label}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={label}
+                          className="w-11 h-11 rounded-xl bg-white border border-ivory-200 flex items-center justify-center text-ink-500 hover:text-gold-700 hover:border-gold-300 hover:-translate-y-0.5 transition-all duration-200"
+                        >
+                          <Icon size={18} />
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

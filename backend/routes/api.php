@@ -5,13 +5,13 @@ use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\GaleriAlbumController;
 use App\Http\Controllers\GaleriFotoController;
 use App\Http\Controllers\JadwalIbadahController;
+use App\Http\Controllers\JadwalKomisiController;
 use App\Http\Controllers\InformasiGerejaController;
 use App\Http\Controllers\KomisiController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\BidangController;
 use App\Http\Controllers\AnggotaBidangController;
-use App\Http\Controllers\OrganisasiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\FinanceLoginController;
 use App\Http\Controllers\Auth\UserController;
@@ -38,30 +38,41 @@ Route::post('/finance/login', [FinanceLoginController::class, 'store'])->middlew
 Route::post('/finance/logout', [FinanceLoginController::class, 'destroy']);
 
 // Route 'login' (GET) — redirect target saat unauthenticated oleh auth:sanctum
+// no-store: respons 401 ini tidak boleh di-cache (mencegah 401 basi).
 Route::get('/login', function () {
     return response()->json(['message' => 'Silakan login terlebih dahulu.'], 401);
-})->name('login');
+})->name('login')->middleware('no-store');
 
 // Public: content lists that anyone can view
-Route::get('/jadwal',              [JadwalIbadahController::class, 'index']);
-Route::get('/berita',              [BeritaController::class, 'index']);
-Route::get('/berita/{berita}',       [BeritaController::class, 'show']);
-Route::get('/galeri',              [GaleriAlbumController::class, 'index']);
-Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
-Route::get('/komisi',              [KomisiController::class, 'index']);
-Route::get('/komisi/{komisi}',       [KomisiController::class, 'show']);
-Route::get('/jadwal/{jadwal}',       [JadwalIbadahController::class, 'show']);
-Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);
+// Semua konten publik bersifat dinamis (dikelola admin) → no-store agar
+// browser/proxy tidak pernah menampilkan data basi — konsisten dengan
+// endpoint laporan keuangan & pola refetch-on-focus di halaman publik.
+Route::middleware('no-store')->group(function () {
+    Route::get('/jadwal',              [JadwalIbadahController::class, 'index']);
+    Route::get('/jadwal-komisi',       [JadwalKomisiController::class, 'index']);
+    Route::get('/berita',              [BeritaController::class, 'index']);
+    Route::get('/berita/{berita}',       [BeritaController::class, 'show']);
+    Route::get('/galeri',              [GaleriAlbumController::class, 'index']);
+    Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
+    Route::get('/komisi',              [KomisiController::class, 'index']);
+    Route::get('/komisi/{komisi}',       [KomisiController::class, 'show']);
+    Route::get('/jadwal/{jadwal}',       [JadwalIbadahController::class, 'show']);
+    Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);
 
-// Struktur Organisasi (landing page)
-Route::get('/pengurus',            [PengurusController::class, 'index']);
-Route::get('/pengurus/{pengurus}',   [PengurusController::class, 'show']);
-Route::get('/bidang',              [BidangController::class, 'index']);
-Route::get('/bidang/{bidang}',       [BidangController::class, 'show']);
-Route::get('/organisasi',          [OrganisasiController::class, 'index']);
+    // Struktur Organisasi (landing page)
+    Route::get('/pengurus',            [PengurusController::class, 'index']);
+    Route::get('/pengurus/{pengurus}',   [PengurusController::class, 'show']);
+    Route::get('/bidang',              [BidangController::class, 'index']);
+    Route::get('/bidang/{bidang}',       [BidangController::class, 'show']);
+});
 
 // ─── Authenticated Routes ────────────────────────────────────────────────────
-Route::middleware('auth:sanctum')->group(function () {
+// no-store di group terluar: SEMUA route terautentikasi (termasuk seluruh GET
+// admin: dashboard, jadwal, berita, komisi, galeri, pengurus, bidang, users,
+// informasi-gereja, anggota-bidang, laporan-keuangan) terhindar dari cache
+// browser/proxy — konsistensi penuh dengan konten publik. Middleware hanya
+// memasang header pada GET/HEAD (lihat NoStoreCache).
+Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
 
     // Auth
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy']);
@@ -72,6 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // (Authorization: Bearer dari /api/finance/login). Preview landing tidak
     // lagi fetch endpoint ini (selalu terkunci), jadi tidak ada jalur session.
     // Custom routes (chart/years) didaftarkan SEBELUM route model binding {laporanKeuangan}.
+    // (no-store sudah tercakup group terluar auth:sanctum — tidak didaftarkan lagi di sini.)
     Route::middleware('finance-auth')->group(function () {
         Route::get('/laporan-keuangan',    [LaporanKeuanganController::class, 'index']);
         Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
@@ -88,6 +100,12 @@ Route::middleware('auth:sanctum')->group(function () {
         // Jadwal Ibadah - CRUD
         Route::apiResource('/jadwal', JadwalIbadahController::class);
 
+        // Jadwal Komisi - CRUD
+        // NOTE: controller memakai `string $id` + findOrFail (bukan route model
+        // binding), sehingga parameter resource 'jadwal-komisi' aman — tidak
+        // terkena bug class binding (lihat RouteBindingCrudTest).
+        Route::apiResource('/jadwal-komisi', JadwalKomisiController::class);
+
         // Berita - CRUD
         // NOTE: ->parameters() wajib. Str::singular('berita') menghasilkan 'beritum'
         // (inflector Inggris) — tidak cocok dengan `Berita $berita` → binding gagal → silent no-op.
@@ -101,7 +119,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('/galeri', GaleriAlbumController::class)->parameters(['galeri' => 'galeriAlbum']);
 
         // Galeri Photos - nested
-        Route::get('/galeri-foto', [GaleriFotoController::class, 'index']);
         Route::post('/galeri-foto', [GaleriFotoController::class, 'store']);
         Route::put('/galeri-foto/{galeriFoto}', [GaleriFotoController::class, 'update']);
         Route::post('/galeri-foto/reorder', [GaleriFotoController::class, 'reorder']);
@@ -109,12 +126,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Laporan Keuangan - CRUD
         // Custom routes BEFORE apiResource agar tidak ketangkap sebagai model ID
+        // (no-store sudah tercakup group terluar auth:sanctum — tidak didaftarkan lagi per-route.)
         Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
         Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
         Route::apiResource('/laporan-keuangan', LaporanKeuanganController::class);
 
-        // Users list for admin
+        // Users / Member management (akun akses Laporan Keuangan) — admin only.
+        // Semua endpoint wajib role:admin (group terluar) + validasi server-side;
+        // password tidak pernah dikembalikan (User::$hidden).
         Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+        Route::put('/users/{user}/password', [UserController::class, 'updatePassword']);
 
         // Informasi Gereja
         Route::get('/informasi-gereja', [InformasiGerejaController::class, 'show']);

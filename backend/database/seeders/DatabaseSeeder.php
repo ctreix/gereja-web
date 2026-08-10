@@ -32,18 +32,21 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        // Identifier akun = USERNAME (email bukan lagi atribut akun).
+        // Migration backfill 2026_08_10_000002 mengubah admin lama
+        // (admin@dscmbatu.org) menjadi username 'admin' — firstOrCreate di sini
+        // menemukan akun tersebut (tidak membuat duplikat).
         $admin = User::firstOrCreate(
-            ['email' => 'admin@dscmbatu.org'],
+            ['username' => 'admin'],
             [
                 'name'     => 'Administrator',
                 'password' => Hash::make($password),
                 'role'     => 'admin',
-                'email_verified_at' => now(),
             ]
         );
 
         if ($admin->wasRecentlyCreated) {
-            $this->command?->info('✅ Akun admin berhasil dibuat: admin@dscmbatu.org');
+            $this->command?->info('✅ Akun admin berhasil dibuat (username: admin).');
         } else {
             $this->command?->info('ℹ️  Akun admin sudah ada (firstOrCreate — tidak duplikat).');
         }

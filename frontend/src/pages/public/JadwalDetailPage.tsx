@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, User, Calendar } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, User, Calendar, Users, ChevronRight } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
-import type { JadwalIbadah } from '@/types'
+import { sortJadwalByHariJam } from '@/lib/utils'
+import type { JadwalIbadah, JadwalKomisi } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -15,6 +16,7 @@ export default function JadwalDetailPage() {
   const { id } = useParams<{ id: string }>()
 
   const [item, setItem] = useState<JadwalIbadah | null>(null)
+  const [komisiJadwal, setKomisiJadwal] = useState<JadwalKomisi[]>([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
@@ -27,6 +29,21 @@ export default function JadwalDetailPage() {
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
   }, [id])
+
+  // Jadwal komisi — untuk section "Kegiatan Komisi di Hari yang Sama".
+  // Dipisah dari fetch detail agar kegagalan di sini tidak merusak halaman detail.
+  useEffect(() => {
+    if (!id) return
+    api.get<JadwalKomisi[]>('/jadwal-komisi')
+      .then(res => setKomisiJadwal(res.data))
+      .catch(() => { /* opsional — detail tetap tampil */ })
+  }, [id])
+
+  // Kegiatan komisi pada hari yang sama dengan ibadah ini
+  // (semua ber-hari sama → sortir jam; konsisten dengan halaman /jadwal)
+  const sameDayKomisi = item
+    ? sortJadwalByHariJam(komisiJadwal.filter(k => k.hari === item.hari))
+    : []
 
   if (loading) {
     return (
@@ -166,6 +183,52 @@ export default function JadwalDetailPage() {
             </div>
           </div>
         </motion.div>
+
+        {/* ── Kegiatan Komisi di Hari yang Sama ── */}
+        {sameDayKomisi.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.3, ease }}
+            className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mt-6"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-gold-50 flex items-center justify-center text-gold-600 shrink-0">
+                <Users size={19} />
+              </div>
+              <h2 className="font-display font-bold text-ink-950 text-lg">
+                Kegiatan Komisi di Hari yang Sama
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
+                {sameDayKomisi.length}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {sameDayKomisi.map(k => (
+                <Link key={k.id} to={`/komisi/${k.komisi_id}`} className="block group">
+                  <div className="p-5 rounded-2xl bg-ivory-50 border border-ivory-200 hover:border-gold-300 hover:bg-gold-50/40 transition-all duration-300 flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-gold-50 flex items-center justify-center text-gold-600 shrink-0">
+                      <Clock size={20} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display font-bold text-ink-950 leading-snug group-hover:text-gold-700 transition-colors">
+                        {k.nama_kegiatan}
+                      </p>
+                      <p className="font-sans text-ink-500 text-sm mt-1">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink-700">
+                          {k.komisi?.icon ? `${k.komisi.icon} ` : ''}{k.komisi?.nama ?? 'Komisi'}
+                        </span>
+                        {' • '}{k.jam_mulai.slice(0, 5)} WIB{k.lokasi ? ` • ${k.lokasi}` : ''}
+                      </p>
+                    </div>
+                    <ChevronRight size={16} className="text-ink-300 group-hover:text-gold-600 shrink-0 transition-colors" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </motion.div>
+        )}
       </div>
 
       <ExploreNav />

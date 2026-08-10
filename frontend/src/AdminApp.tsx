@@ -14,12 +14,14 @@ const AdminInformasiGerejaPage = lazy(() => import('@/pages/admin/AdminInformasi
 const AdminJadwalPage = lazy(() => import('@/pages/admin/AdminJadwalPage'))
 const AdminJadwalCreatePage = lazy(() => import('@/pages/admin/AdminJadwalCreatePage'))
 const AdminJadwalEditPage = lazy(() => import('@/pages/admin/AdminJadwalEditPage'))
+const AdminJadwalKomisiPage = lazy(() => import('@/pages/admin/AdminJadwalKomisiPage'))
 const AdminBeritaPage = lazy(() => import('@/pages/admin/AdminBeritaPage'))
 const AdminKomisiPage = lazy(() => import('@/pages/admin/AdminKomisiPage'))
 const AdminPengurusPage = lazy(() => import('@/pages/admin/AdminPengurusPage'))
 const AdminBidangPage = lazy(() => import('@/pages/admin/AdminBidangPage'))
 const AdminGaleriPage = lazy(() => import('@/pages/admin/AdminGaleriPage'))
 const AdminLaporanKeuanganPage = lazy(() => import('@/pages/admin/AdminLaporanKeuanganPage'))
+const AdminMemberPage = lazy(() => import('@/pages/admin/AdminMemberPage'))
 
 // ─── Admin 404 (dengan AppLayout sidebar) ───────────────────────────────
 
@@ -89,6 +91,9 @@ export default function AdminApp() {
                 <Route path="/admin/jadwal/:id/edit" element={
                   <ProtectedRoute requiredRole="admin"><AdminJadwalEditPage /></ProtectedRoute>
                 } />
+                <Route path="/admin/jadwal-komisi" element={
+                  <ProtectedRoute requiredRole="admin"><AdminJadwalKomisiPage /></ProtectedRoute>
+                } />
                 <Route path="/admin/berita" element={
                   <ProtectedRoute requiredRole="admin"><AdminBeritaPage /></ProtectedRoute>
                 } />
@@ -109,6 +114,9 @@ export default function AdminApp() {
                 } />
                 <Route path="/admin/laporan-keuangan" element={
                   <ProtectedRoute requiredRole="admin"><AdminLaporanKeuanganPage /></ProtectedRoute>
+                } />
+                <Route path="/admin/member" element={
+                  <ProtectedRoute requiredRole="admin"><AdminMemberPage /></ProtectedRoute>
                 } />
 
                 {/* 404 */}

@@ -10,7 +10,13 @@ class Pengurus extends Model
     protected $table = 'pengurus';
 
     protected $fillable = [
+        // Legacy: nama lama (kompatibilitas API) — selalu diisi otomatis = nama_lengkap
         'nama',
+        // Biodata baru (refinement Tentang Kami)
+        'nama_panggilan',
+        'nama_lengkap',
+        'tempat_lahir',
+        'tanggal_lahir',
         'foto',
         'jabatan',
         'kategori',
@@ -25,6 +31,7 @@ class Pengurus extends Model
         return [
             'status' => 'string',
             'kategori' => 'string',
+            'tanggal_lahir' => 'date:Y-m-d',
         ];
     }
 

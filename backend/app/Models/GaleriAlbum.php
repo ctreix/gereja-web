@@ -13,6 +13,9 @@ class GaleriAlbum extends Model
         'cover_image',
         'status',
         'user_id',
+        // Dokumentasi kegiatan — album dapat dikaitkan ke komisi ATAU bidang
+        'komisi_id',
+        'bidang_id',
     ];
 
     protected $appends = ['image_url'];
@@ -25,6 +28,16 @@ class GaleriAlbum extends Model
     public function foto()
     {
         return $this->hasMany(GaleriFoto::class, 'album_id')->orderBy('urutan');
+    }
+
+    public function komisi()
+    {
+        return $this->belongsTo(Komisi::class, 'komisi_id');
+    }
+
+    public function bidang()
+    {
+        return $this->belongsTo(Bidang::class, 'bidang_id');
     }
 
     /**

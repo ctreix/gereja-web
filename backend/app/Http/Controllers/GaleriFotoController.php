@@ -11,15 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class GaleriFotoController extends Controller
 {
-    public function index(Request $request): JsonResponse
-    {
-        $query = GaleriFoto::query();
-        if ($request->album_id) {
-            $query->where('album_id', $request->album_id);
-        }
-        return response()->json($query->orderBy('urutan')->get());
-    }
-
     public function store(Request $request): JsonResponse
     {
         $request->validate([

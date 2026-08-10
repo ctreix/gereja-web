@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users, Calendar, Clock } from 'lucide-react'
+import { ArrowLeft, Info, Users, Clock } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import FotoKegiatan from '@/components/FotoKegiatan'
+import PersonGrid from '@/components/PersonGrid'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
-import { getImageUrl } from '@/lib/utils'
+import { getImageUrl, namaPanggilan, sortJadwalByHariJam } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -53,6 +55,16 @@ export default function KomisiDetailPage() {
       </PublicLayout>
     )
   }
+
+  // Susunan pengurus komisi (pengurus.komisi_id — dimuat oleh API detail)
+  const pengurus = item.pengurus ?? []
+
+  // Jadwal pelayanan komisi (dari relasi jadwal_komisi di respons detail)
+  // Sortir (hari → jam) agar konsisten dengan halaman /jadwal.
+  const schedules = sortJadwalByHariJam(item.jadwal_komisi ?? [])
+
+  // Dokumentasi kegiatan (album galeri yang dikaitkan ke komisi ini)
+  const albums = item.galeri_albums ?? []
 
   return (
     <PublicLayout>
@@ -158,7 +170,8 @@ export default function KomisiDetailPage() {
 
       {/* ── Content ── */}
       <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-6 relative z-20 pb-20">
-        {item.deskripsi && (
+        {/* Tentang Komisi — gabungan deskripsi + profil */}
+        {(item.deskripsi || item.profil) && (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -167,49 +180,56 @@ export default function KomisiDetailPage() {
           >
             <div className="flex items-center gap-2 mb-5">
               <Info size={16} className="text-gold-600" />
-              <h2 className="font-display font-bold text-ink-950 text-lg">Tentang Komisi Ini</h2>
+              <h2 className="font-display font-bold text-ink-950 text-lg">Tentang Komisi</h2>
             </div>
-            <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
-              {item.deskripsi}
-            </p>
+            {item.deskripsi && (
+              <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
+                {item.deskripsi}
+              </p>
+            )}
+            {item.deskripsi && item.profil && <div className="h-px bg-ivory-200 my-6" />}
+            {item.profil && (
+              <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
+                {item.profil}
+              </p>
+            )}
           </motion.div>
         )}
 
-        {/* Profil — jika ada */}
-        {item.profil && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3, ease }}
-            className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
-          >
-            <div className="flex items-center gap-2 mb-5">
-              <Users size={16} className="text-gold-600" />
-              <h2 className="font-display font-bold text-ink-950 text-lg">Profil & Informasi</h2>
-            </div>
-            <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
-              {item.profil}
-            </p>
-          </motion.div>
-        )}
-
-        {/* Ketua — placeholder (backend belum memiliki field ini) */}
+        {/* Susunan Pengurus */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.35, ease }}
+          transition={{ duration: 0.7, delay: 0.3, ease }}
           className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
         >
-          <div className="flex items-center gap-2 mb-5">
+          <div className="flex items-center gap-2 mb-6">
             <Users size={16} className="text-gold-600" />
-            <h2 className="font-display font-bold text-ink-950 text-lg">Ketua Komisi</h2>
+            <h2 className="font-display font-bold text-ink-950 text-lg">Susunan Pengurus</h2>
+            {pengurus.length > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
+                {pengurus.length}
+              </span>
+            )}
           </div>
-          <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
-            Informasi ketua komisi ini akan segera ditambahkan oleh pengurus gereja.
-          </div>
+          {pengurus.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
+              Susunan pengurus komisi ini akan segera ditambahkan oleh pengurus gereja.
+            </div>
+          ) : (
+            <PersonGrid
+              people={pengurus.map(p => ({
+                id: p.id,
+                nama: namaPanggilan(p),
+                foto: p.foto,
+                jabatan: p.jabatan,
+              }))}
+              delayBase={0.35}
+            />
+          )}
         </motion.div>
 
-        {/* Jadwal Pelayanan — placeholder */}
+        {/* Jadwal Pelayanan — data dari tabel jadwal_komisi */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -220,40 +240,35 @@ export default function KomisiDetailPage() {
             <Clock size={16} className="text-gold-600" />
             <h2 className="font-display font-bold text-ink-950 text-lg">Jadwal Pelayanan</h2>
           </div>
-          <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
-            Jadwal pelayanan komisi ini akan segera ditambahkan oleh pengurus gereja.
-          </div>
-        </motion.div>
-
-        {/* Info tambahan */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.45, ease }}
-          className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10"
-        >
-          <div className="flex items-center gap-2 mb-6">
-            <Calendar size={16} className="text-gold-600" />
-            <h2 className="font-display font-bold text-ink-950 text-lg">Informasi Lainnya</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl bg-ivory-50 border border-ivory-200">
-              <p className="font-sans text-ink-400 text-xs font-bold uppercase tracking-[0.12em] mb-1">Warna</p>
-              <div className="flex items-center gap-2">
+          {schedules.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
+              Belum ada jadwal pelayanan untuk komisi ini. Jadwal akan tampil setelah ditambahkan oleh pengurus gereja.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {schedules.map(s => (
                 <div
-                  className="w-5 h-5 rounded-lg shrink-0"
-                  style={{ backgroundColor: item.warna || '#CA9118' }}
-                />
-                <p className="font-sans text-ink-900 font-medium text-sm">{item.warna || '#CA9118'}</p>
-              </div>
+                  key={s.id}
+                  className="p-5 rounded-2xl bg-ivory-50 border border-ivory-200 flex items-center gap-4"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-gold-50 flex items-center justify-center text-gold-600 shrink-0">
+                    <Clock size={20} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-display font-bold text-ink-950 leading-snug">{s.nama_kegiatan}</p>
+                    <p className="font-sans text-ink-500 text-sm mt-1">
+                      {s.hari} • {s.jam_mulai.slice(0, 5)} WIB
+                      {s.lokasi ? ` • ${s.lokasi}` : ''}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="p-5 rounded-2xl bg-ivory-50 border border-ivory-200">
-              <p className="font-sans text-ink-400 text-xs font-bold uppercase tracking-[0.12em] mb-1">Border</p>
-              <p className="font-sans text-ink-900 font-medium text-sm">{item.border || '—'}</p>
-            </div>
-          </div>
+          )}
         </motion.div>
+
+        {/* Dokumentasi Kegiatan — album galeri yang dikaitkan */}
+        <FotoKegiatan albums={albums} delay={0.45} />
       </div>
 
       <ExploreNav />

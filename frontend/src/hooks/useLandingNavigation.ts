@@ -21,7 +21,7 @@ export interface NavLink {
  *
  * - Home              → scroll ke Hero (`#home`)
  * - Tentang Kami      → scroll ke About (`#tentang`) — menampilkan info gereja, visi, misi, tim pelayan
- * - Jadwal Ibadah     → scroll ke Schedule (`#jadwal`)
+ * - Jadwal Gereja     → scroll ke Schedule (`#jadwal`) — ibadah & kegiatan komisi
  * - Komisi            → scroll ke Ministry (`#komisi`)
  * - Bidang Pelayanan  → scroll ke BidangSection (`#bidang`)
  * - Berita            → scroll ke News (`#berita`)
@@ -36,7 +36,7 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
-  { name: 'Jadwal Ibadah',     sectionId: 'jadwal' },
+  { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang Pelayanan',  sectionId: 'bidang' },
   { name: 'Berita',            sectionId: 'berita' },
@@ -51,7 +51,7 @@ export const NAV_LINKS: NavLink[] = [
 export const FOOTER_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
-  { name: 'Jadwal Ibadah',     sectionId: 'jadwal' },
+  { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang Pelayanan',  sectionId: 'bidang' },
   { name: 'Berita',            sectionId: 'berita' },
@@ -65,7 +65,7 @@ export const FOOTER_LINKS: NavLink[] = [
 export const EXPLORE_LINKS: NavLink[] = [
   { name: 'Beranda',             sectionId: 'home' },
   { name: 'Tentang Kami',        sectionId: 'tentang' },
-  { name: 'Jadwal Ibadah',        sectionId: 'jadwal' },
+  { name: 'Jadwal Gereja',        sectionId: 'jadwal' },
   { name: 'Komisi',               sectionId: 'komisi' },
   { name: 'Bidang Pelayanan',     sectionId: 'bidang' },
   { name: 'Berita',               sectionId: 'berita' },

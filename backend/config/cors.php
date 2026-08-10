@@ -18,10 +18,24 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-    ],
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed Origins
+    |--------------------------------------------------------------------------
+    |
+    | Daftar origin (dipisah koma) yang diizinkan mengakses API secara
+    | cross-origin. Default = origin development Vite. Di production set
+    | CORS_ALLOWED_ORIGINS di .env, contoh:
+    |
+    |   CORS_ALLOWED_ORIGINS=https://gereja.example.com,https://admin.example.com
+    |
+    | Nilai kosong setelah array_filter dibuang (hindari origin "" di list).
+    |
+    */
+
+    // Fallback ke origin dev bila var tidak diset ATAU dikosongkan —
+    // array kosong = tidak ada origin yang diizinkan (CORS mati diam-diam).
+    'allowed_origins' => array_filter(explode(',', env('CORS_ALLOWED_ORIGINS') ?: 'http://localhost:5173,http://127.0.0.1:5173')),
 
     'allowed_origins_patterns' => [],
 

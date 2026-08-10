@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users, UserCheck } from 'lucide-react'
+import { ArrowLeft, Info, Users } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
+import FotoKegiatan from '@/components/FotoKegiatan'
+import PersonGrid from '@/components/PersonGrid'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
@@ -122,15 +124,22 @@ export default function BidangDetailPage() {
           </motion.div>
         )}
 
-        {/* Ketua */}
+        {/* Susunan Pengurus — ketua disorot + grid anggota */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3, ease }}
           className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
         >
-          <div className="flex items-center gap-2 mb-5">
-            <UserCheck size={16} className="text-gold-600" />
-            <h2 className="font-display font-bold text-ink-950 text-lg">Ketua Bidang</h2>
+          <div className="flex items-center gap-2 mb-6">
+            <Users size={16} className="text-gold-600" />
+            <h2 className="font-display font-bold text-ink-950 text-lg">Susunan Pengurus</h2>
+            {(item.anggota?.length || 0) > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
+                {item.anggota.length + 1}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gold-50/50 border border-gold-100">
+
+          {/* Ketua — disorot */}
+          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gold-50/50 border border-gold-100 mb-4">
             <div className="w-14 h-14 rounded-2xl bg-gold-100 flex items-center justify-center text-gold-600 font-bold text-xl shrink-0">
               {item.ketua.charAt(0)}
             </div>
@@ -139,38 +148,21 @@ export default function BidangDetailPage() {
               <p className="font-sans text-ink-500 text-sm">Ketua {item.nama}</p>
             </div>
           </div>
+
+          {item.anggota && item.anggota.length > 0 ? (
+            <PersonGrid
+              people={item.anggota.map(a => ({ id: a.id, nama: a.nama, foto: a.foto, jabatan: a.jabatan }))}
+              delayBase={0.4}
+            />
+          ) : (
+            <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
+              Anggota bidang ini akan segera ditambahkan oleh pengurus gereja.
+            </div>
+          )}
         </motion.div>
 
-        {/* Anggota */}
-        {item.anggota && item.anggota.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.35, ease }}
-            className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
-          >
-            <div className="flex items-center gap-2 mb-6">
-              <Users size={16} className="text-gold-600" />
-              <h2 className="font-display font-bold text-ink-950 text-lg">Anggota ({item.anggota.length})</h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {item.anggota.map((a, i) => (
-                <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.05, ease }}
-                  className="flex items-center gap-4 p-4 rounded-2xl bg-ivory-50 border border-ivory-200 hover:bg-ivory-100 transition-colors"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-white overflow-hidden shrink-0 flex items-center justify-center shadow-sm">
-                    {a.foto ? (
-                      <img src={a.foto} alt={a.nama} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-lg font-bold text-ink-300">{a.nama.charAt(0)}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-sans font-semibold text-ink-950 text-sm truncate">{a.nama}</p>
-                    {a.jabatan && <p className="font-sans text-ink-400 text-xs truncate">{a.jabatan}</p>}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
+        {/* Dokumentasi Kegiatan — album galeri yang dikaitkan */}
+        <FotoKegiatan albums={item.galeri_albums ?? []} delay={0.45} />
       </div>
 
       <ExploreNav />

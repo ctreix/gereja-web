@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import InputField from '@/components/InputField'
 import api, { getApiError } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { INFOGEREJA_UPDATED_EVENT } from '@/contexts/InformasiGerejaContext'
@@ -8,15 +9,6 @@ import type { InformasiGereja } from '@/types'
 const defaultForm: InformasiGereja = {
   alamat: '', google_maps: '', nomor_telepon: '', email: '',
   instagram: '', facebook: '', youtube: '', whatsapp: '',
-}
-
-function Input({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
-  return (
-    <div>
-      <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">{label}</label>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="input-admin" />
-    </div>
-  )
 }
 
 export default function AdminInformasiGerejaPage() {
@@ -78,17 +70,17 @@ export default function AdminInformasiGerejaPage() {
           <section className="glass p-6 space-y-5">
             <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">📞 Kontak</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Alamat" value={form.alamat} onChange={v => update('alamat', v)} />
-              <Input label="Nomor Telepon" value={form.nomor_telepon} onChange={v => update('nomor_telepon', v)} placeholder="+62 812-3456-7890" />
-              <Input label="Email" value={form.email} onChange={v => update('email', v)} type="email" placeholder="info@gereja.org" />
-              <Input label="WhatsApp" value={form.whatsapp} onChange={v => update('whatsapp', v)} placeholder="https://wa.me/..." />
+              <InputField id="ig-alamat" label="Alamat" size="md" value={form.alamat} onChange={v => update('alamat', v)} />
+              <InputField id="ig-nomor_telepon" label="Nomor Telepon" size="md" value={form.nomor_telepon} onChange={v => update('nomor_telepon', v)} placeholder="+62 812-3456-7890" />
+              <InputField id="ig-email" label="Email" type="email" size="md" value={form.email} onChange={v => update('email', v)} placeholder="info@gereja.org" />
+              <InputField id="ig-whatsapp" label="WhatsApp" size="md" value={form.whatsapp} onChange={v => update('whatsapp', v)} placeholder="https://wa.me/..." />
             </div>
           </section>
 
           {/* Lokasi */}
           <section className="glass p-6 space-y-5">
             <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">📍 Lokasi</h2>
-            <Input label="Google Maps URL" value={form.google_maps} onChange={v => update('google_maps', v)} placeholder="https://maps.google.com/..." />
+            <InputField id="ig-google_maps" label="Google Maps URL" size="md" value={form.google_maps} onChange={v => update('google_maps', v)} placeholder="https://maps.google.com/..." />
             <p className="text-ink-400 text-xs">URL Google Maps (bisa langsung di-embed sebagai peta).</p>
           </section>
 
@@ -96,9 +88,9 @@ export default function AdminInformasiGerejaPage() {
           <section className="glass p-6 space-y-5">
             <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">🌐 Media Sosial</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input label="Instagram" value={form.instagram} onChange={v => update('instagram', v)} placeholder="https://instagram.com/..." />
-              <Input label="Facebook" value={form.facebook} onChange={v => update('facebook', v)} placeholder="https://facebook.com/..." />
-              <Input label="YouTube" value={form.youtube} onChange={v => update('youtube', v)} placeholder="https://youtube.com/..." />
+              <InputField id="ig-instagram" label="Instagram" size="md" value={form.instagram} onChange={v => update('instagram', v)} placeholder="https://instagram.com/..." />
+              <InputField id="ig-facebook" label="Facebook" size="md" value={form.facebook} onChange={v => update('facebook', v)} placeholder="https://facebook.com/..." />
+              <InputField id="ig-youtube" label="YouTube" size="md" value={form.youtube} onChange={v => update('youtube', v)} placeholder="https://youtube.com/..." />
             </div>
           </section>
 

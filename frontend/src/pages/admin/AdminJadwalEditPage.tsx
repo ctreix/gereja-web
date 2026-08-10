@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '@/components/AppLayout'
+import InputField from '@/components/InputField'
 import api from '@/lib/api'
 import type { JadwalIbadah } from '@/types'
 
@@ -11,6 +12,7 @@ export default function AdminJadwalEditPage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ nama_ibadah: '', hari: 'Minggu', jam_mulai: '09:00', pendeta: '', lokasi: '', status: 'publish' })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errorMsg, setErrorMsg] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -24,21 +26,34 @@ export default function AdminJadwalEditPage() {
       .finally(() => setLoading(false))
   }, [id, navigate])
 
-  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }))
+  const set = (key: string, val: string) => {
+    // Hapus error validasi field yang sedang diubah
+    setErrors(e => {
+      if (!e[key]) return e
+      const next = { ...e }
+      delete next[key]
+      return next
+    })
+    setForm(f => ({ ...f, [key]: val }))
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setErrors({}); setSaving(true)
+    setErrors({}); setErrorMsg(''); setSaving(true)
     try { await api.put(`/admin/jadwal/${id}`, form); navigate('/admin/jadwal') }
     catch (err: any) {
       const apiErrors = err.response?.data?.errors ?? {}
       const flat: Record<string, string> = {}
       Object.entries(apiErrors).forEach(([k, v]) => { flat[k] = (v as string[])[0] })
       setErrors(flat)
+      // Jika ada error per-field, jangan tampilkan banner (pesan umum 422 "The given data was invalid." hanya bising)
+      setErrorMsg(Object.keys(flat).length ? '' : (err.response?.data?.message || 'Gagal menyimpan jadwal. Coba lagi.'))
+      setTimeout(() => setErrorMsg(''), 8000)
     } finally { setSaving(false) }
   }
 
   const fe = (field: string) => errors[field] ? <p className="text-red-600 text-xs mt-1">{errors[field]}</p> : null
+  const feClass = (field: string) => errors[field] ? ' !border-red-400' : ''
 
   if (loading) return <AppLayout><div className="flex items-center gap-3 text-ink-400 p-8"><div className="w-5 h-5 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" /> Memuat data...</div></AppLayout>
 
@@ -50,37 +65,28 @@ export default function AdminJadwalEditPage() {
           <p>Perbarui informasi jadwal ibadah</p>
         </div>
 
+        {errorMsg && <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{errorMsg}</div>}
+
         <div className="glass p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Ibadah</label>
-              <input id="edit-nama_ibadah" type="text" value={form.nama_ibadah} onChange={e => set('nama_ibadah', e.target.value)} required className="input-admin" />
-              {fe('nama_ibadah')}
-            </div>
+            <InputField id="edit-nama_ibadah" label="Nama Ibadah" size="md" value={form.nama_ibadah} onChange={v => set('nama_ibadah', v)} required error={errors.nama_ibadah} />
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Hari</label>
-              <select id="edit-hari" value={form.hari} onChange={e => set('hari', e.target.value)} className="input-admin">
+              <select id="edit-hari" value={form.hari} onChange={e => set('hari', e.target.value)} className={`input-admin${feClass('hari')}`}>
                 {HARI.map(h => <option key={h} value={h}>{h}</option>)}
               </select>
+              {fe('hari')}
             </div>
-            <div>
-              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Jam Mulai</label>
-              <input id="edit-jam_mulai" type="time" value={form.jam_mulai} onChange={e => set('jam_mulai', e.target.value)} required className="input-admin" />
-            </div>
-            <div>
-              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Pendeta</label>
-              <input id="edit-pendeta" type="text" value={form.pendeta} onChange={e => set('pendeta', e.target.value)} required className="input-admin" />
-            </div>
-            <div>
-              <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Lokasi</label>
-              <input id="edit-lokasi" type="text" value={form.lokasi} onChange={e => set('lokasi', e.target.value)} placeholder="Main Hall Gereja" className="input-admin" />
-            </div>
+            <InputField id="edit-jam_mulai" label="Jam Mulai" type="time" size="md" value={form.jam_mulai} onChange={v => set('jam_mulai', v)} required error={errors.jam_mulai} />
+            <InputField id="edit-pendeta" label="Pendeta" size="md" value={form.pendeta} onChange={v => set('pendeta', v)} required error={errors.pendeta} />
+            <InputField id="edit-lokasi" label="Lokasi" size="md" value={form.lokasi} onChange={v => set('lokasi', v)} placeholder="Main Hall Gereja" error={errors.lokasi} />
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
-              <select id="edit-status" value={form.status} onChange={e => set('status', e.target.value)} className="input-admin">
+              <select id="edit-status" value={form.status} onChange={e => set('status', e.target.value)} className={`input-admin${feClass('status')}`}>
                 <option value="publish">Published</option>
                 <option value="draft">Draft</option>
               </select>
+              {fe('status')}
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => navigate('/admin/jadwal')} className="btn-admin btn-admin-ghost flex-1">Batal</button>

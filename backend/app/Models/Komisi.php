@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 class Komisi extends Model
@@ -24,6 +25,30 @@ class Komisi extends Model
         return [
             'status' => 'string',
         ];
+    }
+
+    /**
+     * Jadwal kegiatan rutin komisi ini (tabel jadwal_komisi).
+     */
+    public function jadwalKomisi(): HasMany
+    {
+        return $this->hasMany(JadwalKomisi::class, 'komisi_id');
+    }
+
+    /**
+     * Susunan pengurus komisi — pengurus dengan komisi_id = komisi ini.
+     */
+    public function pengurus(): HasMany
+    {
+        return $this->hasMany(Pengurus::class, 'komisi_id');
+    }
+
+    /**
+     * Album dokumentasi kegiatan yang dikaitkan ke komisi ini.
+     */
+    public function galeriAlbums(): HasMany
+    {
+        return $this->hasMany(GaleriAlbum::class, 'komisi_id');
     }
 
     /**

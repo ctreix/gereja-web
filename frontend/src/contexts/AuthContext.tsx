@@ -5,7 +5,7 @@ import type { User } from '@/types'
 interface AuthContextType {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<User>
+  login: (username: string, password: string) => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -70,9 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
   }, [])
 
-  const login = async (email: string, password: string): Promise<User> => {
+  const login = async (username: string, password: string): Promise<User> => {
     await getCsrfCookie()
-    const res = await api.post<{ user: User }>('/login', { email, password })
+    const res = await api.post<{ user: User }>('/login', { username, password })
     authEpochRef.current++ // hasil hydration yang basi tidak lagi valid
     setUser(res.data.user)
     return res.data.user

@@ -1,10 +1,14 @@
-import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
+import { useMemo, useCallback, useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
+import { ListFilter } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
+import FotoLightbox from '@/components/FotoLightbox'
 import UploadField from '@/components/UploadField'
+import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
 import api, { getApiError } from '@/lib/api'
+import { getImageUrl } from '@/lib/utils'
 import { useImageUpload, validateImageFile } from '@/hooks/useImageUpload'
 import { IMAGE_SPECS } from '@/lib/imageSpecs'
-import type { GaleriAlbum, GaleriFoto } from '@/types'
+import type { Bidang, GaleriAlbum, GaleriFoto, Komisi } from '@/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -12,6 +16,8 @@ const emptyForm = {
   judul: '',
   deskripsi: '',
   status: 'draft' as 'publish' | 'draft',
+  komisi_id: '',
+  bidang_id: '',
 }
 
 const GALERI_FOTO_SPEC = IMAGE_SPECS.galeriFoto
@@ -47,95 +53,19 @@ function isCoverFoto(album: GaleriAlbum, foto: GaleriFoto): boolean {
   return !!fotoUrl && !!coverUrl && fotoUrl === coverUrl
 }
 
-// ─── Lightbox Component ───────────────────────────────────────────────────────
-
-function FotoLightbox({
-  foto,
-  albumJudul,
-  onClose,
-  onPrev,
-  onNext,
-  hasPrev,
-  hasNext,
-}: {
-  foto: GaleriFoto
-  albumJudul: string
-  onClose: () => void
-  onPrev?: () => void
-  onNext?: () => void
-  hasPrev: boolean
-  hasNext: boolean
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(16px)' }}
-      onClick={onClose}
-    >
-      <div className="relative w-full max-w-4xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          aria-label="Tutup"
-          className="absolute -top-14 right-0 w-12 h-12 rounded-2xl bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-xl font-bold transition z-10"
-        >
-          ✕
-        </button>
-
-        {/* Image */}
-        <div className="flex items-center justify-center max-h-[80vh] overflow-hidden rounded-2xl bg-ink-950 border border-ivory-200/20">
-          <img
-            src={foto.image_url || undefined}
-            alt={foto.filename}
-            className="max-w-full max-h-[80vh] object-contain rounded-2xl"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-          />
-        </div>
-
-        {/* Caption */}
-        <p className="text-center text-white font-semibold mt-4 text-lg truncate px-4">
-          {foto.filename}
-        </p>
-        <p className="text-center text-ivory-400 text-sm">
-          {albumJudul}
-        </p>
-
-        {/* Navigation */}
-        <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between pointer-events-none px-2">
-          {hasPrev && onPrev && (
-            <button
-              onClick={onPrev}
-              className="pointer-events-auto w-12 h-12 rounded-full bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-2xl transition"
-              aria-label="Sebelumnya"
-            >
-              ‹
-            </button>
-          )}
-          {hasNext && onNext && (
-            <button
-              onClick={onNext}
-              className="pointer-events-auto w-12 h-12 rounded-full bg-ink-950/60 hover:bg-ink-950 flex items-center justify-center text-white text-2xl transition"
-              aria-label="Berikutnya"
-            >
-              ›
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ─── Album Card ───────────────────────────────────────────────────────────────
 
 function AlbumCard({
   album,
+  kaitan,
   onEdit,
   onDelete,
   onToggleStatus,
   onView,
 }: {
   album: GaleriAlbum
+  /** Entitas yang dikaitkan (Komisi/Bidang) untuk badge pada kartu */
+  kaitan: { type: 'komisi' | 'bidang'; nama: string; icon?: string | null } | null
   onEdit: () => void
   onDelete: () => void
   onToggleStatus: () => void
@@ -148,7 +78,7 @@ function AlbumCard({
         <div className="aspect-[4/3] bg-ivory-200 relative overflow-hidden">
           {(album.image_url || album.foto?.[0]?.image_url) ? (
             <img
-              src={album.image_url || album.foto?.[0]?.image_url || ''}
+              src={getImageUrl(album.image_url) || getImageUrl(album.foto?.[0]?.image_url) || ''}
               alt={album.judul}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
@@ -182,6 +112,11 @@ function AlbumCard({
             <p className="text-ink-500 text-sm leading-relaxed line-clamp-2 mb-3">
               {album.deskripsi}
             </p>
+          )}
+          {kaitan && (
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium mb-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
+              {kaitan.icon || (kaitan.type === 'komisi' ? '🕊️' : '📋')} {kaitan.nama}
+            </span>
           )}
         </button>
 
@@ -228,7 +163,7 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
         style={{ borderColor: cover ? '#CA9118' : '#EEE2CF' }}
       >
         <img
-          src={foto.image_url || undefined}
+          src={getImageUrl(foto.image_url) || undefined}
           alt={foto.filename}
           className="w-full h-full object-cover"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
@@ -308,6 +243,9 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
 export default function AdminGaleriPage() {
   const [albums, setAlbums] = useState<GaleriAlbum[]>([])
   const [loading, setLoading] = useState(true)
+  // Daftar Komisi & Bidang — untuk dropdown kaitan album + badge pada kartu
+  const [komisiList, setKomisiList] = useState<Komisi[]>([])
+  const [bidangList, setBidangList] = useState<Bidang[]>([])
 
   // View state: 'list' | 'create' | 'edit' | 'fotos'
   const [view, setView] = useState<'list' | 'create' | 'edit' | 'fotos'>('list')
@@ -352,6 +290,56 @@ export default function AdminGaleriPage() {
 
   useEffect(() => { fetchAlbums() }, [])
 
+  // ── Fetch Komisi & Bidang (untuk dropdown & badge kaitan) ───────────────
+  const fetchKaitan = useCallback(async () => {
+    try {
+      const [k, b] = await Promise.all([
+        api.get<Komisi[]>('/admin/komisi'),
+        api.get<Bidang[]>('/admin/bidang'),
+      ])
+      setKomisiList(k.data)
+      setBidangList(b.data)
+    } catch {
+      // Dropdown kaitan bersifat opsional — gagal muat tidak memblokir halaman
+    }
+  }, [])
+  useEffect(() => { void fetchKaitan() }, [fetchKaitan])
+
+  // Refetch diam-diam saat tab kembali aktif → dropdown & badge selalu segar
+  // (konsisten dengan pola halaman lain: no-store + useRefetchOnFocus).
+  const refreshKaitan = useCallback(() => { void fetchKaitan() }, [fetchKaitan])
+  useRefetchOnFocus(refreshKaitan)
+
+  /** Cari entitas yang dikaitkan album (untuk badge kartu). */
+  const getKaitan = (album: GaleriAlbum) => {
+    if (album.komisi_id) {
+      const k = komisiList.find(c => c.id === album.komisi_id)
+      return k ? { type: 'komisi' as const, nama: k.nama, icon: k.icon } : null
+    }
+    if (album.bidang_id) {
+      const b = bidangList.find(x => x.id === album.bidang_id)
+      return b ? { type: 'bidang' as const, nama: b.nama, icon: b.icon } : null
+    }
+    return null
+  }
+
+  // ── Filter album berdasarkan kaitan (Semua / Tanpa / Komisi / Bidang) ─────
+  const [kaitanFilter, setKaitanFilter] = useState('all')
+
+  const filteredAlbums = useMemo(() => {
+    if (kaitanFilter === 'all') return albums
+    if (kaitanFilter === 'unlinked') return albums.filter(a => !a.komisi_id && !a.bidang_id)
+    if (kaitanFilter.startsWith('komisi:')) {
+      const id = Number(kaitanFilter.slice('komisi:'.length))
+      return albums.filter(a => a.komisi_id === id)
+    }
+    if (kaitanFilter.startsWith('bidang:')) {
+      const id = Number(kaitanFilter.slice('bidang:'.length))
+      return albums.filter(a => a.bidang_id === id)
+    }
+    return albums
+  }, [albums, kaitanFilter])
+
   // ── Open create form ────────────────────────────────────────────────────
   const openCreate = () => {
     setView('create')
@@ -371,6 +359,8 @@ export default function AdminGaleriPage() {
       judul: album.judul,
       deskripsi: album.deskripsi || '',
       status: album.status,
+      komisi_id: album.komisi_id ? String(album.komisi_id) : '',
+      bidang_id: album.bidang_id ? String(album.bidang_id) : '',
     })
     setExistingCover(album.image_url || album.foto?.[0]?.image_url || '')
     coverUpload.clear()
@@ -424,6 +414,12 @@ export default function AdminGaleriPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.judul.trim()) return
+    // Album hanya boleh dikaitkan ke satu entitas: Komisi ATAU Bidang
+    if (form.komisi_id && form.bidang_id) {
+      setErrorMsg('Album hanya dapat dikaitkan ke satu entitas: pilih Komisi ATAU Bidang, tidak keduanya.')
+      setTimeout(() => setErrorMsg(''), 6000)
+      return
+    }
     // Blokir submit bila cover terpilih tidak memenuhi spesifikasi / masih diproses
     if (coverUpload.error || coverUpload.isProcessing) {
       setErrorMsg(coverUpload.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Cover album tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
@@ -439,6 +435,11 @@ export default function AdminGaleriPage() {
         fd.append('judul', form.judul)
         fd.append('deskripsi', form.deskripsi)
         fd.append('status', form.status)
+        // Kirim SELALU (boleh kosong) agar kaitan lama bisa dilepas — backend
+        // (ConvertEmptyStringsToNull) mengubah '' → null sehingga update()
+        // benar-benar menghapus komisi_id/bidang_id bila admin memilih kosong.
+        fd.append('komisi_id', form.komisi_id || '')
+        fd.append('bidang_id', form.bidang_id || '')
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
         }
@@ -462,6 +463,9 @@ export default function AdminGaleriPage() {
         fd.append('judul', form.judul)
         fd.append('deskripsi', form.deskripsi)
         fd.append('status', form.status)
+        // Kirim selalu (boleh kosong) — lihat komentar pada cabang update
+        fd.append('komisi_id', form.komisi_id || '')
+        fd.append('bidang_id', form.bidang_id || '')
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
         }
@@ -714,6 +718,40 @@ export default function AdminGaleriPage() {
         </div>
       </div>
 
+      {/* Kaitkan ke Komisi / Bidang — opsional, saling eksklusif */}
+      <div>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Kaitkan ke Kegiatan <span className="text-ink-400 font-normal">(opsional)</span></label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <select
+              value={form.komisi_id}
+              onChange={e => setForm(f => ({ ...f, komisi_id: e.target.value, bidang_id: e.target.value ? '' : f.bidang_id }))}
+              className="input-admin"
+            >
+              <option value="">— Tidak dikaitkan ke Komisi —</option>
+              {komisiList.map(k => (
+                <option key={k.id} value={k.id}>{k.icon} {k.nama}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <select
+              value={form.bidang_id}
+              onChange={e => setForm(f => ({ ...f, bidang_id: e.target.value, komisi_id: e.target.value ? '' : f.komisi_id }))}
+              className="input-admin"
+            >
+              <option value="">— Tidak dikaitkan ke Bidang —</option>
+              {bidangList.map(b => (
+                <option key={b.id} value={b.id}>{b.icon || '📋'} {b.nama}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <p className="text-xs text-ink-400 mt-1.5">
+          Album ini akan tampil sebagai "Dokumentasi Kegiatan" di halaman Komisi / Bidang yang dipilih.
+        </p>
+      </div>
+
       {/* Cover Image with UploadField */}
       <UploadField
         label="Cover Album"
@@ -811,16 +849,15 @@ export default function AdminGaleriPage() {
 
   return (
     <AppLayout>
-      {/* Lightbox */}
-      {lightboxFoto && (
+      {/* Lightbox — komponen bersama FotoLightbox */}
+      {lightboxFoto && lightboxIndex >= 0 && (
         <FotoLightbox
           foto={lightboxFoto}
-          albumJudul={viewingAlbum?.judul || ''}
+          allFotos={lightboxImages}
+          currentIndex={lightboxIndex}
           onClose={() => setLightboxFoto(null)}
           onPrev={lightboxPrev}
           onNext={lightboxNext}
-          hasPrev={lightboxIndex > 0}
-          hasNext={lightboxIndex < lightboxImages.length - 1}
         />
       )}
 
@@ -834,7 +871,9 @@ export default function AdminGaleriPage() {
             </h1>
             <p className="text-ink-400 text-sm mt-1">
               {view === 'list'
-                ? `Kelola album dokumentasi kegiatan • ${albums.length} album`
+                ? kaitanFilter === 'all'
+                  ? `Kelola album dokumentasi kegiatan • ${albums.length} album`
+                  : `Kelola album dokumentasi kegiatan • ${filteredAlbums.length} dari ${albums.length} album`
                 : view === 'fotos'
                   ? 'Lihat foto dalam album'
                   : editingId ? 'Edit album' : 'Buat album baru'}
@@ -879,18 +918,70 @@ export default function AdminGaleriPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {albums.map(album => (
-                  <AlbumCard
-                    key={album.id}
-                    album={album}
-                    onEdit={() => openEdit(album)}
-                    onDelete={() => handleDelete(album.id)}
-                    onToggleStatus={() => toggleStatus(album)}
-                    onView={() => openFotos(album)}
-                  />
-                ))}
-              </div>
+              <>
+                {/* Toolbar filter kaitan */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <ListFilter size={16} className="text-ink-400 shrink-0" />
+                    <select
+                      value={kaitanFilter}
+                      onChange={e => setKaitanFilter(e.target.value)}
+                      className="input-admin !w-auto !py-2 text-sm"
+                      aria-label="Filter album berdasarkan kaitan"
+                    >
+                      <option value="all">Semua Album ({albums.length})</option>
+                      <option value="unlinked">Tanpa Kaitan</option>
+                      {komisiList.length > 0 && (
+                        <optgroup label="Komisi">
+                          {komisiList.map(k => (
+                            <option key={k.id} value={`komisi:${k.id}`}>{k.icon} {k.nama}</option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {bidangList.length > 0 && (
+                        <optgroup label="Bidang">
+                          {bidangList.map(b => (
+                            <option key={b.id} value={`bidang:${b.id}`}>{b.icon || '📋'} {b.nama}</option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                    {kaitanFilter !== 'all' && (
+                      <button
+                        onClick={() => setKaitanFilter('all')}
+                        className="text-xs font-medium text-gold-700 hover:text-gold-800 underline underline-offset-2 transition-colors"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-xs text-ink-400">
+                    Menampilkan {filteredAlbums.length} dari {albums.length} album
+                  </span>
+                </div>
+
+                {filteredAlbums.length === 0 ? (
+                  <div className="glass p-8 text-center">
+                    <p className="text-4xl mb-3">🔍</p>
+                    <p className="font-display font-bold text-ink-950 text-lg mb-2">Tidak ada album untuk filter ini</p>
+                    <p className="text-ink-500">Pilih kaitan lain atau reset filter untuk melihat semua album.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {filteredAlbums.map(album => (
+                      <AlbumCard
+                        key={album.id}
+                        album={album}
+                        kaitan={getKaitan(album)}
+                        onEdit={() => openEdit(album)}
+                        onDelete={() => handleDelete(album.id)}
+                        onToggleStatus={() => toggleStatus(album)}
+                        onView={() => openFotos(album)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </>
         )}

@@ -385,6 +385,19 @@ button:focus-visible {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* ── Input angka: hilangkan spinner bawaan browser ─────────────────────
+   Mencegah perubahan nilai akibat scroll/acidental click pada panah
+   spinner. Dipakai seluruh dashboard admin (nominal & urutan). */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 /* ── Glass Card (premium admin compatibility) ──────────── */
 .glass {
   background: white;
@@ -472,6 +485,29 @@ select.input-admin {
 .btn-admin-sm {
   padding: 0.4rem 0.9rem;
   font-size: 0.75rem;
+}
+
+/* CTA kompak (tombol "Lihat Detail" — tinggi ~40px, font-medium, shadow halus) */
+.btn-admin-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 40px;
+  padding: 0 1.15rem;
+  border-radius: 100px;
+  font-family: "Inter", sans-serif;
+  font-weight: 500;
+  font-size: 0.8125rem;
+  background: linear-gradient(138deg, #CA9118, #A66E12);
+  color: white;
+  box-shadow: 0 1px 4px rgba(166, 110, 18, 0.18);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-admin-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 12px rgba(166, 110, 18, 0.28);
 }
 
 /* ── Premium Admin Badge ──────────────────────────────── */
@@ -607,6 +643,14 @@ select.input-admin {
     0 2px 4px rgba(18, 18, 17, 0.04),
     0 8px 24px rgba(18, 18, 17, 0.06),
     0 24px 48px rgba(18, 18, 17, 0.08);
+}
+
+/* Stat card yang bisa diklik (link) — kursor pointer + highlight border */
+.stat-card-link {
+  cursor: pointer;
+}
+.stat-card-link:hover {
+  border-color: rgba(202, 145, 24, 0.45);
 }
 
 /* ── Gold Icon Container ──────────────────────────────── */

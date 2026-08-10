@@ -25,10 +25,10 @@ class AuthenticatedSessionController extends Controller
         return response()->json([
             'message' => 'Login berhasil.',
             'user'    => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
-                'role'  => $user->role,
+                'id'       => $user->id,
+                'name'     => $user->name,
+                'username' => $user->username,
+                'role'     => $user->role,
             ],
         ]);
     }

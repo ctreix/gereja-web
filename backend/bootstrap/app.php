@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'finance-auth' => \App\Http\Middleware\FinanceAuthMiddleware::class,
+            'no-store' => \App\Http\Middleware\NoStoreCache::class,
         ]);
 
         // Sanctum stateful API - cookie-based auth for SPA

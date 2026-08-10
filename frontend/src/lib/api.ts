@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_ORIGIN } from '@/lib/env'
 
 // Perluas tipe axios agar request bisa menandai dirinya sebagai request yang
 // 401-nya TIDAK boleh memicu event global `auth:unauthorized`.
@@ -10,11 +11,8 @@ declare module 'axios' {
   }
 }
 
-// Development localhost-only: seluruh request diproxy Vite ke backend (lihat vite.config.ts).
-const API_BASE = '/api'
-
 const api = axios.create({
-  baseURL: API_BASE,
+  baseURL: `${API_ORIGIN}/api`,
   withCredentials: true,
   headers: {
     'Accept': 'application/json',
@@ -143,10 +141,11 @@ export function getApiError(err: unknown, fallback = 'Terjadi kesalahan. Silakan
 /**
  * Get a fresh CSRF cookie from Sanctum before state-changing requests.
  *
- * Endpoint /sanctum/csrf-cookie — diproxy Vite ke backend di development.
+ * Endpoint /sanctum/csrf-cookie — diproxy Vite ke backend di development,
+ * mengikuti API_ORIGIN di production (VITE_API_BASE_URL).
  */
 export const getCsrfCookie = () => {
-  return axios.get('/sanctum/csrf-cookie', { withCredentials: true })
+  return axios.get(`${API_ORIGIN}/sanctum/csrf-cookie`, { withCredentials: true })
 }
 
 export default api
