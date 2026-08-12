@@ -1,38 +1,37 @@
-import { MapPin, MessageSquare, ExternalLink, Camera, Video, Share2, RefreshCw } from 'lucide-react'
+import { MapPin, ExternalLink, RefreshCw } from 'lucide-react'
+import SocialIcon, { type SocialPlatform } from '@/components/SocialIcon'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import ContactActionButtons from '@/components/ContactActionButtons'
 import { SITE_NAME } from '@/config/brand'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
+import { normalizeSocialUrl, toMapEmbedUrl, toWaLink } from '@/lib/utils'
 
-/** True jika URL Google Maps bisa langsung di-embed sebagai iframe. */
-const isEmbeddableMap = (url: string): boolean =>
-  url.includes('/maps/embed') || url.includes('output=embed') || url.includes('pb=')
-
-const SOCIALS = [
-  { key: 'instagram', Icon: Camera, label: 'Instagram' },
-  { key: 'facebook', Icon: Share2, label: 'Facebook' },
-  { key: 'youtube', Icon: Video, label: 'YouTube' },
-  { key: 'whatsapp', Icon: MessageSquare, label: 'WhatsApp' },
-] as const
+const SOCIALS: ReadonlyArray<{ key: 'instagram' | 'facebook' | 'youtube' | 'whatsapp'; platform: SocialPlatform; label: string }> = [
+  { key: 'instagram', platform: 'instagram', label: 'Instagram' },
+  { key: 'facebook', platform: 'facebook', label: 'Facebook' },
+  { key: 'youtube', platform: 'youtube', label: 'YouTube' },
+  { key: 'whatsapp', platform: 'whatsapp', label: 'WhatsApp' },
+]
 
 export default function LocationContact() {
   const { data: settings, loading, error, refreshInformasiGereja } = useInformasiGereja()
 
   const mapUrl = settings?.google_maps || ''
-  const embeddable = isEmbeddableMap(mapUrl)
+  // URL embed peta (iframe) — maps.google.com/?q=... otomatis dikonversi agar
+  // peta tampil langsung; URL yang tidak bisa di-embed jatuh ke kartu fallback.
+  const embedUrl = toMapEmbedUrl(mapUrl)
+  const embeddable = !!embedUrl
 
   // WhatsApp tampil sebagai CTA utama (bukan lagi ikon kecil) → dikeluarkan dari row sosial
-  const whatsappUrl = settings?.whatsapp && settings.whatsapp !== '#' ? settings.whatsapp : ''
+  const whatsappUrl = toWaLink(settings?.whatsapp)
   const socials = SOCIALS
-    .map(({ key, Icon, label }) => ({ Icon, label, href: settings?.[key] || '' }))
-    .filter(s => s.href && s.href !== '#' && s.href !== whatsappUrl)
+    .map(({ key, platform, label }) => ({ platform, label, href: normalizeSocialUrl(settings?.[key]) }))
+    .filter(s => s.href && s.href !== whatsappUrl)
 
   const hasData = !!(
     settings?.alamat ||
     mapUrl ||
-    settings?.nomor_telepon ||
-    settings?.email ||
     whatsappUrl ||
     socials.length > 0
   )
@@ -86,7 +85,7 @@ export default function LocationContact() {
               <div className="relative h-full min-h-[340px] rounded-3xl overflow-hidden border border-ivory-200 bg-ivory-100">
                 {embeddable ? (
                   <iframe
-                    src={mapUrl}
+                    src={embedUrl}
                     title={`Lokasi ${SITE_NAME}`}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
@@ -139,9 +138,7 @@ export default function LocationContact() {
 
                 {/* Jarak gap-7 (28px) = sama seperti saat blok ini masih sibling card */}
                 <ContactActionButtons
-                  telepon={settings?.nomor_telepon}
-                  email={settings?.email}
-                  whatsapp={whatsappUrl}
+                  whatsapp={settings?.whatsapp}
                   className="gap-7"
                 />
 
@@ -149,7 +146,7 @@ export default function LocationContact() {
                   <div className="pt-1">
                     <p className="font-sans text-ink-400 text-[0.7rem] uppercase tracking-[0.08em] mb-3.5">Ikuti Kami di Media Sosial</p>
                     <div className="flex gap-3">
-                      {socials.map(({ Icon, label, href }) => (
+                      {socials.map(({ platform, label, href }) => (
                         <a
                           key={label}
                           href={href}
@@ -158,7 +155,7 @@ export default function LocationContact() {
                           aria-label={label}
                           className="w-11 h-11 rounded-xl bg-white border border-ivory-200 flex items-center justify-center text-ink-500 hover:text-gold-700 hover:border-gold-300 hover:-translate-y-0.5 transition-all duration-200"
                         >
-                          <Icon size={18} />
+                          <SocialIcon platform={platform} size={18} />
                         </a>
                       ))}
                     </div>

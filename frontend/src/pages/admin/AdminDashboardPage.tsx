@@ -52,12 +52,12 @@ function StatCard({
 }) {
   const content = (
     <>
-      <div className={`icon-gold icon-gold-lg ${color}`}>
+      <div className={`icon-gold icon-gold-lg ${color} shrink-0`}>
         {icon}
       </div>
-      <div>
-        <p className="font-sans text-ink-400 text-xs font-medium uppercase tracking-[0.06em]">{label}</p>
-        <p className="font-sans font-bold text-ink-950 text-2xl mt-0.5 tabular-nums">{value.toLocaleString()}</p>
+      <div className="min-w-0 flex-1">
+        <p className="font-sans text-ink-400 text-xs font-medium uppercase tracking-[0.06em] truncate">{label}</p>
+        <p className="font-sans font-bold text-ink-950 text-2xl mt-0.5 tabular-nums truncate">{value.toLocaleString()}</p>
       </div>
     </>
   )
@@ -70,7 +70,7 @@ function StatCard({
       className={`stat-card ${to ? 'stat-card-link' : ''}`}
     >
       {to ? (
-        <Link to={to} className="flex items-center gap-5 w-full h-full group" title={`Kelola ${label}`}>
+        <Link to={to} className="flex items-center gap-5 w-full h-full min-w-0 group" title={`Kelola ${label}`}>
           {content}
           <ChevronRight size={16} className="text-ink-300 group-hover:text-gold-600 group-hover:translate-x-0.5 transition-all duration-300 ml-auto shrink-0" />
         </Link>
@@ -322,7 +322,11 @@ export default function AdminDashboardPage() {
             {/* ── Stat Cards ──────────────────────────────────────── */}
             <div>
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Ringkasan Data</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+              {/* 7 kolom penuh hanya di layar ≥2xl (1536px+); di layar lebih kecil
+                  kartu stat dibagi 2 baris agar label (e.g. "PENGURUS") tidak
+                  keluar dari kotak. min-w-0 + truncate di StatCard menjaga teks
+                  tetap di dalam kartu di semua ukuran layar. */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-4">
                 <StatCard icon={<Newspaper size={22} />} label="Berita" value={data.total_berita} color="bg-ivory-200 text-ink-600" delay={0} />
                 <StatCard icon={<CalendarDays size={22} />} label="Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.1} />
                 <StatCard icon={<UserCheck size={22} />} label="Pengurus" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0.1} />

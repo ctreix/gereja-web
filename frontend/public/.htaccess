@@ -1,0 +1,25 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  SPA Fallback — React Router (Web Publik & Panel Admin)
+#
+#  Kedua aplikasi (index.html publik & admin.html → index.html) memakai
+#  BrowserRouter murni, jadi route seperti /laporan-keuangan atau
+#  /admin/dashboard adalah URL virtual yang TIDAK ada file-nya di server.
+#  Tanpa aturan ini, reload/deep-link pada route tersebut menghasilkan 404.
+#
+#  Aturan ini: setiap URL yang tidak cocok dengan file/folder fisik nyata
+#  akan dilayani oleh index.html — lalu React Router menampilkan halaman
+#  yang benar di browser.
+# ─────────────────────────────────────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Jangan rewrite jika file/folder nyata benar-benar ada
+    # (mis. /assets/*.js, /api/, /admin/, /storage/...)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Semua URL lain → index.html (entry point SPA)
+    RewriteRule ^ index.html [L]
+</IfModule>

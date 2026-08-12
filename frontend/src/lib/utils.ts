@@ -170,8 +170,75 @@ export function sortJadwalByHariJam<T extends { hari: string; jam_mulai: string 
   })
 }
 
-const NAVBAR_HEIGHT = 88 // 80px navbar + 8px safety margin
+/**
+ * Normalisasi URL sosial media dari input admin → URL absolut yang aman.
+ *
+ * - nilai kosong / placeholder ("#", "#tes") → "" → ikon tidak ditampilkan
+ * - sudah berprotokol (http/https) → apa adanya
+ * - tanpa protokol (mis. "instagram.com/xyz") → ditambah https://
+ *   (mencegah link "relatif" yang malah membuka kembali halaman sendiri)
+ */
+export function normalizeSocialUrl(value: string | null | undefined): string {
+  const v = (value ?? '').trim()
+  if (!v || v.startsWith('#')) return ''
+  if (v.startsWith('http://') || v.startsWith('https://')) return v
+  return `https://${v}`
+}
 
+/**
+ * Konversi input WhatsApp (nomor telepon ATAU URL wa.me) → URL chat yang valid.
+ *
+ * - nilai kosong / placeholder ("#") → "" (tombol tidak ditampilkan)
+ * - sudah http(s) (mis. "https://wa.me/6281234567890") → apa adanya
+ * - nomor telepon: non-digit dibuang, 0 di depan dihilangkan, kode negara 62
+ *   ditambahkan bila belum ada → "+62 812-3456-7890" → "https://wa.me/6281234567890"
+ */
+export function toWaLink(value: string | null | undefined): string {
+  const v = (value ?? '').trim()
+  if (!v || v.startsWith('#')) return ''
+  if (v.startsWith('http://') || v.startsWith('https://')) return v
+
+  const digits = v.replace(/\D/g, '')
+  if (!digits) return ''
+  const normalized = digits.startsWith('62')
+    ? digits
+    : digits.startsWith('0')
+      ? `62${digits.slice(1)}`
+      : `62${digits}`
+  return `https://wa.me/${normalized}`
+}
+
+/**
+ * Ubah URL Google Maps biasa menjadi URL yang bisa di-embed sebagai iframe
+ * (peta tampil langsung di halaman, bukan hanya tautan).
+ *
+ * Format yang didukung:
+ * - Sudah embeddable (/maps/embed, output=embed, pb=) → dipakai apa adanya
+ * - maps.google.com/?q=... / google.com/maps?q=... → tambah &output=embed
+ * - google.com/maps/place/...@lat,lng,zoom → ekstrak koordinat → q=lat,lng
+ * - maps.app.goo.gl/... (short link Share) → TIDAK bisa: redirect, bukan konten
+ *   peta; kode mengembalikan "" agar UI jatuh ke kartu fallback "Buka di
+ *   Google Maps" (tetap berfungsi sebagai tautan, bukan peta tertanam).
+ *
+ * Kembalikan "" jika format tidak dikenali (tidak bisa ditampilkan sebagai peta).
+ */
+export function toMapEmbedUrl(value: string | null | undefined): string {
+  const v = (value ?? '').trim()
+  if (!v || v.startsWith('#')) return ''
+  if (v.includes('/maps/embed') || v.includes('output=embed') || v.includes('pb=')) return v
+
+  // Format ?q=... (pencarian alamat) → tambahkan output=embed
+  const q = v.match(/[?&]q=([^&]+)/)
+  if (q) return `https://www.google.com/maps?q=${q[1]}&output=embed`
+
+  // Format /place/...@lat,lng,zoom (link address bar Google Maps) → ekstrak koordinat
+  const coords = v.match(/@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/)
+  if (coords) return `https://www.google.com/maps?q=${coords[1]},${coords[2]}&output=embed`
+
+  return ''
+}
+
+const NAVBAR_HEIGHT = 88 // 80px navbar + 8px safety margin
 /**
  * Scroll ke target section dengan offset navbar.
  * SATU-SATUNYA fungsi scroll — semua komponen WAJIB menggunakan ini.

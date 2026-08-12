@@ -1,11 +1,13 @@
 import { type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, MessageSquare, Video, Share2, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import SocialIcon from '@/components/SocialIcon'
 import { useLandingNavigation } from '@/hooks/useLandingNavigation'
 import { scrollToSectionEl } from '@/lib/utils'
 import { SITE_NAME } from '@/config/brand'
 import ChurchLogo from '@/components/ChurchLogo'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
+import { normalizeSocialUrl } from '@/lib/utils'
 
 function FooterNavLink({ label, sectionId, onLanding }: { label: string; sectionId: string; onLanding: boolean }) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -34,12 +36,13 @@ export default function PublicFooter() {
   const { footerLinks, isLanding } = useLandingNavigation()
   const { data: settings } = useInformasiGereja()
 
-  const socials = [
-    { Icon: Camera, href: settings?.instagram || '', label: 'Instagram' },
-    { Icon: Share2, href: settings?.facebook || '', label: 'Facebook' },
-    { Icon: Video, href: settings?.youtube || '', label: 'YouTube' },
-    { Icon: MessageSquare, href: settings?.whatsapp || '', label: 'WhatsApp' },
-  ].filter(s => s.href && s.href !== '#')
+  const socials = ([
+    { platform: 'instagram', href: normalizeSocialUrl(settings?.instagram), label: 'Instagram' },
+    { platform: 'facebook', href: normalizeSocialUrl(settings?.facebook), label: 'Facebook' },
+    { platform: 'youtube', href: normalizeSocialUrl(settings?.youtube), label: 'YouTube' },
+    { platform: 'whatsapp', href: normalizeSocialUrl(settings?.whatsapp), label: 'WhatsApp' },
+  ] as const)
+    .filter(s => s.href)
 
   // CTA kontak → scroll ke section #kontak (sama seperti FooterNavLink)
   const handleKontakClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -74,13 +77,13 @@ export default function PublicFooter() {
               <div>
                 <p className="font-sans text-white/28 text-[0.7rem] uppercase tracking-[0.08em] mb-3.5">Ikuti Kami di Media Sosial</p>
                 <div className="flex gap-3">
-                  {socials.map(({ Icon, href, label }) => (
+                  {socials.map(({ platform, href, label }) => (
                     <a key={label} href={href}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={label}
                       className="w-10 h-10 rounded-xl bg-white/5 border border-white/7 flex items-center justify-center text-white/32 hover:text-white hover:border-gold-500/35 hover:bg-white/8 transition-all duration-300">
-                      <Icon size={16} />
+                      <SocialIcon platform={platform} size={16} />
                     </a>
                   ))}
                 </div>

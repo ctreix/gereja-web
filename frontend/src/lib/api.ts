@@ -14,6 +14,11 @@ declare module 'axios' {
 const api = axios.create({
   baseURL: `${API_ORIGIN}/api`,
   withCredentials: true,
+  // WAJIB untuk deployment cross-origin (admin.dscmbatu.org → api.dscmbatu.org):
+  // axios hanya mengirim header X-XSRF-TOKEN otomatis untuk request same-origin
+  // atau saat opsi ini true. Tanpa ini, POST /login & request lain ditolak
+  // Laravel dengan "CSRF token mismatch". (Lihat resolveConfig.js axios.)
+  withXSRFToken: true,
   headers: {
     'Accept': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',

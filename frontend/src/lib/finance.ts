@@ -16,6 +16,11 @@ const financeApi = axios.create({
   // (sama seperti instance `api`) — endpoint finance tetap berbasis Bearer token,
   // session admin yang kebetulan ada TIDAK digunakan untuk autentikasi laporan.
   withCredentials: true,
+  // WAJIB untuk deployment cross-origin (dscmbatu.org → api.dscmbatu.org):
+  // axios hanya mengirim header X-XSRF-TOKEN otomatis untuk request same-origin
+  // atau saat opsi ini true. Tanpa ini, POST /api/finance/login ditolak Laravel
+  // dengan "CSRF token mismatch". (Lihat resolveConfig.js axios.)
+  withXSRFToken: true,
   headers: {
     'Accept': 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
