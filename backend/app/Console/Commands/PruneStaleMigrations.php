@@ -38,7 +38,7 @@ class PruneStaleMigrations extends Command
         $stale = $records->filter(fn($r) => !$fileNames->has($r->migration));
 
         if ($stale->isEmpty()) {
-            $this->info('✅ Tidak ada record migration stale. Semua bersih.');
+            $this->info('Tidak ada record migration stale. Semua bersih.');
             return self::SUCCESS;
         }
 
@@ -58,7 +58,7 @@ class PruneStaleMigrations extends Command
         $ids = $stale->pluck('id')->toArray();
         DB::table('migrations')->whereIn('id', $ids)->delete();
 
-        $this->info(sprintf('✅ %d record migration stale berhasil dihapus.', count($ids)));
+        $this->info(sprintf('%d record migration stale berhasil dihapus.', count($ids)));
         return self::SUCCESS;
     }
 }

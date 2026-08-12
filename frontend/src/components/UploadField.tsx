@@ -1,4 +1,5 @@
-import { type ChangeEvent, type RefObject } from 'react'
+import { type ChangeEvent, type RefObject, type ReactNode } from 'react'
+import { AlertTriangle, Ruler, Settings } from 'lucide-react'
 import { formatFileSize, type ImageUploadResult } from '@/hooks/useImageUpload'
 import { getImageUrl } from '@/lib/utils'
 import type { ImageSpec } from '@/lib/imageSpecs'
@@ -104,8 +105,8 @@ export default function UploadField({
       {/* ─── Validation Error (blocking) ─────────────────────────────────── */}
       {upload.error && (
         <div className="mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed whitespace-pre-line">
-          <p className="font-bold flex items-center gap-1 mb-0.5">
-            <span>⚠️</span> File tidak dapat digunakan
+          <p className="font-bold flex items-center gap-1.5 mb-0.5">
+            <AlertTriangle size={14} className="shrink-0" /> File tidak dapat digunakan
           </p>
           <p>{upload.error}</p>
         </div>
@@ -133,7 +134,7 @@ export default function UploadField({
         <div className="mt-2 space-y-1.5">
           {warnings.tooLarge && (
             <WarningBadge
-              icon="📐"
+              icon={<Ruler size={14} />}
               title="Ukuran berlebih"
               message={warnings.tooLarge}
             />
@@ -185,8 +186,8 @@ export default function UploadField({
       {/* ─── DEV DEBUG PANEL ─────────────────────────────────────────── */}
       {import.meta.env.DEV && (
         <details className="mt-2 group">
-          <summary className="text-[10px] text-ink-300 cursor-pointer hover:text-ink-500 transition-colors select-none">
-            ⚙ Upload Debug
+          <summary className="text-[10px] text-ink-300 cursor-pointer hover:text-ink-500 transition-colors select-none flex items-center gap-1">
+            <Settings size={10} /> Upload Debug
           </summary>
           <div className="mt-1 p-2 rounded-lg bg-ink-950/5 border border-ivory-200 font-mono text-[10px] text-ink-500 space-y-0.5">
             <div>File: <span className="text-ink-700">{upload.fileName || '(none)'}</span></div>
@@ -194,7 +195,7 @@ export default function UploadField({
             <div>Type: <span className="text-ink-700">{upload.file?.type || '-'}</span></div>
             <div>Dimensions: <span className="text-ink-700">{upload.dimensions ? `${upload.dimensions.width}×${upload.dimensions.height}` : '(not loaded)'}</span></div>
             <div>Preview: <span className="text-ink-700">{upload.preview ? `${upload.preview.slice(0, 40)}...` : '(none)'}</span></div>
-            <div>Saved on server: <span className={existingUrl ? 'text-green-600 font-semibold' : 'text-red-500 font-semibold'}>{existingUrl ? '✅ Yes' : '❌ No'}</span></div>
+            <div>Saved on server: <span className={existingUrl ? 'text-green-600 font-semibold' : 'text-red-500 font-semibold'}>{existingUrl ? 'Yes' : 'No'}</span></div>
             {existingUrl && <div>Server URL: <span className="text-ink-700 break-all">{existingUrl}</span></div>}
             <div>Mode: <span className="text-ink-700">{existingUrl ? 'Edit (existing image)' : (upload.file ? 'Create (new file selected)' : 'Empty')}</span></div>
             {spec && <div>Spec: <span className="text-ink-700">{spec.module}</span></div>}
@@ -244,13 +245,13 @@ function WarningBadge({
   title,
   message,
 }: {
-  icon: string
+  icon: ReactNode
   title: string
   message: string
 }) {
   return (
     <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80">
-      <span className="text-sm shrink-0 mt-0.5">{icon}</span>
+      <span className="text-sm shrink-0 mt-0.5 text-amber-700">{icon}</span>
       <div>
         <p className="font-sans text-[11px] font-bold text-amber-800">{title}</p>
         <p className="font-sans text-[11px] text-amber-700 leading-relaxed mt-0.5">{message}</p>

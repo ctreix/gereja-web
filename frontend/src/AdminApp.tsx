@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/Toast'
 import ErrorBoundary from '@/components/ErrorBoundary'
@@ -30,7 +31,7 @@ function AdminNotFoundPage() {
     <AppLayout>
       <div className="flex items-center justify-center min-h-[70vh] px-6">
         <div className="text-center max-w-md">
-          <div className="text-8xl mb-6">🔍</div>
+          <Search size={72} className="mx-auto mb-6 text-ink-200" />
           <h1 className="font-display font-bold text-ink-950 text-6xl mb-3">404</h1>
           <h2 className="font-display font-semibold text-ink-950 text-2xl mb-2">Halaman Tidak Ditemukan</h2>
           <p className="text-ink-400 text-base mb-8 leading-relaxed font-sans">

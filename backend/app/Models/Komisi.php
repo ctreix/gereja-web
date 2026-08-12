@@ -10,7 +10,6 @@ class Komisi extends Model
 {
     protected $fillable = [
         'nama',
-        'icon',
         'foto',
         'warna',
         'border',

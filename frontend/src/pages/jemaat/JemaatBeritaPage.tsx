@@ -67,7 +67,7 @@ export default function BeritaPage() {
 
   const filtered = berita.filter(b => {
     const ms = b.judul.toLowerCase().includes(search.toLowerCase()) ||
-      b.ringkasan.toLowerCase().includes(search.toLowerCase()) ||
+      b.isi_berita.toLowerCase().includes(search.toLowerCase()) ||
       b.kategori.toLowerCase().includes(search.toLowerCase())
     const mk = filterKategori === 'Semua' || b.kategori === filterKategori
     return ms && mk
@@ -237,8 +237,8 @@ export default function BeritaPage() {
                         <h3 className="font-display text-white font-bold text-[1.8rem] leading-[1.1] mb-3 group-hover:text-gold-300 transition-colors">
                           {featured.judul}
                         </h3>
-                        {featured.ringkasan && (
-                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.ringkasan}</p>
+                        {featured.isi_berita && (
+                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.isi_berita}</p>
                         )}
                         <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-5 pt-5 border-t border-white/8 group-hover:text-gold-300 transition-colors">
                           Baca Selengkapnya <ChevronRight size={12} />
@@ -267,7 +267,7 @@ export default function BeritaPage() {
                               </span>
                             </div>
                             <h2 className="text-xl font-bold text-ink-950 leading-snug mb-3 group-hover:text-gold-700 transition-colors">{b.judul}</h2>
-                            <p className="text-ink-500 text-sm leading-relaxed line-clamp-3">{b.ringkasan}</p>
+                            <p className="text-ink-500 text-sm leading-relaxed line-clamp-3">{b.isi_berita}</p>
                             <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-5 pt-4 border-t border-ivory-100 opacity-0 group-hover:opacity-100 transition-all duration-300">
                               Baca <ChevronRight size={11} />
                             </div>

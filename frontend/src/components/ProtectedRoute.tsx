@@ -18,8 +18,8 @@ interface ProtectedRouteProps {
  * ┌─────────────┬─────────┬─────────┐
  * │ Route       │ Guest   │ Admin   │
  * ├─────────────┼─────────┼─────────┤
- * │ /login      │ ✅      │ ✅      │
- * │ /admin/*    │ ❌→login│ ✅      │
+ * │ /login      │ [ok]    │ [ok]    │
+ * │ /admin/*    │ →login  │ [ok]    │
  * └─────────────┴─────────┴─────────┘
  */
 export default function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {

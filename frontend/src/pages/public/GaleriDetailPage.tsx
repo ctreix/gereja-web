@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Search, Camera } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoLightbox from '@/components/FotoLightbox'
@@ -58,7 +58,7 @@ export default function GaleriDetailPage() {
         <SEO title="Album Tidak Ditemukan" description="Album yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
-            <p className="text-6xl mb-5">🔍</p>
+            <Search size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl mb-2">Album Tidak Ditemukan</p>
             <p className="text-ink-400 text-base mb-8">Album yang Anda cari tidak tersedia atau telah dihapus.</p>
             <Link to="/galeri" className="btn-admin btn-admin-primary">
@@ -154,7 +154,7 @@ export default function GaleriDetailPage() {
       <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-6 relative z-20 pb-20">
         {fotos.length === 0 ? (
           <div className="bg-white border border-ivory-200 rounded-3xl p-16 text-center">
-            <p className="text-6xl mb-5">📸</p>
+            <Camera size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada foto dalam album ini</p>
           </div>
         ) : (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar, ChevronRight, Newspaper } from 'lucide-react'
+import { ArrowLeft, Calendar, ChevronRight, Newspaper, Search } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import SEO from '@/components/SEO'
@@ -58,7 +58,7 @@ export default function BeritaDetailPage() {
         <SEO title="Berita Tidak Ditemukan" description="Berita yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
-            <p className="text-6xl mb-5">🔍</p>
+            <Search size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl mb-2">Berita Tidak Ditemukan</p>
             <p className="text-ink-400 text-base mb-8">Berita yang Anda cari tidak tersedia atau telah dihapus.</p>
             <Link to="/berita" className="btn-admin btn-admin-primary">
@@ -82,7 +82,7 @@ export default function BeritaDetailPage() {
     <PublicLayout>
       <SEO
         title={item.judul}
-        description={item.ringkasan ? item.ringkasan.slice(0, 160) + (item.ringkasan.length > 160 ? '...' : '') : item.judul}
+        description={item.isi_berita ? item.isi_berita.slice(0, 160) + (item.isi_berita.length > 160 ? '...' : '') : item.judul}
         path={`/berita/${item.id}`}
         image={getImageUrl(item.thumbnail)}
         publishedTime={item.created_at}
@@ -91,15 +91,6 @@ export default function BeritaDetailPage() {
       {/* ── Banner Hero ── */}
       <section className="relative bg-ink-950 overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
         <div className="absolute inset-0">
-          {/* Thumbnail background jika ada */}
-          {getImageUrl(item?.thumbnail) && (
-            <img
-              src={getImageUrl(item!.thumbnail)!}
-              alt={item!.judul}
-              className="absolute inset-0 w-full h-full object-cover opacity-30"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-            />
-          )}
           <div className="absolute inset-0 bg-gradient-to-b from-ink-950/60 via-ink-950/40 to-ink-950" />
           <div className="absolute inset-0" style={{
             background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(202,145,24,0.07) 0%, transparent 68%)',
@@ -154,6 +145,24 @@ export default function BeritaDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main content */}
           <div className="lg:col-span-2">
+            {/* Thumbnail — di bawah judul, bukan background hero */}
+            {getImageUrl(item.thumbnail) && (
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.15, ease }}
+                className="mb-6 overflow-hidden rounded-3xl border border-ivory-200 shadow-[0_4px_24px_rgba(18,18,17,0.06)]"
+              >
+                <img
+                  src={getImageUrl(item.thumbnail)!}
+                  alt={item.judul}
+                  className="w-full h-full object-cover"
+                  loading="eager"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                />
+              </motion.div>
+            )}
+
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
@@ -161,9 +170,9 @@ export default function BeritaDetailPage() {
               className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10"
             >
               <article className="prose prose-ink max-w-none">
-                {item.ringkasan ? (
+                {item.isi_berita ? (
                   <div className="font-sans text-ink-600 text-base md:text-lg leading-[1.9] whitespace-pre-line">
-                    {item.ringkasan}
+                    {item.isi_berita}
                   </div>
                 ) : (
                   <p className="font-sans text-ink-400 italic">Tidak ada konten untuk berita ini.</p>

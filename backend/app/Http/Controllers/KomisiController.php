@@ -36,7 +36,6 @@ class KomisiController extends Controller
                 'required', 'string', 'max:255',
                 Rule::unique('komisis', 'nama'),
             ],
-            'icon'      => 'nullable|string|max:50',
             'warna'     => 'nullable|string|max:100',
             'border'    => 'nullable|string|max:100',
             'badge'     => 'nullable|string|max:100',

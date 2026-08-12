@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Handshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
@@ -23,8 +23,8 @@ const GRADIENTS = [
 
 export default function KomisiPage() {
   useEffect(() => {
-    document.title = `Komisi & Pelayanan - ${BRAND_SHORT}`
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Pelayanan dan komisi yang ada di Gereja DSCM Batu.')
+    document.title = `Komisi - ${BRAND_SHORT}`
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Komisi yang ada di Gereja DSCM Batu.')
   }, [])
 
   const [items, setItems] = useState<Komisi[]>([])
@@ -94,8 +94,7 @@ export default function KomisiPage() {
             className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em] mb-5"
             style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
           >
-            Komisi &{' '}
-            <em className="italic gold-shimmer not-italic">Pelayanan</em>
+            Komisi
           </motion.h1>
 
           <motion.p
@@ -119,10 +118,10 @@ export default function KomisiPage() {
         {/* Empty */}
         {!loading && items.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
-            <p className="text-6xl mb-5">🕊️</p>
+            <Handshake size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada data komisi</p>
             <p className="text-ink-400 mt-3 text-lg">
-              Informasi komisi dan pelayanan akan tampil di sini setelah diinput oleh pengurus gereja.
+              Informasi komisi akan tampil di sini setelah diinput oleh pengurus gereja.
             </p>
           </div>
         )}
@@ -157,8 +156,8 @@ export default function KomisiPage() {
 
                   <div className="absolute inset-0 flex flex-col justify-end p-8">
                     {/* Icon */}
-                    <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1">
-                      {item.icon || '✝️'}
+                    <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1 text-white/60">
+                      <Handshake size={40} />
                     </div>
                     <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
                     <h3

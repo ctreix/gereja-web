@@ -23,7 +23,7 @@ export interface NavLink {
  * - Tentang Kami      → scroll ke About (`#tentang`) — menampilkan info gereja, visi, misi, tim pelayan
  * - Jadwal Gereja     → scroll ke Schedule (`#jadwal`) — ibadah & kegiatan komisi
  * - Komisi            → scroll ke Ministry (`#komisi`)
- * - Bidang Pelayanan  → scroll ke BidangSection (`#bidang`)
+ * - Bidang  → scroll ke BidangSection (`#bidang`)
  * - Berita            → scroll ke News (`#berita`)
  * - Galeri            → scroll ke Gallery (`#galeri`)
  * - Laporan Keuangan  → scroll ke FinancePreview (`#laporan-keuangan`)
@@ -38,7 +38,7 @@ export const NAV_LINKS: NavLink[] = [
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
   { name: 'Komisi',            sectionId: 'komisi' },
-  { name: 'Bidang Pelayanan',  sectionId: 'bidang' },
+  { name: 'Bidang',            sectionId: 'bidang' },
   { name: 'Berita',            sectionId: 'berita' },
   { name: 'Galeri',            sectionId: 'galeri' },
   { name: 'Laporan Keuangan',  sectionId: 'laporan-keuangan' },
@@ -53,7 +53,7 @@ export const FOOTER_LINKS: NavLink[] = [
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
   { name: 'Komisi',            sectionId: 'komisi' },
-  { name: 'Bidang Pelayanan',  sectionId: 'bidang' },
+  { name: 'Bidang',            sectionId: 'bidang' },
   { name: 'Berita',            sectionId: 'berita' },
   { name: 'Galeri',            sectionId: 'galeri' },
   { name: 'Laporan Keuangan',  sectionId: 'laporan-keuangan' },
@@ -67,7 +67,7 @@ export const EXPLORE_LINKS: NavLink[] = [
   { name: 'Tentang Kami',        sectionId: 'tentang' },
   { name: 'Jadwal Gereja',        sectionId: 'jadwal' },
   { name: 'Komisi',               sectionId: 'komisi' },
-  { name: 'Bidang Pelayanan',     sectionId: 'bidang' },
+  { name: 'Bidang',               sectionId: 'bidang' },
   { name: 'Berita',               sectionId: 'berita' },
   { name: 'Galeri',               sectionId: 'galeri' },
   { name: 'Laporan Keuangan',     sectionId: 'laporan-keuangan' },
@@ -113,7 +113,7 @@ export function useLandingNavigation() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        // ⛔ Skip observer updates during manual scroll animation (~600ms setelah klik)
+        // Skip observer updates during manual scroll animation (~600ms setelah klik)
         // Mencegah observer override activeSection kembali ke section LAMA
         // saat user baru saja klik navbar dan scroll animasi sedang berjalan.
         if (Date.now() - lastManualActivationRef.current < 600) {

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, User, ChevronRight, Search, ListFilter, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, User, ChevronRight, Search, ListFilter, ChevronDown, CalendarDays, Church, HeartHandshake, AlertTriangle } from 'lucide-react'
 import { JadwalPageSkeleton } from '@/components/PageSkeleton'
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
 import ExploreNav from '@/components/ExploreNav'
@@ -13,9 +13,11 @@ import type { JadwalIbadah, JadwalKomisi } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-const HARI_ICON: Record<string, string> = {
-  Senin: '📅', Selasa: '📅', Rabu: '📅', Kamis: '📅',
-  Jumat: '📅', Sabtu: '📅', Minggu: '⛪',
+const HARI_ICON: Record<string, ReactNode> = {
+  Senin: <CalendarDays size={22} className="text-gold-600" />, Selasa: <CalendarDays size={22} className="text-gold-600" />,
+  Rabu: <CalendarDays size={22} className="text-gold-600" />, Kamis: <CalendarDays size={22} className="text-gold-600" />,
+  Jumat: <CalendarDays size={22} className="text-gold-600" />, Sabtu: <CalendarDays size={22} className="text-gold-600" />,
+  Minggu: <Church size={22} className="text-gold-600" />,
 }
 
 /** Filter kategori jadwal — semua / hanya ibadah / hanya komisi. */
@@ -242,7 +244,7 @@ export default function JadwalPage() {
           {error && !loading && (
             <div className="bg-white border border-red-200 rounded-2xl p-7">
               <div className="flex items-start gap-4">
-                <span className="text-3xl flex-shrink-0">⚠️</span>
+                <AlertTriangle size={32} className="text-red-500 shrink-0" />
                 <div>
                   <p className="text-red-700 font-bold text-lg">Gagal Memuat Jadwal</p>
                   <p className="text-red-500 mt-1 text-sm">{error}</p>
@@ -260,7 +262,7 @@ export default function JadwalPage() {
           {/* Empty (kedua section kosong) */}
           {!loading && !error && totalResults === 0 && (
             <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
-              <p className="text-6xl mb-5">📅</p>
+              <CalendarDays size={56} className="mx-auto mb-5 text-ink-200" />
               <p className="text-ink-950 font-bold text-2xl">
                 {emptyTitle}
               </p>
@@ -287,7 +289,7 @@ export default function JadwalPage() {
               {showIbadah && (
               <section aria-label="Jadwal Ibadah">
                 <div className="flex items-center gap-3 mb-6">
-                  <span className="text-2xl">⛪</span>
+                  <Church size={24} className="text-gold-600" />
                   <h2 className="font-display font-bold text-ink-950 text-2xl">Jadwal Ibadah</h2>
                   <span className="px-3 py-1 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
                     {ibadahFiltered.length} jadwal
@@ -309,7 +311,7 @@ export default function JadwalPage() {
                       transition={{ duration: 0.6, delay: groupIdx * 0.08, ease }}
                     >
                       <div className="flex items-center gap-3 mb-5">
-                        <span className="text-2xl">{HARI_ICON[hari] ?? '📅'}</span>
+                        <span className="flex items-center">{HARI_ICON[hari] ?? <CalendarDays size={22} className="text-gold-600" />}</span>
                         <h3 className="text-xl font-bold text-ink-950">{hari}</h3>
                         <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
                           {items.length} jadwal
@@ -374,7 +376,7 @@ export default function JadwalPage() {
               {showKomisi && (
               <section aria-label="Jadwal Komisi" className={showIbadah ? 'pt-8 border-t border-ivory-200' : ''}>
                 <div className="flex items-center gap-3 mb-6">
-                  <span className="text-2xl">🕊️</span>
+                  <HeartHandshake size={24} className="text-gold-600" />
                   <h2 className="font-display font-bold text-ink-950 text-2xl">Jadwal Komisi</h2>
                   <span className="px-3 py-1 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
                     {komisiFiltered.length} jadwal
@@ -403,7 +405,7 @@ export default function JadwalPage() {
                       transition={{ duration: 0.6, delay: groupIdx * 0.08, ease }}
                     >
                       <div className="flex items-center gap-3 mb-5">
-                        <span className="text-2xl">{HARI_ICON[hari] ?? '📅'}</span>
+                        <span className="flex items-center">{HARI_ICON[hari] ?? <CalendarDays size={22} className="text-gold-600" />}</span>
                         <h3 className="text-xl font-bold text-ink-950">{hari}</h3>
                         <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
                           {items.length} jadwal
@@ -420,8 +422,8 @@ export default function JadwalPage() {
                             >
                               {/* Badge komisi */}
                               <div className="flex items-center gap-2 mb-4">
-                                <span className="inline-flex items-center gap-1.5 font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2.5 py-1 rounded-full bg-ink-100 text-ink-700">
-                                  {k.komisi?.icon ? `${k.komisi.icon} ` : ''}{k.komisi?.nama ?? 'Komisi'}
+                                <span className="inline-flex items-center font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2.5 py-1 rounded-full bg-ink-100 text-ink-700">
+                                  {k.komisi?.nama ?? 'Komisi'}
                                 </span>
                               </div>
 

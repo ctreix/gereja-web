@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Calendar, ChevronRight, AlertTriangle } from 'lucide-react'
+import { Calendar, ChevronRight, AlertTriangle, Megaphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -13,7 +13,7 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 interface NewsItem {
   id: number
   judul: string
-  ringkasan?: string
+  isi_berita?: string
   kategori?: string
   tanggal: string
   thumbnail?: string
@@ -69,7 +69,7 @@ export default function News() {
 
             {displayItems.length === 0 ? (
               <div className="text-center py-16">
-                <div className="text-5xl mb-4">📢</div>
+                <Megaphone size={44} className="mx-auto mb-4 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum Ada Berita</p>
                 <p className="font-sans text-ink-400 text-sm">Berita dan pengumuman gereja akan tampil di sini setelah diterbitkan.</p>
               </div>
@@ -102,8 +102,8 @@ export default function News() {
                           {new Date(featured.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </div>
                         <h3 className="font-display text-white font-bold text-[1.8rem] leading-[1.1] mb-3">{featured.judul}</h3>
-                        {featured.ringkasan && (
-                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.ringkasan}</p>
+                        {featured.isi_berita && (
+                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.isi_berita}</p>
                         )}
                         <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-5 pt-5 border-t border-white/8 group-hover:text-gold-300 transition-colors">
                           Baca <ChevronRight size={12} />
@@ -131,8 +131,8 @@ export default function News() {
                             </span>
                           </div>
                           <h3 className="font-display font-bold text-ink-950 text-base leading-snug group-hover:text-gold-700 transition-colors mb-2">{item.judul}</h3>
-                          {item.ringkasan && (
-                            <p className="font-sans text-ink-500 text-xs leading-relaxed line-clamp-2">{item.ringkasan}</p>
+                          {item.isi_berita && (
+                            <p className="font-sans text-ink-500 text-xs leading-relaxed line-clamp-2">{item.isi_berita}</p>
                           )}
                         </motion.article>
                       </Link>

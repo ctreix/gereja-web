@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, type FormEvent } from 'react'
+import { Wallet } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { formatRupiah } from '@/lib/utils'
@@ -389,7 +390,7 @@ export default function AdminLaporanKeuanganPage() {
 
         <div className="glass overflow-hidden">
           {items.length === 0 ? (
-            <div className="p-8 text-center"><p className="text-4xl mb-3">💰</p><p className="text-ink-500 font-medium">Belum ada laporan keuangan.</p></div>
+            <div className="p-8 text-center"><Wallet size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada laporan keuangan.</p></div>
           ) : (
             <table className="table-admin">
               <thead>

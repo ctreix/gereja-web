@@ -28,8 +28,8 @@ class BeritaController extends Controller
         $validated = $request->validate([
             'judul'     => 'required|string|max:255',
             'kategori'  => 'required|string|max:100',
-            'ringkasan' => 'nullable|string',
-            'tanggal'   => 'required|date',
+            'isi_berita' => 'nullable|string',
+            'tanggal'    => 'required|date',
             'status'    => 'required|in:draft,publish',
         ]);
 
@@ -67,8 +67,8 @@ class BeritaController extends Controller
         $validated = $request->validate([
             'judul'     => 'required|string|max:255',
             'kategori'  => 'required|string|max:100',
-            'ringkasan' => 'nullable|string',
-            'tanggal'   => 'required|date',
+            'isi_berita' => 'nullable|string',
+            'tanggal'    => 'required|date',
             'status'    => 'required|in:draft,publish',
         ]);
 

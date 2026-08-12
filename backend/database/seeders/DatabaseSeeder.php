@@ -46,9 +46,9 @@ class DatabaseSeeder extends Seeder
         );
 
         if ($admin->wasRecentlyCreated) {
-            $this->command?->info('✅ Akun admin berhasil dibuat (username: admin).');
+            $this->command?->info('Akun admin berhasil dibuat (username: admin).');
         } else {
-            $this->command?->info('ℹ️  Akun admin sudah ada (firstOrCreate — tidak duplikat).');
+            $this->command?->info('Akun admin sudah ada (firstOrCreate — tidak duplikat).');
         }
     }
 }

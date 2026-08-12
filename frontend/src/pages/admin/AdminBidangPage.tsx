@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react'
+import { ClipboardList } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
@@ -7,7 +8,7 @@ import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { Bidang, AnggotaBidang } from '@/types'
 
 const defaultForm = {
-  nama: '', ketua: '', deskripsi: '', icon: '', warna: '',
+  nama: '', ketua: '', deskripsi: '', warna: '',
   urutan: 0, status: 'publish' as 'draft' | 'publish',
 }
 
@@ -61,7 +62,7 @@ export default function AdminBidangPage() {
     setEditing(item)
     setForm({
       nama: item.nama, ketua: item.ketua, deskripsi: item.deskripsi || '',
-      icon: item.icon || '', warna: item.warna || '',
+      warna: item.warna || '',
       urutan: item.urutan, status: item.status || 'publish',
     })
     foto.clear()
@@ -80,7 +81,7 @@ export default function AdminBidangPage() {
     try {
       const isUpdate = !!editing
       const fd = createUploadFormData(
-        { nama: form.nama, ketua: form.ketua, deskripsi: form.deskripsi, icon: form.icon, warna: form.warna, urutan: form.urutan, status: form.status },
+        { nama: form.nama, ketua: form.ketua, deskripsi: form.deskripsi, warna: form.warna, urutan: form.urutan, status: form.status },
         'foto', foto.file, isUpdate
       )
       const endpoint = isUpdate ? `/admin/bidang/${editing!.id}` : '/admin/bidang'
@@ -193,8 +194,8 @@ export default function AdminBidangPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between page-header">
           <div>
-            <h1>Bidang Pelayanan</h1>
-            <p>Kelola bidang-bidang pelayanan gereja &bull; {items.length} bidang</p>
+            <h1>Bidang</h1>
+            <p>Kelola bidang-bidang gereja &bull; {items.length} bidang</p>
           </div>
           <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate} className="btn-admin btn-admin-primary">
             {formOpen && !editing ? 'Batal' : '+ Tambah Bidang'}
@@ -225,11 +226,7 @@ export default function AdminBidangPage() {
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi</label>
                 <textarea value={form.deskripsi} onChange={e => set('deskripsi', e.target.value)} rows={3} placeholder="Deskripsi bidang..." className="input-admin" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Ikon (Emoji)</label>
-                  <input type="text" value={form.icon} onChange={e => set('icon', e.target.value)} placeholder="📡" maxLength={2} className="input-admin" />
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Warna</label>
                   <input type="text" value={form.warna} onChange={e => set('warna', e.target.value)} placeholder="#CA9118" className="input-admin" />
@@ -258,7 +255,7 @@ export default function AdminBidangPage() {
         )}
 
         {items.length === 0 ? (
-          <div className="glass p-8 text-center"><p className="text-4xl mb-3">📋</p><p className="text-ink-500 font-medium">Belum ada bidang pelayanan.</p></div>
+          <div className="glass p-8 text-center"><p className="text-ink-500 font-medium">Belum ada bidang.</p></div>
         ) : (
           <div className="space-y-4">
             {items.map(item => (
@@ -268,7 +265,7 @@ export default function AdminBidangPage() {
                     {item.foto ? (
                       <img src={item.foto} alt={item.nama} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-2xl">{item.icon || '📋'}</span>
+                      <ClipboardList size={24} className="text-ink-300" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">

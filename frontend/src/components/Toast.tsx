@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import { CheckCircle2, XCircle, Info, AlertTriangle } from 'lucide-react'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -52,11 +53,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     warning: 'bg-amber-600 border-amber-400 text-white',
   }
 
-  const typeIcons: Record<ToastType, string> = {
-    success: '✅',
-    error: '❌',
-    info: 'ℹ️',
-    warning: '⚠️',
+  const typeIcons: Record<ToastType, ReactNode> = {
+    success: <CheckCircle2 size={20} className="shrink-0" />,
+    error: <XCircle size={20} className="shrink-0" />,
+    info: <Info size={20} className="shrink-0" />,
+    warning: <AlertTriangle size={20} className="shrink-0" />,
   }
 
   return (
@@ -72,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onClick={() => removeToast(t.id)}
             role="alert"
           >
-            <span className="text-lg flex-shrink-0">{typeIcons[t.type]}</span>
+            <span className="flex-shrink-0">{typeIcons[t.type]}</span>
             <p className="text-sm font-medium leading-snug flex-1">{t.message}</p>
             <button
               onClick={(e) => { e.stopPropagation(); removeToast(t.id) }}

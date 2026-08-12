@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react'
+import { Landmark, CalendarDays } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { sortJadwalByHariJam } from '@/lib/utils'
@@ -167,7 +168,7 @@ export default function AdminJadwalKomisiPage() {
 
         {komisiList.length === 0 && (
           <div className="glass p-6 text-center">
-            <p className="text-4xl mb-3">🏛️</p>
+            <Landmark size={40} className="mx-auto mb-3 text-ink-300" />
             <p className="text-ink-600 font-medium text-sm">Belum ada komisi. Tambahkan komisi terlebih dahulu di halaman Komisi agar bisa membuat jadwal komisi.</p>
           </div>
         )}
@@ -181,7 +182,7 @@ export default function AdminJadwalKomisiPage() {
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Komisi</label>
                   <select value={form.komisi_id} onChange={e => set('komisi_id', e.target.value)} required className={`input-admin ${fieldErr('komisi_id') ? '!border-red-400' : ''}`}>
                     <option value="" disabled>Pilih komisi...</option>
-                    {komisiList.map(k => <option key={k.id} value={k.id}>{k.icon ? `${k.icon} ` : ''}{k.nama}</option>)}
+                    {komisiList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
                   </select>
                   {fieldErr('komisi_id') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('komisi_id')}</p>}
                 </div>
@@ -229,7 +230,7 @@ export default function AdminJadwalKomisiPage() {
         )}
 
         {items.length === 0 ? (
-          <div className="glass p-8 text-center"><p className="text-4xl mb-3">📅</p><p className="text-ink-500 font-medium">Belum ada jadwal komisi.</p></div>
+          <div className="glass p-8 text-center"><CalendarDays size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada jadwal komisi.</p></div>
         ) : (
           <div className="glass overflow-hidden">
             <table className="table-admin">
@@ -248,7 +249,7 @@ export default function AdminJadwalKomisiPage() {
                 {items.map(item => (
                   <tr key={item.id}>
                     <td className="font-semibold text-ink-900">
-                      {item.komisi?.icon ? `${item.komisi.icon} ` : ''}{item.komisi?.nama ?? `Komisi #${item.komisi_id}`}
+                      {item.komisi?.nama ?? `Komisi #${item.komisi_id}`}
                     </td>
                     <td className="text-ink-600">{item.nama_kegiatan}</td>
                     <td className="text-ink-600">{item.hari}</td>

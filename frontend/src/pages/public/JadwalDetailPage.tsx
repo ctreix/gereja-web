@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, User, Calendar, Users, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, User, Calendar, Users, ChevronRight, Search } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import SEO from '@/components/SEO'
@@ -60,7 +60,7 @@ export default function JadwalDetailPage() {
         <SEO title="Jadwal Tidak Ditemukan" description="Jadwal ibadah yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
-            <p className="text-6xl mb-5">🔍</p>
+            <Search size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl mb-2">Jadwal Tidak Ditemukan</p>
             <p className="text-ink-400 text-base mb-8">Jadwal ibadah yang Anda cari tidak tersedia atau telah dihapus.</p>
             <Link to="/jadwal" className="btn-admin btn-admin-primary">
@@ -217,7 +217,7 @@ export default function JadwalDetailPage() {
                       </p>
                       <p className="font-sans text-ink-500 text-sm mt-1">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-ink-700">
-                          {k.komisi?.icon ? `${k.komisi.icon} ` : ''}{k.komisi?.nama ?? 'Komisi'}
+                          {k.komisi?.nama ?? 'Komisi'}
                         </span>
                         {' • '}{k.jam_mulai.slice(0, 5)} WIB{k.lokasi ? ` • ${k.lokasi}` : ''}
                       </p>

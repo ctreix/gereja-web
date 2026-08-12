@@ -78,6 +78,24 @@ Catatan:
 Pastikan `backend/` bersih dari artefak lokal: `vendor/`, `.env`, `storage/logs/*`
 (tidak ikut upload). Jika memakai git, `composer.lock` ikut ter-upload (wajib).
 
+### 3.3 Ganti foto hero landing (opsional)
+
+Foto hero diambil dari **`frontend/public/assets/hero.png`** — ganti file ini
+(nama harus tetap `hero.png`). Varian terkompresi `hero.avif` & `hero.webp`
+dihasilkan **otomatis** oleh `scripts/optimize-hero.mjs` saat build
+(hook `prebuild`), jadi cukup:
+
+```bash
+cd frontend
+# 1. Timpa frontend/public/assets/hero.png dengan foto baru
+npm run optimize:hero    # atau langsung: npm run build (varian ikut ter-generate)
+```
+
+Tidak ada kode yang perlu diubah (`Hero.tsx` memakai `<picture>` otomatis).
+Cara deploy: upload `dist/` seperti biasa, atau cukup 3 file
+`hero.{png,avif,webp}` dari `dist/assets/` ke folder assets di server.
+Tips foto & detail lengkap: [`frontend/HERO.md`](./frontend/HERO.md).
+
 ---
 
 ## 4. Upload ke Hostinger (hPanel / FTP)
@@ -248,6 +266,27 @@ cd frontend
 VITE_API_BASE_URL=https://api.example.com VITE_PUBLIC_SITE_URL=https://gereja.example.com npm run build
 # upload dist/ → public_html (dan folder admin, rename admin.html → index.html)
 ```
+
+### Catatan update tertentu (history)
+
+**2026-08-12 — Kolom berita `ringkasan` → `isi_berita`**
+
+Kolom isi berita di-rename menjadi `isi_berita`. Prosesnya otomatis lewat
+migration pengaman `2026_08_12_000003_rename_ringkasan_to_isi_berita_if_exists_on_beritas_table`:
+
+- **Fresh install** (server baru): `create_beritas_table` sudah membuat kolom
+  `isi_berita` langsung — migration pengaman no-op (tidak melakukan apa-apa).
+- **Database lama** (sudah ter-deploy): kolom masih `ringkasan` — migration
+  pengaman otomatis me-rename saat `php artisan migrate --force` dijalankan.
+
+Tidak perlu SQL manual di server. **Backup database dulu sebelum migrate**
+pada database lama (lihat catatan keamanan bagian 9).
+
+Jika update ini sudah pernah dijalankan sebelumnya (kolom sudah `isi_berita`),
+migration pengaman tetap aman dijalankan ulang — kondisi di-cek per kolom.
+
+Jangan pernah me-rename/drop kolom `beritas` secara manual di production
+jika migration resmi ini tidak ikut ter-deploy, agar tidak ada drift schema.
 
 ---
 

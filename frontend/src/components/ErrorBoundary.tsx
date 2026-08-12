@@ -1,4 +1,5 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react'
+import { AlertTriangle } from 'lucide-react'
 
 interface Props {
   children: ReactNode
@@ -33,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen flex items-center justify-center p-8 bg-slate-950">
           <div className="glass max-w-lg w-full p-8 text-center">
-            <div className="text-6xl mb-6">💥</div>
+            <AlertTriangle size={56} className="mx-auto mb-6 text-amber-400" />
             <h1 className="text-2xl font-bold text-white mb-3">Terjadi Kesalahan</h1>
             <p className="text-slate-400 text-base mb-6 leading-relaxed">
               Maaf, terjadi kesalahan yang tidak terduga. Silakan muat ulang halaman atau coba lagi nanti.

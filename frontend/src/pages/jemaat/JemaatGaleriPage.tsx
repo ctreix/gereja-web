@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Image as ImageIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
@@ -19,7 +19,7 @@ function AlbumCard({ album, index, kaitan }: {
   album: GaleriAlbum
   index: number
   /** Entitas yang dikaitkan (Komisi/Bidang) — badge pada kartu */
-  kaitan: { type: 'komisi' | 'bidang'; nama: string; icon?: string | null } | null
+  kaitan: { type: 'komisi' | 'bidang'; nama: string } | null
 }) {
   return (
     <Link to={`/galeri/${album.id}`} className="block">
@@ -41,7 +41,7 @@ function AlbumCard({ album, index, kaitan }: {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <span className="text-5xl opacity-30">🖼️</span>
+              <ImageIcon size={44} className="text-ink-300 opacity-30" />
             </div>
           )}
           {/* Photo count badge */}
@@ -68,8 +68,8 @@ function AlbumCard({ album, index, kaitan }: {
             </p>
           )}
           {kaitan && (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium mt-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
-              {kaitan.icon || (kaitan.type === 'komisi' ? '🕊️' : '📋')} {kaitan.nama}
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium mt-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
+              {kaitan.nama}
             </span>
           )}
           <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-4 opacity-0 group-hover:opacity-100 transition-all duration-300">
@@ -142,9 +142,9 @@ export default function GaleriPage() {
 
   /** Entitas (Komisi/Bidang) yang dikaitkan ke album — untuk badge kartu. */
   const getKaitan = useMemo(() => {
-    const komisiMap = new Map(komisiList.map(k => [k.id, { nama: k.nama, icon: k.icon }]))
-    const bidangMap = new Map(bidangList.map(b => [b.id, { nama: b.nama, icon: b.icon }]))
-    return (album: GaleriAlbum): { type: 'komisi' | 'bidang'; nama: string; icon?: string | null } | null => {
+    const komisiMap = new Map(komisiList.map(k => [k.id, { nama: k.nama }]))
+    const bidangMap = new Map(bidangList.map(b => [b.id, { nama: b.nama }]))
+    return (album: GaleriAlbum): { type: 'komisi' | 'bidang'; nama: string } | null => {
       if (album.komisi_id) {
         const k = komisiMap.get(album.komisi_id)
         if (k) return { type: 'komisi', ...k }
@@ -223,7 +223,7 @@ export default function GaleriPage() {
         {/* Empty */}
         {!loading && albums.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
-            <p className="text-6xl mb-5">🖼️</p>
+            <ImageIcon size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada album galeri</p>
             <p className="text-ink-400 mt-3 text-lg">
               Foto kegiatan gereja akan tampil di sini setelah diterbitkan oleh pengurus.

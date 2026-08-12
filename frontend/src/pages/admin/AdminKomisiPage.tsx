@@ -6,8 +6,7 @@ import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks
 import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { Komisi } from '@/types'
 
-const ICON_OPTIONS = ['🔥', '🌸', '🕊️', '⭐', '🎵', '❤️', '👏', '✝️', '🌿', '🎭', '📖', '👑']
-const defaultForm = { nama: '', icon: '✝️', warna: '', border: '', badge: '', deskripsi: '', profil: '', status: 'publish' }
+const defaultForm = { nama: '', warna: '', border: '', badge: '', deskripsi: '', profil: '', status: 'publish' }
 
 export default function AdminKomisiPage() {
   const [items, setItems] = useState<Komisi[]>([])
@@ -43,7 +42,7 @@ export default function AdminKomisiPage() {
     setForm(f => ({ ...f, [k]: v }))
   }
   const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors(); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, icon: item.icon, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); clearFieldErrors(); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); clearFieldErrors(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -56,7 +55,7 @@ export default function AdminKomisiPage() {
     try {
       const isUpdate = !!editing
       const fd = createUploadFormData(
-        { nama: form.nama, icon: form.icon, warna: form.warna, border: form.border, badge: form.badge, deskripsi: form.deskripsi, profil: form.profil, status: form.status },
+        { nama: form.nama, warna: form.warna, border: form.border, badge: form.badge, deskripsi: form.deskripsi, profil: form.profil, status: form.status },
         'foto',
         foto.file,
         isUpdate
@@ -94,7 +93,7 @@ export default function AdminKomisiPage() {
         <div className="flex items-center justify-between page-header">
           <div>
             <h1>Komisi & Bidang</h1>
-            <p>Kelola komisi dan bidang pelayanan gereja &bull; {items.length} komisi</p>
+            <p>Kelola komisi dan bidang gereja &bull; {items.length} komisi</p>
           </div>
           <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate} className="btn-admin btn-admin-primary">
             {formOpen && !editing ? 'Batal' : '+ Tambah Komisi'}
@@ -108,17 +107,6 @@ export default function AdminKomisiPage() {
           <div className="glass p-6">
             <h2 className="font-display font-bold text-ink-950 text-lg mb-5">{editing ? 'Edit Komisi' : 'Tambah Komisi Baru'}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-2">Pilih Ikon</label>
-                <div className="flex flex-wrap gap-2">
-                  {ICON_OPTIONS.map(ic => (
-                    <button key={ic} type="button" onClick={() => set('icon', ic)}
-                      className={`w-10 h-10 rounded-xl text-xl transition-all duration-200 ${form.icon === ic ? 'bg-gold-600 text-white ring-2 ring-gold-400 shadow-[0_2px_8px_rgba(202,145,24,0.3)]' : 'bg-ivory-100 hover:bg-ivory-200 text-ink-600 border border-ivory-200'}`}>{ic}</button>
-                  ))}
-                  <input type="text" value={form.icon} onChange={e => set('icon', e.target.value)} placeholder="Emoji" maxLength={2}
-                    className="w-24 px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-200 text-ink-900 text-center focus:outline-none focus:border-gold-500" />
-                </div>
-              </div>
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Nama Komisi</label>
                 <input type="text" value={form.nama} onChange={e => set('nama', e.target.value)} required placeholder="Komisi Pemuda / Tim Musik / dll." className={`input-admin ${fieldErr('nama') ? '!border-red-400' : ''}`} />
@@ -159,13 +147,12 @@ export default function AdminKomisiPage() {
         )}
 
         {items.length === 0 ? (
-          <div className="glass p-8 text-center"><p className="text-4xl mb-3">🏛️</p><p className="text-ink-500 font-medium">Belum ada komisi. Klik "+ Tambah Komisi" untuk memulai.</p></div>
+          <div className="glass p-8 text-center"><p className="text-ink-500 font-medium">Belum ada komisi. Klik "+ Tambah Komisi" untuk memulai.</p></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map(item => (
               <div key={item.id} className="glass p-6 hover:shadow-[0_8px_28px_rgba(18,18,17,0.07)] transition-shadow duration-300">
                 <div className="flex items-start justify-between mb-4">
-                  <span className="text-4xl">{item.icon}</span>
                   <div className="flex gap-1.5">
                     <button onClick={() => openEdit(item)} className="btn-admin btn-admin-ghost btn-admin-sm">Edit</button>
                     <button onClick={() => handleDelete(item.id)} className="btn-admin btn-admin-danger btn-admin-sm">Hapus</button>

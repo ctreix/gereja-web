@@ -28,14 +28,31 @@ interface NavItem {
   icon: ReactNode
 }
 
+/**
+ * Urutan menu admin DISAMAKAN dengan urutan menu landing page
+ * (NAV_LINKS di useLandingNavigation.ts) agar admin tidak bingung.
+ *
+ * Mapping landing → admin:
+ *  - Home             → Dashboard
+ *  - Tentang Kami     → Pengurus
+ *  - Jadwal Gereja    → Jadwal Ibadah, Jadwal Komisi
+ *  - Komisi           → Komisi
+ *  - Bidang Pelayanan → Bidang
+ *  - Berita           → Berita
+ *  - Galeri           → Galeri
+ *  - Laporan Keuangan → Laporan Keuangan
+ *  - Kontak           → Informasi Gereja (kontak & lokasi) — paling bawah,
+ *                       mengikuti posisi section Kontak di landing page
+ *  - (tanpa padanan)  → Member (diletakkan sebelum Informasi Gereja)
+ */
 const adminNav: NavItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: <LayoutDashboard size={17} /> },
-  { label: 'Berita', to: '/admin/berita', icon: <Newspaper size={17} /> },
+  { label: 'Pengurus', to: '/admin/pengurus', icon: <UserCheck size={17} /> },
   { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: <CalendarDays size={17} /> },
   { label: 'Jadwal Komisi', to: '/admin/jadwal-komisi', icon: <CalendarClock size={17} /> },
-  { label: 'Pengurus', to: '/admin/pengurus', icon: <UserCheck size={17} /> },
   { label: 'Komisi', to: '/admin/komisi', icon: <Building2 size={17} /> },
   { label: 'Bidang', to: '/admin/bidang', icon: <LayoutList size={17} /> },
+  { label: 'Berita', to: '/admin/berita', icon: <Newspaper size={17} /> },
   { label: 'Galeri', to: '/admin/galeri', icon: <Images size={17} /> },
   { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: <Wallet size={17} /> },
   { label: 'Member', to: '/admin/member', icon: <Users size={17} /> },

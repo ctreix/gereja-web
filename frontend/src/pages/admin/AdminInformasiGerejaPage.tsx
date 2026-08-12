@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Phone, MapPin, Globe } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import InputField from '@/components/InputField'
 import api, { getApiError } from '@/lib/api'
@@ -68,7 +69,7 @@ export default function AdminInformasiGerejaPage() {
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Kontak */}
           <section className="glass p-6 space-y-5">
-            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">📞 Kontak</h2>
+            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2"><Phone size={17} className="text-gold-600" /> Kontak</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField id="ig-alamat" label="Alamat" size="md" value={form.alamat} onChange={v => update('alamat', v)} />
               <InputField id="ig-whatsapp" label="WhatsApp" size="md" value={form.whatsapp} onChange={v => update('whatsapp', v)} placeholder="+62 812-3456-7890" />
@@ -80,14 +81,14 @@ export default function AdminInformasiGerejaPage() {
 
           {/* Lokasi */}
           <section className="glass p-6 space-y-5">
-            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">📍 Lokasi</h2>
+            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2"><MapPin size={17} className="text-gold-600" /> Lokasi</h2>
             <InputField id="ig-google_maps" label="Google Maps URL" size="md" value={form.google_maps} onChange={v => update('google_maps', v)} placeholder="https://maps.google.com/..." />
             <p className="text-ink-400 text-xs">URL Google Maps (bisa langsung di-embed sebagai peta).</p>
           </section>
 
           {/* Media Sosial */}
           <section className="glass p-6 space-y-5">
-            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2">🌐 Media Sosial</h2>
+            <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2"><Globe size={17} className="text-gold-600" /> Media Sosial</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField id="ig-instagram" label="Instagram" size="md" value={form.instagram} onChange={v => update('instagram', v)} placeholder="https://instagram.com/..." />
               <InputField id="ig-facebook" label="Facebook" size="md" value={form.facebook} onChange={v => update('facebook', v)} placeholder="https://facebook.com/..." />

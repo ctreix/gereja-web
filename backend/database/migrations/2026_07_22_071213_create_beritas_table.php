@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('judul');
             $table->string('kategori');
-            $table->text('ringkasan')->nullable();
+            $table->text('isi_berita')->nullable();
             $table->date('tanggal');
             $table->enum('status', ['draft', 'publish'])->default('draft');
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();

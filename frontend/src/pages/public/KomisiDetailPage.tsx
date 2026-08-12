@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users, Clock } from 'lucide-react'
+import { ArrowLeft, Info, Users, Clock, Search, Handshake } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoKegiatan from '@/components/FotoKegiatan'
@@ -44,7 +44,7 @@ export default function KomisiDetailPage() {
         <SEO title="Komisi Tidak Ditemukan" description="Komisi yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
-            <p className="text-6xl mb-5">🔍</p>
+            <Search size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl mb-2">Komisi Tidak Ditemukan</p>
             <p className="text-ink-400 text-base mb-8">Komisi yang Anda cari tidak tersedia atau telah dihapus.</p>
             <Link to="/komisi" className="btn-admin btn-admin-primary">
@@ -128,7 +128,7 @@ export default function KomisiDetailPage() {
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                 />
               ) : (
-                <span className="text-5xl md:text-6xl">{item.icon || '✝️'}</span>
+                <Handshake size={40} className="text-white/60" />
               )}
             </motion.div>
 
@@ -142,7 +142,7 @@ export default function KomisiDetailPage() {
               >
                 <span className="h-px w-6 bg-gold-500/50" />
                 <span className="font-sans text-gold-400 text-[10px] font-bold tracking-[0.38em] uppercase">
-                  Komisi & Pelayanan
+                  Komisi
                 </span>
                 {item.badge && (
                   <>

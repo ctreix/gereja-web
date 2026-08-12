@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users } from 'lucide-react'
+import { ArrowLeft, Info, Users, Search, ClipboardList } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoKegiatan from '@/components/FotoKegiatan'
@@ -39,7 +39,7 @@ export default function BidangDetailPage() {
         <SEO title="Bidang Tidak Ditemukan" description="Bidang yang Anda cari tidak tersedia atau telah dihapus." noIndex />
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="text-center max-w-md">
-            <p className="text-6xl mb-5">🔍</p>
+            <Search size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl mb-2">Bidang Tidak Ditemukan</p>
             <p className="text-ink-400 text-base mb-8">Bidang yang Anda cari tidak tersedia atau telah dihapus.</p>
             <Link to="/bidang" className="btn-admin btn-admin-primary">← Kembali ke Bidang</Link>
@@ -87,7 +87,7 @@ export default function BidangDetailPage() {
                 <img src={getImageUrl(item.foto)!} alt={item.nama} className="w-full h-full object-cover"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
               ) : (
-                <span className="text-5xl md:text-6xl">{item.icon || '📋'}</span>
+                <ClipboardList size={40} className="text-white/60" />
               )}
             </motion.div>
 
@@ -96,7 +96,7 @@ export default function BidangDetailPage() {
                 className="flex items-center gap-3 mb-3"
               >
                 <span className="h-px w-6 bg-gold-500/50" />
-                <span className="font-sans text-gold-400 text-[10px] font-bold tracking-[0.38em] uppercase">Bidang Pelayanan</span>
+                <span className="font-sans text-gold-400 text-[10px] font-bold tracking-[0.38em] uppercase">Bidang</span>
               </motion.div>
               <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.2, ease }}
                 className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em]"

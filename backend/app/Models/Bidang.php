@@ -12,7 +12,6 @@ class Bidang extends Model
         'foto',
         'ketua',
         'deskripsi',
-        'icon',
         'warna',
         'urutan',
         'status',

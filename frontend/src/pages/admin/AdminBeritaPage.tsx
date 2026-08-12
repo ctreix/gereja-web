@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react'
+import { Newspaper } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
@@ -9,7 +10,7 @@ interface Berita {
   id: number
   judul: string
   kategori: string
-  ringkasan: string
+  isi_berita: string
   thumbnail?: string | null
   tanggal: string
   status: 'draft' | 'publish'
@@ -18,7 +19,7 @@ interface Berita {
 
 const KATEGORI = ['Pengumuman', 'Event', 'Sosial', 'Misi', 'Lainnya']
 const defaultForm = {
-  judul: '', kategori: 'Pengumuman', ringkasan: '',
+  judul: '', kategori: 'Pengumuman', isi_berita: '',
   tanggal: new Date().toISOString().slice(0, 10),
   status: 'draft' as 'draft' | 'publish',
 }
@@ -44,7 +45,7 @@ export default function AdminBeritaPage() {
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
   const openCreate = () => { setEditing(null); setForm(defaultForm); thumbnail.clear(); setFormOpen(true) }
-  const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, ringkasan: item.ringkasan, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
+  const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, isi_berita: item.isi_berita, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -57,7 +58,7 @@ export default function AdminBeritaPage() {
     try {
       const isUpdate = !!editing
       const fd = createUploadFormData(
-        { judul: form.judul, kategori: form.kategori, ringkasan: form.ringkasan, tanggal: form.tanggal, status: form.status },
+        { judul: form.judul, kategori: form.kategori, isi_berita: form.isi_berita, tanggal: form.tanggal, status: form.status },
         'thumbnail',
         thumbnail.file,
         isUpdate
@@ -135,8 +136,8 @@ export default function AdminBeritaPage() {
                 </div>
               </div>
               <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Ringkasan</label>
-                <textarea value={form.ringkasan} onChange={e => set('ringkasan', e.target.value)} required rows={4} placeholder="Isi ringkasan berita..." className="input-admin" />
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Isi Berita</label>
+                <textarea value={form.isi_berita} onChange={e => set('isi_berita', e.target.value)} required rows={4} placeholder="Isi berita..." className="input-admin" />
               </div>
               <UploadField
                 label="Thumbnail (opsional)"
@@ -157,7 +158,7 @@ export default function AdminBeritaPage() {
 
         <div className="glass overflow-hidden">
           {items.length === 0 ? (
-            <div className="p-8 text-center"><p className="text-4xl mb-3">📰</p><p className="text-ink-500 font-medium">Belum ada berita. Klik "+ Tambah Berita" untuk memulai.</p></div>
+            <div className="p-8 text-center"><Newspaper size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada berita. Klik "+ Tambah Berita" untuk memulai.</p></div>
           ) : (
             <table className="table-admin">
               <thead>
@@ -174,7 +175,7 @@ export default function AdminBeritaPage() {
                   <tr key={item.id}>
                     <td>
                       <p className="font-semibold text-ink-900">{item.judul}</p>
-                      <p className="text-ink-400 text-xs mt-0.5 max-w-sm truncate">{item.ringkasan}</p>
+                      <p className="text-ink-400 text-xs mt-0.5 max-w-sm truncate">{item.isi_berita}</p>
                     </td>
                     <td><span className="badge-admin bg-gold-50 text-gold-700 border border-gold-200">{item.kategori}</span></td>
                     <td className="text-ink-400">{new Date(item.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</td>

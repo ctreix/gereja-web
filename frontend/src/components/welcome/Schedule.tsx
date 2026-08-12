@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Clock, MapPin, ChevronRight, AlertTriangle } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Clock, MapPin, ChevronRight, AlertTriangle, Church, HeartHandshake, CalendarDays } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -27,10 +27,10 @@ function getTag(name: string): string {
 }
 
 /** Baris header kecil untuk sub-blok (Ibadah / Komisi) di dalam section. */
-function SubHeader({ icon, title }: { icon: string; title: string }) {
+function SubHeader({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-2.5 mb-5">
-      <span className="text-lg leading-none">{icon}</span>
+      <span className="text-lg leading-none text-gold-600">{icon}</span>
       <h3 className="font-display font-bold text-ink-950 text-lg">{title}</h3>
       <span className="h-px flex-1 bg-ivory-200" />
     </div>
@@ -87,14 +87,14 @@ export default function Schedule() {
 
             {items.length === 0 && komisiItems.length === 0 ? (
               <div className="text-center py-16">
-                <div className="text-5xl mb-4">🕊️</div>
+                <CalendarDays size={44} className="mx-auto mb-4 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum Ada Jadwal Gereja</p>
                 <p className="font-sans text-ink-400 text-sm">Jadwal ibadah dan kegiatan komisi akan tampil di sini setelah ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
               <>
                 {/* ── Sub-blok: Jadwal Ibadah ── */}
-                <SubHeader icon="⛪" title="Jadwal Ibadah" />
+                <SubHeader icon={<Church size={20} />} title="Jadwal Ibadah" />
                 {items.length === 0 ? (
                   <div className="p-8 rounded-2xl bg-white border border-ivory-200 text-center">
                     <p className="font-sans text-ink-400 text-sm">Belum ada jadwal ibadah.</p>
@@ -142,7 +142,7 @@ export default function Schedule() {
                 )}
 
                 {/* ── Sub-blok: Jadwal Komisi ── */}
-                <SubHeader icon="🕊️" title="Jadwal Komisi" />
+                <SubHeader icon={<HeartHandshake size={20} />} title="Jadwal Komisi" />
                 {komisiItems.length === 0 ? (
                   <div className="p-8 rounded-2xl bg-white border border-ivory-200 text-center">
                     <p className="font-sans text-ink-400 text-sm">Belum ada jadwal komisi.</p>
@@ -164,8 +164,8 @@ export default function Schedule() {
                               <div className="w-px bg-ivory-200 shrink-0" />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1.5">
-                                  <span className="inline-flex items-center gap-1 font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2 py-0.5 rounded-full bg-ink-100 text-ink-700">
-                                    {k.komisi?.icon ? `${k.komisi.icon} ` : ''}{k.komisi?.nama ?? 'Komisi'}
+                                  <span className="inline-flex items-center font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-2 py-0.5 rounded-full bg-ink-100 text-ink-700">
+                                    {k.komisi?.nama ?? 'Komisi'}
                                   </span>
                                 </div>
                                 <h3 className="font-display font-bold text-ink-950 text-[1.15rem] leading-snug mb-4">{k.nama_kegiatan}</h3>

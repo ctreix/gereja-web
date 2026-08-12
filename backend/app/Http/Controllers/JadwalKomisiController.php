@@ -18,7 +18,7 @@ class JadwalKomisiController extends Controller
      */
     public function index(): JsonResponse
     {
-        $query = JadwalKomisi::with('komisi:id,nama,icon')
+        $query = JadwalKomisi::with('komisi:id,nama')
             ->orderBy('hari', 'asc')
             ->orderBy('jam_mulai', 'asc');
 
@@ -70,7 +70,7 @@ class JadwalKomisiController extends Controller
 
         return response()->json([
             'message' => 'Jadwal komisi berhasil ditambahkan!',
-            'data'    => $jadwal->load('komisi:id,nama,icon'),
+            'data'    => $jadwal->load('komisi:id,nama'),
         ], 201);
     }
 
@@ -79,7 +79,7 @@ class JadwalKomisiController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $jadwal = JadwalKomisi::with('komisi:id,nama,icon')->findOrFail($id);
+        $jadwal = JadwalKomisi::with('komisi:id,nama')->findOrFail($id);
 
         // Public: hanya boleh lihat yang published
         // Admin: bisa lihat draft
@@ -133,7 +133,7 @@ class JadwalKomisiController extends Controller
 
         return response()->json([
             'message' => 'Jadwal komisi berhasil diperbarui!',
-            'data'    => $jadwal->load('komisi:id,nama,icon'),
+            'data'    => $jadwal->load('komisi:id,nama'),
         ]);
     }
 

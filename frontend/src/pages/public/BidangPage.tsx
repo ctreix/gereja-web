@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
@@ -23,8 +23,8 @@ const GRADIENTS = [
 
 export default function BidangPage() {
   useEffect(() => {
-    document.title = `Bidang Pelayanan - ${BRAND_SHORT}`
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Bidang-bidang pelayanan di Gereja DSCM Batu.')
+    document.title = `Bidang - ${BRAND_SHORT}`
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Bidang-bidang di Gereja DSCM Batu.')
   }, [])
 
   const [items, setItems] = useState<Bidang[]>([])
@@ -71,7 +71,7 @@ export default function BidangPage() {
             className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em] mb-5"
             style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
           >
-            Bidang <em className="italic gold-shimmer not-italic">Pelayanan</em>
+            Bidang
           </motion.h1>
 
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3, ease }}
@@ -88,9 +88,9 @@ export default function BidangPage() {
 
         {!loading && items.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
-            <p className="text-6xl mb-5">📋</p>
+            <ClipboardList size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada data bidang</p>
-            <p className="text-ink-400 mt-3 text-lg">Informasi bidang pelayanan akan tampil di sini setelah diinput oleh pengurus gereja.</p>
+            <p className="text-ink-400 mt-3 text-lg">Informasi bidang akan tampil di sini setelah diinput oleh pengurus gereja.</p>
           </div>
         )}
 
@@ -117,8 +117,8 @@ export default function BidangPage() {
                     <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-3xl transition-colors duration-500" />
 
                     <div className="absolute inset-0 flex flex-col justify-end p-8">
-                      <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1">
-                        {item.icon || '📋'}
+                      <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1 text-white/60">
+                        <ClipboardList size={40} />
                       </div>
                       <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
                       <h3 className="font-display text-white font-bold leading-tight mb-2 group-hover:text-gold-300 transition-colors" style={{ fontSize: '1.45rem' }}>

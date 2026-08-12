@@ -11,7 +11,7 @@ class Berita extends Model
         'judul',
         'kategori',
         'thumbnail',
-        'ringkasan',
+        'isi_berita',
         'tanggal',
         'status',
         'user_id',

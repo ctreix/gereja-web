@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, AlertTriangle } from 'lucide-react'
+import { ChevronRight, AlertTriangle, Camera, Image as ImageIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -52,7 +52,7 @@ export default function Gallery() {
 
             {count === 0 ? (
               <div className="text-center py-16">
-                <div className="text-5xl mb-4">📸</div>
+                <Camera size={44} className="mx-auto mb-4 text-white/30" />
                 <p className="font-display font-bold text-white text-xl mb-2">Belum Ada Galeri</p>
                 <p className="font-sans text-white/40 text-sm">Foto dan momen kebersamaan akan tampil di sini setelah ditambahkan.</p>
               </div>
@@ -80,7 +80,7 @@ export default function Gallery() {
                               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
                           ) : (
                             <div className="absolute inset-0 bg-ivory-100 flex items-center justify-center">
-                              <span className="text-5xl opacity-20">🖼️</span>
+                              <ImageIcon size={44} className="text-ink-200" />
                             </div>
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/18 to-transparent" />

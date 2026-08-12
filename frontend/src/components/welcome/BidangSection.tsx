@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight, Users } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardList, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -28,7 +28,7 @@ export default function BidangSection() {
   useEffect(() => {
     api.get<Bidang[]>('/bidang')
       .then(res => setItems(res.data))
-      .catch(() => setError('Gagal memuat bidang pelayanan.'))
+      .catch(() => setError('Gagal memuat bidang.'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -48,7 +48,7 @@ export default function BidangSection() {
 
             <FadeUp className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
               <div>
-                <Label>Bidang Pelayanan</Label>
+                <Label>Bidang</Label>
                 <h2 className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]" style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}>
                   Bidang <em className="italic gold-text not-italic">Kami</em>
                 </h2>
@@ -60,9 +60,9 @@ export default function BidangSection() {
 
             {displayItems.length === 0 ? (
               <div className="text-center py-16">
-                <div className="text-5xl mb-4">📋</div>
+                <ClipboardList size={44} className="mx-auto mb-4 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum Ada Bidang</p>
-                <p className="font-sans text-ink-400 text-sm">Informasi bidang pelayanan akan segera ditambahkan oleh pengurus gereja.</p>
+                <p className="font-sans text-ink-400 text-sm">Informasi bidang akan segera ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
               <>
@@ -93,7 +93,7 @@ export default function BidangSection() {
                           <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/22 rounded-3xl transition-colors duration-500" />
                           <div className="absolute inset-0 flex flex-col justify-end p-8">
                             <div className="text-4xl mb-5 transition-transform duration-500 group-hover:scale-110 group-hover:-translate-y-1">
-                              {item.icon || '📋'}
+                              <ClipboardList size={40} className="text-white/60" />
                             </div>
                             <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
                             <h3 className="font-display text-white font-bold leading-tight mb-2 group-hover:text-gold-300 transition-colors" style={{ fontSize: '1.45rem' }}>

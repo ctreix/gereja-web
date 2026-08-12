@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('beritas', function (Blueprint $table) {
             if (!Schema::hasColumn('beritas', 'thumbnail')) {
-                $table->string('thumbnail', 500)->nullable()->after('ringkasan');
+                $table->string('thumbnail', 500)->nullable()->after('isi_berita');
             }
         });
     }

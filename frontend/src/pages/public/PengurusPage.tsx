@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
@@ -124,7 +124,7 @@ export default function PengurusPage() {
 
         {!loading && kelompok.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
-            <p className="text-6xl mb-5">👥</p>
+            <Users size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada data pengurus</p>
             <p className="text-ink-400 mt-3 text-lg">
               Informasi pengurus dan tim pelayanan akan tampil di sini setelah ditambahkan oleh pengurus gereja.

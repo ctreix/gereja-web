@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react'
+import { Users } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
@@ -238,7 +239,7 @@ export default function AdminPengurusPage() {
         )}
 
         {items.length === 0 ? (
-          <div className="glass p-8 text-center"><p className="text-4xl mb-3">👥</p><p className="text-ink-500 font-medium">Belum ada data pengurus.</p></div>
+          <div className="glass p-8 text-center"><Users size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada data pengurus.</p></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map(item => (

@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
-import { ListFilter } from 'lucide-react'
+import { ListFilter, Image as ImageIcon, Star, AlertTriangle, Camera, Search } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import FotoLightbox from '@/components/FotoLightbox'
 import UploadField from '@/components/UploadField'
@@ -65,7 +65,7 @@ function AlbumCard({
 }: {
   album: GaleriAlbum
   /** Entitas yang dikaitkan (Komisi/Bidang) untuk badge pada kartu */
-  kaitan: { type: 'komisi' | 'bidang'; nama: string; icon?: string | null } | null
+  kaitan: { type: 'komisi' | 'bidang'; nama: string } | null
   onEdit: () => void
   onDelete: () => void
   onToggleStatus: () => void
@@ -85,7 +85,7 @@ function AlbumCard({
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <span className="text-5xl opacity-30">🖼️</span>
+              <ImageIcon size={44} className="text-ink-300 opacity-30" />
             </div>
           )}
           {/* Photo count badge */}
@@ -114,8 +114,8 @@ function AlbumCard({
             </p>
           )}
           {kaitan && (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium mb-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
-              {kaitan.icon || (kaitan.type === 'komisi' ? '🕊️' : '📋')} {kaitan.nama}
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium mb-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
+              {kaitan.nama}
             </span>
           )}
         </button>
@@ -171,8 +171,8 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
 
         {/* Cover badge */}
         {cover && (
-          <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-600 text-white text-[9px] font-bold uppercase tracking-wider shadow-lg">
-            ⭐ Cover
+          <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gold-600 text-white text-[9px] font-bold uppercase tracking-wider shadow-lg flex items-center gap-1">
+            <Star size={9} fill="currentColor" /> Cover
           </div>
         )}
 
@@ -314,11 +314,11 @@ export default function AdminGaleriPage() {
   const getKaitan = (album: GaleriAlbum) => {
     if (album.komisi_id) {
       const k = komisiList.find(c => c.id === album.komisi_id)
-      return k ? { type: 'komisi' as const, nama: k.nama, icon: k.icon } : null
+      return k ? { type: 'komisi' as const, nama: k.nama } : null
     }
     if (album.bidang_id) {
       const b = bidangList.find(x => x.id === album.bidang_id)
-      return b ? { type: 'bidang' as const, nama: b.nama, icon: b.icon } : null
+      return b ? { type: 'bidang' as const, nama: b.nama } : null
     }
     return null
   }
@@ -730,7 +730,7 @@ export default function AdminGaleriPage() {
             >
               <option value="">— Tidak dikaitkan ke Komisi —</option>
               {komisiList.map(k => (
-                <option key={k.id} value={k.id}>{k.icon} {k.nama}</option>
+                <option key={k.id} value={k.id}>{k.nama}</option>
               ))}
             </select>
           </div>
@@ -742,7 +742,7 @@ export default function AdminGaleriPage() {
             >
               <option value="">— Tidak dikaitkan ke Bidang —</option>
               {bidangList.map(b => (
-                <option key={b.id} value={b.id}>{b.icon || '📋'} {b.nama}</option>
+                <option key={b.id} value={b.id}>{b.nama}</option>
               ))}
             </select>
           </div>
@@ -795,7 +795,7 @@ export default function AdminGaleriPage() {
         </div>
 
         {multiUploadError && (
-          <p className="mt-2 text-red-600 text-xs flex items-center gap-1">⚠️ {multiUploadError}</p>
+          <p className="mt-2 text-red-600 text-xs flex items-center gap-1.5"><AlertTriangle size={13} className="shrink-0" /> {multiUploadError}</p>
         )}
 
         {/* New images preview */}
@@ -911,7 +911,7 @@ export default function AdminGaleriPage() {
           <>
             {albums.length === 0 ? (
               <div className="glass p-8 text-center">
-                <p className="text-4xl mb-3">📸</p>
+                <Camera size={40} className="mx-auto mb-3 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-lg mb-2">Belum ada album</p>
                 <p className="text-ink-500">
                   Klik "+ Album Baru" untuk mendokumentasikan kegiatan gereja.
@@ -934,14 +934,14 @@ export default function AdminGaleriPage() {
                       {komisiList.length > 0 && (
                         <optgroup label="Komisi">
                           {komisiList.map(k => (
-                            <option key={k.id} value={`komisi:${k.id}`}>{k.icon} {k.nama}</option>
+                            <option key={k.id} value={`komisi:${k.id}`}>{k.nama}</option>
                           ))}
                         </optgroup>
                       )}
                       {bidangList.length > 0 && (
                         <optgroup label="Bidang">
                           {bidangList.map(b => (
-                            <option key={b.id} value={`bidang:${b.id}`}>{b.icon || '📋'} {b.nama}</option>
+                            <option key={b.id} value={`bidang:${b.id}`}>{b.nama}</option>
                           ))}
                         </optgroup>
                       )}
@@ -962,7 +962,7 @@ export default function AdminGaleriPage() {
 
                 {filteredAlbums.length === 0 ? (
                   <div className="glass p-8 text-center">
-                    <p className="text-4xl mb-3">🔍</p>
+                    <Search size={40} className="mx-auto mb-3 text-ink-300" />
                     <p className="font-display font-bold text-ink-950 text-lg mb-2">Tidak ada album untuk filter ini</p>
                     <p className="text-ink-500">Pilih kaitan lain atau reset filter untuk melihat semua album.</p>
                   </div>
@@ -1074,7 +1074,7 @@ export default function AdminGaleriPage() {
             {/* Foto Grid with actions */}
             {viewingAlbum.foto.length === 0 ? (
               <div className="glass p-8 text-center">
-                <p className="text-4xl mb-3">📸</p>
+                <Camera size={40} className="mx-auto mb-3 text-ink-300" />
                 <p className="text-ink-500 font-medium">Belum ada foto dalam album ini.</p>
                 <p className="text-ink-400 text-sm mt-1">Upload foto menggunakan form di atas.</p>
               </div>

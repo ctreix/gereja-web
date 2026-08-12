@@ -305,7 +305,7 @@ export default function AdminMemberPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="glass p-8 text-center">
-            <p className="text-4xl mb-3">👥</p>
+            <Users size={40} className="mx-auto mb-3 text-ink-300" />
             <p className="text-ink-500 font-medium">Belum ada akun. Klik "Tambah Member" untuk membuat akun pertama.</p>
           </div>
         ) : (

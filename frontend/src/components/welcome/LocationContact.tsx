@@ -1,4 +1,4 @@
-import { MapPin, ExternalLink, RefreshCw } from 'lucide-react'
+import { MapPin, ExternalLink, RefreshCw, AlertTriangle } from 'lucide-react'
 import SocialIcon, { type SocialPlatform } from '@/components/SocialIcon'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -61,7 +61,7 @@ export default function LocationContact() {
           </div>
         ) : error && !settings ? (
           <div className="text-center py-16">
-            <div className="text-5xl mb-4">⚠️</div>
+            <AlertTriangle size={44} className="mx-auto mb-4 text-ink-300" />
             <p className="font-display font-bold text-ink-950 text-xl mb-2">Gagal Memuat Informasi</p>
             <p className="font-sans text-ink-400 text-sm max-w-sm mx-auto mb-6">Data informasi gereja tidak dapat diambil. Periksa koneksi Anda, lalu coba lagi.</p>
             <button
@@ -74,7 +74,7 @@ export default function LocationContact() {
           </div>
         ) : !hasData ? (
           <div className="text-center py-16">
-            <div className="text-5xl mb-4">📍</div>
+            <MapPin size={44} className="mx-auto mb-4 text-ink-300" />
             <p className="font-display font-bold text-ink-950 text-xl mb-2">Informasi Lokasi Belum Tersedia</p>
             <p className="font-sans text-ink-400 text-sm">Informasi lokasi dan kontak akan diisi oleh pengurus gereja melalui menu Informasi Gereja.</p>
           </div>

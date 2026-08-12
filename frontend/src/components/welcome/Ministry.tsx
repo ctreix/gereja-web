@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Handshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -46,9 +46,9 @@ export default function Ministry() {
 
             <FadeUp className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
               <div>
-                <Label>Komisi &amp; Pelayanan</Label>
+                <Label>Komisi</Label>
                 <h2 className="font-display font-bold text-ink-950 leading-[1.08] tracking-[-0.01em]" style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.2rem)' }}>
-                  Pelayanan <em className="italic gold-text not-italic">Kami</em>
+                  Komisi <em className="italic gold-text not-italic">Kami</em>
                 </h2>
               </div>
               <p className="font-sans text-ink-500 text-[0.9rem] max-w-xs leading-relaxed">
@@ -58,9 +58,9 @@ export default function Ministry() {
 
             {displayItems.length === 0 ? (
               <div className="text-center py-16">
-                <div className="text-5xl mb-4">🤝</div>
+                <Handshake size={44} className="mx-auto mb-4 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum Ada Komisi</p>
-                <p className="font-sans text-ink-400 text-sm">Informasi komisi dan pelayanan akan segera ditambahkan oleh pengurus gereja.</p>
+                <p className="font-sans text-ink-400 text-sm">Informasi komisi akan segera ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -90,7 +90,9 @@ export default function Ministry() {
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/15 to-transparent" />
                     <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
                     <div className="absolute inset-0 flex flex-col justify-end p-8">
-                      <div className="text-4xl mb-4">{item.icon || '✝️'}</div>
+                      <div className="text-4xl mb-4 text-white/60">
+                        <Handshake size={40} />
+                      </div>
                       <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
                       <h3 className="font-display text-white font-bold leading-tight mb-2" style={{ fontSize: '1.45rem' }}>{item.nama}</h3>
                       {item.deskripsi && (

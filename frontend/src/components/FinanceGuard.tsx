@@ -20,9 +20,9 @@ interface FinanceGuardProps {
  * FinanceGuard — Route guard untuk halaman Laporan Keuangan.
  *
  * REQUIREMENT CLIENT (page-scoped session):
- *   ✅ Membuka /laporan-keuangan WAJIB login terlebih dahulu.
- *   ✅ Keluar dari halaman (pindah menu lain) → otomatis logout.
- *   ✅ Ingin lihat lagi → harus login lagi.
+ *   [1] Membuka /laporan-keuangan WAJIB login terlebih dahulu.
+ *   [2] Keluar dari halaman (pindah menu lain) → otomatis logout.
+ *   [3] Ingin lihat lagi → harus login lagi.
  *
  * Implementasi (token pendek — TERPISAH dari session admin):
  *   - Login via POST /api/finance/login → backend membuat Sanctum token

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -82,7 +82,7 @@ export default function About() {
           <FadeUp>
             {previewPelayan.length === 0 ? (
               <div className="text-center py-12">
-                <div className="text-5xl mb-4">👥</div>
+                <Users size={44} className="mx-auto mb-4 text-ink-300" />
                 <p className="font-display font-bold text-ink-950 text-xl mb-2">Belum ada data pelayan</p>
                 <p className="font-sans text-ink-400 text-sm">Informasi tim pelayanan akan ditambahkan oleh pengurus gereja.</p>
               </div>

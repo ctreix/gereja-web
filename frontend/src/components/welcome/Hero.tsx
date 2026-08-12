@@ -14,16 +14,24 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 export default function Hero() {
   return (
     <section id="home" className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden scroll-mt-24">
-      {/* Photograph — statis, ganti file saat deploy */}
+      {/* Photograph — statis, ganti file saat deploy.
+          Varian AVIF/WebP dihasilkan otomatis oleh scripts/optimize-hero.mjs
+          (npm run build). Browser memilih format terkecil yang didukung,
+          fallback ke hero.png jika varian belum ada. */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-950 to-ink-950" />
-        <img
-          src="/assets/hero.png"
-          alt={SITE_NAME}
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          loading="lazy"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-        />
+        <picture>
+          <source type="image/avif" srcSet="/assets/hero.avif" />
+          <source type="image/webp" srcSet="/assets/hero.webp" />
+          <img
+            src="/assets/hero.png"
+            alt={SITE_NAME}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+            loading="eager"
+            fetchPriority="high"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+          />
+        </picture>
         {/* Layered cinematic overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/55 via-ink-950/50 to-ink-950/90" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950/20 to-transparent" />

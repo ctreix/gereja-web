@@ -121,6 +121,8 @@ npx tsc            # TypeScript check
 npx oxlint         # Lint
 ```
 
+> 🖼 **Ganti foto hero landing:** lihat [`frontend/HERO.md`](./frontend/HERO.md) — file yang diganti, cara generate varian AVIF/WebP, dan tips foto.
+
 ## Arsitektur Dua SPA (keputusan 2026-08-04)
 
 Sesuai keputusan klien: **web publik dan panel admin adalah dua SPA terpisah**

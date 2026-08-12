@@ -27,11 +27,10 @@ export interface JadwalKomisi {
   jam_mulai: string
   lokasi: string
   status?: 'draft' | 'publish'
-  /** Relasi komisi (nama + icon) yang dimuat API untuk tampilan publik */
+  /** Relasi komisi (nama) yang dimuat API untuk tampilan publik */
   komisi?: {
     id: number
     nama: string
-    icon: string | null
   } | null
   created_at?: string
   updated_at?: string
@@ -127,7 +126,7 @@ export interface Berita {
   judul: string
   kategori: string
   thumbnail?: string | null
-  ringkasan: string
+  isi_berita: string
   tanggal: string
   status: 'draft' | 'publish'
   created_at?: string
@@ -136,7 +135,6 @@ export interface Berita {
 export interface Komisi {
   id: number
   nama: string
-  icon: string
   foto?: string | null
   warna: string
   border: string
@@ -231,7 +229,6 @@ export interface Bidang {
   foto: string | null
   ketua: string
   deskripsi: string | null
-  icon: string | null
   warna: string | null
   urutan: number
   status: 'draft' | 'publish'

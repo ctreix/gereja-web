@@ -12,22 +12,22 @@ import { scrollToSectionEl } from '@/lib/utils'
  *
  * Race condition yang diperbaiki:
  *
- * ❌ requestAnimationFrame di dalam useLayoutEffect (SEBELUMNYA):
+ * [sebelumnya] requestAnimationFrame di dalam useLayoutEffect:
  *    useLayoutEffect fires synchronously setelah DOM commit, TAPI
  *    requestAnimationFrame menunda eksekusi KE NEXT FRAME (~16ms).
  *    Browser sempat paint di posisi (0,0), lalu scroll ke section.
  *    → FLICKER terlihat + DELAY ~16-32ms.
  *
- * ✅ Langsung scroll di useLayoutEffect (SEKARANG):
+ * [sekarang] Langsung scroll di useLayoutEffect:
  *    DOM sudah siap (semua section element sudah ter-render).
  *    Browser BELUM paint. Scroll position di-set SEBELUM frame pertama.
  *    → ZERO FLICKER, ZERO DELAY.
  *
- * ❌ Tidak ada guard (SEBELUMNYA):
+ * [sebelumnya] Tidak ada guard:
  *    Saat komponen re-render (misal API fetch selesai), state.scrollTo masih ada.
  *    ScrollToTop fire lagi → smooth scroll terinterupsi → JANK.
  *
- * ✅ useRef `handledRef` (SEKARANG):
+ * [sekarang] useRef `handledRef`:
  *    Scroll hanya terjadi SEKALI per scrollTarget. Re-render diabaikan.
  *    Juga mencegah bug StrictMode double-invocation.
  */
