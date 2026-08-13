@@ -1,4 +1,4 @@
-import { MapPin, ExternalLink, RefreshCw, AlertTriangle } from 'lucide-react'
+import { MapPin, ExternalLink, RefreshCw, AlertTriangle, Mail } from 'lucide-react'
 import SocialIcon, { type SocialPlatform } from '@/components/SocialIcon'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -7,11 +7,12 @@ import { SITE_NAME } from '@/config/brand'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 import { normalizeSocialUrl, toMapEmbedUrl, toWaLink } from '@/lib/utils'
 
-const SOCIALS: ReadonlyArray<{ key: 'instagram' | 'facebook' | 'youtube' | 'whatsapp'; platform: SocialPlatform; label: string }> = [
+// WhatsApp TIDAK ada di row sosial — sudah tampil sebagai tombol CTA
+// "Chat WhatsApp" di atasnya (menghindari duplikasi).
+const SOCIALS: ReadonlyArray<{ key: 'instagram' | 'facebook' | 'youtube'; platform: SocialPlatform; label: string }> = [
   { key: 'instagram', platform: 'instagram', label: 'Instagram' },
   { key: 'facebook', platform: 'facebook', label: 'Facebook' },
   { key: 'youtube', platform: 'youtube', label: 'YouTube' },
-  { key: 'whatsapp', platform: 'whatsapp', label: 'WhatsApp' },
 ]
 
 export default function LocationContact() {
@@ -23,16 +24,17 @@ export default function LocationContact() {
   const embedUrl = toMapEmbedUrl(mapUrl)
   const embeddable = !!embedUrl
 
-  // WhatsApp tampil sebagai CTA utama (bukan lagi ikon kecil) → dikeluarkan dari row sosial
+  // WhatsApp tampil sebagai CTA utama (tombol "Chat WhatsApp"), bukan ikon row sosial
   const whatsappUrl = toWaLink(settings?.whatsapp)
   const socials = SOCIALS
     .map(({ key, platform, label }) => ({ platform, label, href: normalizeSocialUrl(settings?.[key]) }))
-    .filter(s => s.href && s.href !== whatsappUrl)
+    .filter(s => s.href)
 
   const hasData = !!(
     settings?.alamat ||
     mapUrl ||
     whatsappUrl ||
+    settings?.email ||
     socials.length > 0
   )
 
@@ -132,6 +134,23 @@ export default function LocationContact() {
                     <div>
                       <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Alamat</div>
                       <div className="font-sans text-ink-500 text-sm leading-relaxed">{settings?.alamat}</div>
+                    </div>
+                  </div>
+                )}
+
+                {settings?.email && (
+                  <div className="flex items-start gap-4">
+                    <span className="w-10 h-10 rounded-xl bg-gold-600/12 border border-gold-200 flex items-center justify-center text-gold-700 shrink-0">
+                      <Mail size={17} />
+                    </span>
+                    <div>
+                      <div className="font-sans text-ink-950 text-sm font-semibold mb-0.5">Email</div>
+                      <a
+                        href={`mailto:${settings.email}`}
+                        className="font-sans text-ink-500 text-sm leading-relaxed hover:text-gold-700 transition-colors"
+                      >
+                        {settings.email}
+                      </a>
                     </div>
                   </div>
                 )}

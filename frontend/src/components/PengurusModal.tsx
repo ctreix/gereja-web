@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CalendarDays, MapPin, X } from 'lucide-react'
 import { getImageUrl, formatTanggalLahir, namaLengkap, namaPanggilan } from '@/lib/utils'
-import { KATEGORI_BADGE } from '@/lib/pengurusBadge'
 import type { Pengurus } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -91,11 +90,7 @@ export default function PengurusModal({
               <X size={16} />
             </button>
             <div className="absolute bottom-4 left-6">
-              <span
-                className={`inline-block px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] ${
-                  KATEGORI_BADGE[p.kategori] || 'bg-ivory-100 text-ink-500'
-                }`}
-              >
+              <span className="inline-block px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] bg-gold-600/90 text-white backdrop-blur-sm">
                 {p.jabatan}
               </span>
             </div>

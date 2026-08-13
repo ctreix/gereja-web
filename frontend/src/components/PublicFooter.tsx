@@ -36,11 +36,12 @@ export default function PublicFooter() {
   const { footerLinks, isLanding } = useLandingNavigation()
   const { data: settings } = useInformasiGereja()
 
+  // WhatsApp tidak ditampilkan di row sosial (kanal kontak utama ada di
+  // tombol "Chat WhatsApp" di section Kontak) — konsisten dengan landing.
   const socials = ([
     { platform: 'instagram', href: normalizeSocialUrl(settings?.instagram), label: 'Instagram' },
     { platform: 'facebook', href: normalizeSocialUrl(settings?.facebook), label: 'Facebook' },
     { platform: 'youtube', href: normalizeSocialUrl(settings?.youtube), label: 'YouTube' },
-    { platform: 'whatsapp', href: normalizeSocialUrl(settings?.whatsapp), label: 'WhatsApp' },
   ] as const)
     .filter(s => s.href)
 
@@ -60,10 +61,8 @@ export default function PublicFooter() {
           {/* Brand */}
           <div className="md:col-span-5">
             <div className="flex items-center gap-4 mb-7">
-              <ChurchLogo
-                size={16}
-                className="w-11 h-11 rounded-xl bg-gold-600 shadow-[0_4px_16px_rgba(202,145,24,0.30)]"
-              />
+              {/* Logo tanpa kotak — gambar logo tampil langsung (transparan) */}
+              <ChurchLogo className="w-12 h-12" />
               <div>
                 <div className="font-display font-semibold text-[1.25rem] text-white leading-none">
                   {SITE_NAME}

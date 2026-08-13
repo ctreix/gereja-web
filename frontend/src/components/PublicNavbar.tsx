@@ -45,13 +45,8 @@ export default function PublicNavbar() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-3.5 group shrink-0"
           >
-            <ChurchLogo
-              className={`w-9 h-9 rounded-xl transition-all duration-400 ${
-                isLanding && !scrolled
-                  ? 'bg-white/12 border border-white/18 backdrop-blur-sm'
-                  : 'bg-ink-950 shadow-md'
-              }`}
-            />
+            {/* Logo tanpa kotak — gambar logo tampil langsung (transparan) */}
+            <ChurchLogo className="w-11 h-11" />
             <div className="leading-none">
               <div className={`font-display font-semibold text-[1.05rem] leading-none tracking-tight transition-colors ${
                 isLanding && !scrolled ? 'text-white' : 'text-ink-950'

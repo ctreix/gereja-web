@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import { CalendarDays, Eye } from 'lucide-react'
 import { getImageUrl, formatTanggalLahir, namaLengkap, namaPanggilan } from '@/lib/utils'
-import { KATEGORI_BADGE } from '@/lib/pengurusBadge'
 import type { Pengurus } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -75,11 +74,7 @@ export default function PengurusCard({
 
       {/* Info */}
       <div className="p-5 text-center">
-        <span
-          className={`inline-block px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-[0.14em] mb-3 ${
-            KATEGORI_BADGE[p.kategori] || 'bg-ivory-100 text-ink-500'
-          }`}
-        >
+        <span className="inline-block px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-[0.14em] mb-3 bg-gold-50 text-gold-700 border border-gold-200">
           {p.jabatan}
         </span>
         {/* Nama singkat / panggilan — judul utama */}

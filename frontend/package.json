@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "npm run optimize:hero",
+    "prebuild": "npm run optimize:hero && npm run optimize:logo",
     "build": "tsc -b && vite build",
     "optimize:hero": "node scripts/optimize-hero.mjs",
+    "optimize:logo": "node scripts/optimize-logo.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -16,8 +16,11 @@ const emptyForm = {
   judul: '',
   deskripsi: '',
   status: 'draft' as 'publish' | 'draft',
-  komisi_id: '',
-  bidang_id: '',
+  // Lokasi tampil — checkbox: Beranda (termasuk Halaman Galeri)
+  tampil_beranda: true,
+  // Kaitan dokumentasi kegiatan — checkbox many-to-many
+  komisi_ids: [] as number[],
+  bidang_ids: [] as number[],
 }
 
 const GALERI_FOTO_SPEC = IMAGE_SPECS.galeriFoto
@@ -57,15 +60,12 @@ function isCoverFoto(album: GaleriAlbum, foto: GaleriFoto): boolean {
 
 function AlbumCard({
   album,
-  kaitan,
   onEdit,
   onDelete,
   onToggleStatus,
   onView,
 }: {
   album: GaleriAlbum
-  /** Entitas yang dikaitkan (Komisi/Bidang) untuk badge pada kartu */
-  kaitan: { type: 'komisi' | 'bidang'; nama: string } | null
   onEdit: () => void
   onDelete: () => void
   onToggleStatus: () => void
@@ -113,10 +113,25 @@ function AlbumCard({
               {album.deskripsi}
             </p>
           )}
-          {kaitan && (
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium mb-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
-              {kaitan.nama}
-            </span>
+          {/* Badge lokasi tampil + kaitan */}
+          {(album.tampil_beranda || (album.komisis?.length ?? 0) > 0 || (album.bidangs?.length ?? 0) > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-3">
+              {album.tampil_beranda && (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                  Beranda
+                </span>
+              )}
+              {(album.komisis ?? []).map(k => (
+                <span key={k.id} className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-gold-50 text-gold-700 border border-gold-200">
+                  {k.nama}
+                </span>
+              ))}
+              {(album.bidangs ?? []).map(b => (
+                <span key={b.id} className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-green-50 text-green-700 border border-green-200">
+                  {b.nama}
+                </span>
+              ))}
+            </div>
           )}
         </button>
 
@@ -243,7 +258,7 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
 export default function AdminGaleriPage() {
   const [albums, setAlbums] = useState<GaleriAlbum[]>([])
   const [loading, setLoading] = useState(true)
-  // Daftar Komisi & Bidang — untuk dropdown kaitan album + badge pada kartu
+  // Daftar Komisi & Bidang — untuk checklist kaitan + filter
   const [komisiList, setKomisiList] = useState<Komisi[]>([])
   const [bidangList, setBidangList] = useState<Bidang[]>([])
 
@@ -290,7 +305,7 @@ export default function AdminGaleriPage() {
 
   useEffect(() => { fetchAlbums() }, [])
 
-  // ── Fetch Komisi & Bidang (untuk dropdown & badge kaitan) ───────────────
+  // ── Fetch Komisi & Bidang (untuk checklist kaitan & filter) ───────────
   const fetchKaitan = useCallback(async () => {
     try {
       const [k, b] = await Promise.all([
@@ -300,42 +315,29 @@ export default function AdminGaleriPage() {
       setKomisiList(k.data)
       setBidangList(b.data)
     } catch {
-      // Dropdown kaitan bersifat opsional — gagal muat tidak memblokir halaman
+      // Checklist kaitan bersifat opsional — gagal muat tidak memblokir halaman
     }
   }, [])
   useEffect(() => { void fetchKaitan() }, [fetchKaitan])
 
-  // Refetch diam-diam saat tab kembali aktif → dropdown & badge selalu segar
-  // (konsisten dengan pola halaman lain: no-store + useRefetchOnFocus).
+  // Refetch diam-diam saat tab kembali aktif → checklist & badge selalu segar
   const refreshKaitan = useCallback(() => { void fetchKaitan() }, [fetchKaitan])
   useRefetchOnFocus(refreshKaitan)
 
-  /** Cari entitas yang dikaitkan album (untuk badge kartu). */
-  const getKaitan = (album: GaleriAlbum) => {
-    if (album.komisi_id) {
-      const k = komisiList.find(c => c.id === album.komisi_id)
-      return k ? { type: 'komisi' as const, nama: k.nama } : null
-    }
-    if (album.bidang_id) {
-      const b = bidangList.find(x => x.id === album.bidang_id)
-      return b ? { type: 'bidang' as const, nama: b.nama } : null
-    }
-    return null
-  }
-
-  // ── Filter album berdasarkan kaitan (Semua / Tanpa / Komisi / Bidang) ─────
+  // ── Filter album (Semua / Beranda / Tanpa lokasi / Komisi / Bidang) ────
   const [kaitanFilter, setKaitanFilter] = useState('all')
 
   const filteredAlbums = useMemo(() => {
     if (kaitanFilter === 'all') return albums
-    if (kaitanFilter === 'unlinked') return albums.filter(a => !a.komisi_id && !a.bidang_id)
+    if (kaitanFilter === 'beranda') return albums.filter(a => a.tampil_beranda)
+    if (kaitanFilter === 'unlinked') return albums.filter(a => !a.tampil_beranda && (a.komisis?.length ?? 0) === 0 && (a.bidangs?.length ?? 0) === 0)
     if (kaitanFilter.startsWith('komisi:')) {
       const id = Number(kaitanFilter.slice('komisi:'.length))
-      return albums.filter(a => a.komisi_id === id)
+      return albums.filter(a => (a.komisis ?? []).some(k => k.id === id))
     }
     if (kaitanFilter.startsWith('bidang:')) {
       const id = Number(kaitanFilter.slice('bidang:'.length))
-      return albums.filter(a => a.bidang_id === id)
+      return albums.filter(a => (a.bidangs ?? []).some(b => b.id === id))
     }
     return albums
   }, [albums, kaitanFilter])
@@ -359,8 +361,9 @@ export default function AdminGaleriPage() {
       judul: album.judul,
       deskripsi: album.deskripsi || '',
       status: album.status,
-      komisi_id: album.komisi_id ? String(album.komisi_id) : '',
-      bidang_id: album.bidang_id ? String(album.bidang_id) : '',
+      tampil_beranda: album.tampil_beranda ?? true,
+      komisi_ids: (album.komisis ?? []).map(k => k.id),
+      bidang_ids: (album.bidangs ?? []).map(b => b.id),
     })
     setExistingCover(album.image_url || album.foto?.[0]?.image_url || '')
     coverUpload.clear()
@@ -377,7 +380,6 @@ export default function AdminGaleriPage() {
   const coverUpload = useImageUpload(IMAGE_SPECS.galeriCover)
 
   // ── Validate a single file (reusable for multi-upload) ──────────────
-  // Pakai validasi SHARED agar konsisten dengan UploadField & modul lain.
   const validateGaleriFoto = (file: File) => validateImageFile(file, GALERI_FOTO_SPEC)
 
   // ── Handle multiple image upload ────────────────────────────────────────
@@ -410,16 +412,24 @@ export default function AdminGaleriPage() {
     setNewImageFiles(prev => prev.filter((_, i) => i !== index))
   }
 
+  // ── Toggle komisi/bidang checkbox ───────────────────────────────────────
+  const toggleKomisi = (id: number) => {
+    setForm(f => ({
+      ...f,
+      komisi_ids: f.komisi_ids.includes(id) ? f.komisi_ids.filter(x => x !== id) : [...f.komisi_ids, id],
+    }))
+  }
+  const toggleBidang = (id: number) => {
+    setForm(f => ({
+      ...f,
+      bidang_ids: f.bidang_ids.includes(id) ? f.bidang_ids.filter(x => x !== id) : [...f.bidang_ids, id],
+    }))
+  }
+
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.judul.trim()) return
-    // Album hanya boleh dikaitkan ke satu entitas: Komisi ATAU Bidang
-    if (form.komisi_id && form.bidang_id) {
-      setErrorMsg('Album hanya dapat dikaitkan ke satu entitas: pilih Komisi ATAU Bidang, tidak keduanya.')
-      setTimeout(() => setErrorMsg(''), 6000)
-      return
-    }
     // Blokir submit bila cover terpilih tidak memenuhi spesifikasi / masih diproses
     if (coverUpload.error || coverUpload.isProcessing) {
       setErrorMsg(coverUpload.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Cover album tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
@@ -435,11 +445,9 @@ export default function AdminGaleriPage() {
         fd.append('judul', form.judul)
         fd.append('deskripsi', form.deskripsi)
         fd.append('status', form.status)
-        // Kirim SELALU (boleh kosong) agar kaitan lama bisa dilepas — backend
-        // (ConvertEmptyStringsToNull) mengubah '' → null sehingga update()
-        // benar-benar menghapus komisi_id/bidang_id bila admin memilih kosong.
-        fd.append('komisi_id', form.komisi_id || '')
-        fd.append('bidang_id', form.bidang_id || '')
+        fd.append('tampil_beranda', form.tampil_beranda ? '1' : '0')
+        fd.append('komisi_ids', JSON.stringify(form.komisi_ids))
+        fd.append('bidang_ids', JSON.stringify(form.bidang_ids))
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
         }
@@ -463,9 +471,9 @@ export default function AdminGaleriPage() {
         fd.append('judul', form.judul)
         fd.append('deskripsi', form.deskripsi)
         fd.append('status', form.status)
-        // Kirim selalu (boleh kosong) — lihat komentar pada cabang update
-        fd.append('komisi_id', form.komisi_id || '')
-        fd.append('bidang_id', form.bidang_id || '')
+        fd.append('tampil_beranda', form.tampil_beranda ? '1' : '0')
+        fd.append('komisi_ids', JSON.stringify(form.komisi_ids))
+        fd.append('bidang_ids', JSON.stringify(form.bidang_ids))
         if (coverUpload.file) {
           fd.append('cover_image', coverUpload.file)
         }
@@ -505,7 +513,6 @@ export default function AdminGaleriPage() {
     setErrorMsg('')
     try {
       await api.put(`/admin/galeri/${album.id}`, {
-        ...album,
         status: album.status === 'publish' ? 'draft' : 'publish',
       })
       await fetchAlbums()
@@ -718,37 +725,85 @@ export default function AdminGaleriPage() {
         </div>
       </div>
 
-      {/* Kaitkan ke Komisi / Bidang — opsional, saling eksklusif */}
+      {/* Lokasi Tampil — checkbox Beranda (termasuk Halaman Galeri) */}
       <div>
-        <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Kaitkan ke Kegiatan <span className="text-ink-400 font-normal">(opsional)</span></label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <select
-              value={form.komisi_id}
-              onChange={e => setForm(f => ({ ...f, komisi_id: e.target.value, bidang_id: e.target.value ? '' : f.bidang_id }))}
-              className="input-admin"
-            >
-              <option value="">— Tidak dikaitkan ke Komisi —</option>
-              {komisiList.map(k => (
-                <option key={k.id} value={k.id}>{k.nama}</option>
-              ))}
-            </select>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-2">Lokasi Tampil</label>
+        <label
+          className={`flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 ${form.tampil_beranda ? 'border-gold-500 bg-gold-50/60' : 'border-ivory-200 bg-white hover:border-ivory-300'}`}
+        >
+          <input
+            type="checkbox"
+            checked={form.tampil_beranda}
+            onChange={e => setForm(f => ({ ...f, tampil_beranda: e.target.checked }))}
+            className="mt-0.5 w-4 h-4 accent-gold-600 shrink-0 cursor-pointer"
+          />
+          <span>
+            <span className="block font-sans text-sm font-semibold text-ink-800">Beranda</span>
+            <span className="block text-xs text-ink-400 mt-0.5 leading-relaxed">Tampil di section Galeri halaman utama dan halaman Galeri (dscmbatu.org/galeri).</span>
+          </span>
+        </label>
+      </div>
+
+      {/* Kaitan — checklist Komisi (many-to-many) */}
+      <div>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-2">
+          Tampilkan di halaman Komisi <span className="text-ink-400 font-normal">(opsional, bisa lebih dari satu)</span>
+        </label>
+        {komisiList.length === 0 ? (
+          <p className="text-xs text-ink-400 bg-ivory-100 rounded-xl p-3">Belum ada komisi. Tambahkan komisi terlebih dahulu di menu Komisi.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {komisiList.map(k => {
+              const active = form.komisi_ids.includes(k.id)
+              return (
+                <label
+                  key={k.id}
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${active ? 'border-gold-500 bg-gold-50/60' : 'border-ivory-200 bg-white hover:border-ivory-300'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={() => toggleKomisi(k.id)}
+                    className="w-4 h-4 accent-gold-600 shrink-0 cursor-pointer"
+                  />
+                  <span className="font-sans text-sm font-medium text-ink-700 truncate">{k.nama}</span>
+                </label>
+              )
+            })}
           </div>
-          <div>
-            <select
-              value={form.bidang_id}
-              onChange={e => setForm(f => ({ ...f, bidang_id: e.target.value, komisi_id: e.target.value ? '' : f.komisi_id }))}
-              className="input-admin"
-            >
-              <option value="">— Tidak dikaitkan ke Bidang —</option>
-              {bidangList.map(b => (
-                <option key={b.id} value={b.id}>{b.nama}</option>
-              ))}
-            </select>
+        )}
+      </div>
+
+      {/* Kaitan — checklist Bidang (many-to-many) */}
+      <div>
+        <label className="block font-sans text-sm font-medium text-ink-700 mb-2">
+          Tampilkan di halaman Bidang <span className="text-ink-400 font-normal">(opsional, bisa lebih dari satu)</span>
+        </label>
+        {bidangList.length === 0 ? (
+          <p className="text-xs text-ink-400 bg-ivory-100 rounded-xl p-3">Belum ada bidang. Tambahkan bidang terlebih dahulu di menu Bidang.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {bidangList.map(b => {
+              const active = form.bidang_ids.includes(b.id)
+              return (
+                <label
+                  key={b.id}
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${active ? 'border-gold-500 bg-gold-50/60' : 'border-ivory-200 bg-white hover:border-ivory-300'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={() => toggleBidang(b.id)}
+                    className="w-4 h-4 accent-gold-600 shrink-0 cursor-pointer"
+                  />
+                  <span className="font-sans text-sm font-medium text-ink-700 truncate">{b.nama}</span>
+                </label>
+              )
+            })}
           </div>
-        </div>
+        )}
         <p className="text-xs text-ink-400 mt-1.5">
-          Album ini akan tampil sebagai "Dokumentasi Kegiatan" di halaman Komisi / Bidang yang dipilih.
+          Album akan tampil sebagai "Dokumentasi Kegiatan" di halaman Komisi / Bidang yang dicentang.
         </p>
       </div>
 
@@ -919,7 +974,7 @@ export default function AdminGaleriPage() {
               </div>
             ) : (
               <>
-                {/* Toolbar filter kaitan */}
+                {/* Toolbar filter */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <ListFilter size={16} className="text-ink-400 shrink-0" />
@@ -927,10 +982,11 @@ export default function AdminGaleriPage() {
                       value={kaitanFilter}
                       onChange={e => setKaitanFilter(e.target.value)}
                       className="input-admin !w-auto !py-2 text-sm"
-                      aria-label="Filter album berdasarkan kaitan"
+                      aria-label="Filter album"
                     >
                       <option value="all">Semua Album ({albums.length})</option>
-                      <option value="unlinked">Tanpa Kaitan</option>
+                      <option value="beranda">Beranda</option>
+                      <option value="unlinked">Tanpa Lokasi</option>
                       {komisiList.length > 0 && (
                         <optgroup label="Komisi">
                           {komisiList.map(k => (
@@ -964,7 +1020,7 @@ export default function AdminGaleriPage() {
                   <div className="glass p-8 text-center">
                     <Search size={40} className="mx-auto mb-3 text-ink-300" />
                     <p className="font-display font-bold text-ink-950 text-lg mb-2">Tidak ada album untuk filter ini</p>
-                    <p className="text-ink-500">Pilih kaitan lain atau reset filter untuk melihat semua album.</p>
+                    <p className="text-ink-500">Pilih filter lain atau reset untuk melihat semua album.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -972,7 +1028,6 @@ export default function AdminGaleriPage() {
                       <AlbumCard
                         key={album.id}
                         album={album}
-                        kaitan={getKaitan(album)}
                         onEdit={() => openEdit(album)}
                         onDelete={() => handleDelete(album.id)}
                         onToggleStatus={() => toggleStatus(album)}

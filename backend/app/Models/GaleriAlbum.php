@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 
 class GaleriAlbum extends Model
@@ -13,14 +15,18 @@ class GaleriAlbum extends Model
         'cover_image',
         'status',
         'user_id',
-        // Dokumentasi kegiatan — album dapat dikaitkan ke komisi ATAU bidang
-        'komisi_id',
-        'bidang_id',
+        // Lokasi tampil — checkbox admin: Beranda (termasuk Halaman Galeri)
+        'tampil_beranda',
     ];
 
     protected $appends = ['image_url'];
 
-    public function user()
+    protected $casts = [
+        // Lokasi tampil — dikirim sebagai boolean asli di JSON (bukan 1/0)
+        'tampil_beranda' => 'boolean',
+    ];
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
@@ -30,14 +36,20 @@ class GaleriAlbum extends Model
         return $this->hasMany(GaleriFoto::class, 'album_id')->orderBy('urutan');
     }
 
-    public function komisi()
+    /**
+     * Komisi yang dikaitkan ke album ini (many-to-many via pivot).
+     */
+    public function komisis(): BelongsToMany
     {
-        return $this->belongsTo(Komisi::class, 'komisi_id');
+        return $this->belongsToMany(Komisi::class, 'galeri_album_komisi');
     }
 
-    public function bidang()
+    /**
+     * Bidang yang dikaitkan ke album ini (many-to-many via pivot).
+     */
+    public function bidangs(): BelongsToMany
     {
-        return $this->belongsTo(Bidang::class, 'bidang_id');
+        return $this->belongsToMany(Bidang::class, 'galeri_album_bidang');
     }
 
     /**

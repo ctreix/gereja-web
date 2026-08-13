@@ -14,24 +14,19 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 export default function Hero() {
   return (
     <section id="home" className="relative min-h-screen flex flex-col bg-ink-950 overflow-hidden scroll-mt-24">
-      {/* Photograph — statis, ganti file saat deploy.
-          Varian AVIF/WebP dihasilkan otomatis oleh scripts/optimize-hero.mjs
-          (npm run build). Browser memilih format terkecil yang didukung,
-          fallback ke hero.png jika varian belum ada. */}
+      {/* Photograph — statis, satu file hero.png (tanpa varian AVIF/WebP).
+          Admin bisa mengganti langsung di server: timpa assets/hero.png
+          via File Manager — tanpa rebuild, tanpa menyentuh source code. */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-950 to-ink-950" />
-        <picture>
-          <source type="image/avif" srcSet="/assets/hero.avif" />
-          <source type="image/webp" srcSet="/assets/hero.webp" />
-          <img
-            src="/assets/hero.png"
-            alt={SITE_NAME}
-            className="absolute inset-0 w-full h-full object-cover object-center"
-            loading="eager"
-            fetchPriority="high"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-          />
-        </picture>
+        <img
+          src="/assets/hero.png"
+          alt={SITE_NAME}
+          className="absolute inset-0 w-full h-full object-cover object-center"
+          loading="eager"
+          fetchPriority="high"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+        />
         {/* Layered cinematic overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/55 via-ink-950/50 to-ink-950/90" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950/20 to-transparent" />
@@ -64,11 +59,8 @@ export default function Hero() {
             transition={{ duration: 0.7, ease }}
             className="flex items-center justify-center gap-4 mb-10"
           >
-            <ChurchLogo
-              size={20}
-              stroke="#EDBC22"
-              className="w-14 h-14 rounded-2xl bg-gold-600/15 border border-gold-500/30 backdrop-blur-sm"
-            />
+            {/* Logo tanpa kotak — gambar logo tampil langsung (transparan) */}
+            <ChurchLogo className="w-16 h-16" />
             <div className="text-left leading-none">
               <div className="font-display font-semibold text-white text-[1.35rem] leading-none tracking-tight">
                 {SITE_NAME}

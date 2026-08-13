@@ -12,11 +12,8 @@ return new class extends Migration
             $table->id();
             $table->string('nama');
             $table->string('foto')->nullable();
-            $table->string('ketua');
             $table->text('deskripsi')->nullable();
             $table->string('icon')->nullable();
-            $table->string('warna')->nullable();
-            $table->unsignedTinyInteger('urutan')->default(0);
             $table->enum('status', ['draft', 'publish'])->default('publish');
             $table->timestamps();
         });

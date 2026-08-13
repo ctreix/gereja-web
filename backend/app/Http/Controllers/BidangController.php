@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bidang;
-use App\Models\AnggotaBidang;
 use App\Support\ImageValidation;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +17,8 @@ class BidangController extends Controller
 
     public function index(): JsonResponse
     {
-        $query = Bidang::orderBy('urutan')->orderBy('created_at', 'desc');
+        // Tanpa urutan manual — urutkan alfabetis agar tampilan stabil
+        $query = Bidang::orderBy('nama');
 
         // Public: hanya tampilkan yang published
         if (!auth()->check() || !auth()->user()->isAdmin()) {
@@ -36,10 +36,7 @@ class BidangController extends Controller
                 'required', 'string', 'max:255',
                 Rule::unique('bidangs', 'nama'),
             ],
-            'ketua'     => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
-            'warna'     => 'nullable|string|max:100',
-            'urutan'    => 'nullable|integer|min:0',
             'status'    => 'required|in:draft,publish',
         ], [
             'nama.unique' => self::PESAN_NAMA_DUPLIKAT,
@@ -72,9 +69,6 @@ class BidangController extends Controller
             }
         }
 
-        // Load anggota (susunan pengurus bidang)
-        $bidang->load('anggota');
-
         // Dokumentasi kegiatan — album galeri yang dikaitkan ke bidang ini.
         // Public: hanya album publish; Admin: semua.
         $albums = $bidang->galeriAlbums();
@@ -94,10 +88,7 @@ class BidangController extends Controller
                 'required', 'string', 'max:255',
                 Rule::unique('bidangs', 'nama')->ignore($bidang->id),
             ],
-            'ketua'     => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
-            'warna'     => 'nullable|string|max:100',
-            'urutan'    => 'nullable|integer|min:0',
             'status'    => 'required|in:draft,publish',
         ], [
             'nama.unique' => self::PESAN_NAMA_DUPLIKAT,

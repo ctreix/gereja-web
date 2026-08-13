@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight, ClipboardList, Users } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardList } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -32,7 +32,8 @@ export default function BidangSection() {
       .finally(() => setLoading(false))
   }, [])
 
-  const displayItems = loading ? [] : items.slice(0, 3)
+  // 4 kartu / 4 kolom — SAMA dengan Ministry (Komisi) agar ukuran seragam
+  const displayItems = loading ? [] : items.slice(0, 4)
 
   return (
     <section id="bidang" className="py-16 md:py-20 bg-white scroll-mt-24">
@@ -66,7 +67,7 @@ export default function BidangSection() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
                   {displayItems.map((item, i) => {
                     const fotoUrl = getImageUrl(item.foto)
                     return (
@@ -99,9 +100,6 @@ export default function BidangSection() {
                             <h3 className="font-display text-white font-bold leading-tight mb-2 group-hover:text-gold-300 transition-colors" style={{ fontSize: '1.45rem' }}>
                               {item.nama}
                             </h3>
-                            <p className="font-sans text-white/50 text-xs mb-2 flex items-center gap-1.5">
-                              <Users size={11} /> Ketua: {item.ketua}
-                            </p>
                             {item.deskripsi && (
                               <p className="font-sans text-white/45 text-xs leading-relaxed line-clamp-3">{item.deskripsi}</p>
                             )}
@@ -135,8 +133,8 @@ function BidangSkeleton() {
   return (
     <div className="max-w-7xl mx-auto px-6 sm:px-12">
       <SkeletonBlock className="h-12 w-56 mb-16" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {Array.from({ length: 3 }).map((_, i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+        {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonBlock key={i} className="rounded-3xl" style={{ aspectRatio: '3/4' }} />
         ))}
       </div>

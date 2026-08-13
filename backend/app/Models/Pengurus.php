@@ -19,8 +19,6 @@ class Pengurus extends Model
         'tanggal_lahir',
         'foto',
         'jabatan',
-        'kategori',
-        'komisi_id',
         'deskripsi',
         'urutan',
         'status',
@@ -30,7 +28,6 @@ class Pengurus extends Model
     {
         return [
             'status' => 'string',
-            'kategori' => 'string',
             'tanggal_lahir' => 'date:Y-m-d',
         ];
     }
@@ -47,11 +44,4 @@ class Pengurus extends Model
         return Storage::disk('public')->url($value);
     }
 
-    /**
-     * Relasi ke komisi (jika pengurus adalah anggota komisi tertentu).
-     */
-    public function komisi()
-    {
-        return $this->belongsTo(Komisi::class);
-    }
 }

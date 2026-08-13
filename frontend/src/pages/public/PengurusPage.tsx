@@ -13,13 +13,6 @@ import type { Pengurus } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-/** Urutan & label kelompok kategori — konsisten dengan admin. */
-const KELOMPOK: { kategori: Pengurus['kategori']; label: string; deskripsi: string }[] = [
-  { kategori: 'gembala_sidang', label: 'Gembala Sidang', deskripsi: 'Pemimpin rohani dan penggembala jemaat' },
-  { kategori: 'majelis', label: 'Majelis Jemaat', deskripsi: 'Penatalayanan gereja yang melayani bersama gembala' },
-  { kategori: 'komisi', label: 'Komisi', deskripsi: 'Pelayanan khusus sesuai panggilan dan talenta' },
-]
-
 export default function PengurusPage() {
   useEffect(() => {
     document.title = `Pengurus & Tim Pelayanan - ${BRAND_SHORT}`
@@ -37,14 +30,11 @@ export default function PengurusPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Kelompokkan per kategori, urutkan dalam kelompok (urutan asc, nama a-z)
+  // Satu daftar terurut sesuai nomor urut (urutan asc, lalu nama a-z)
   // Catatan: endpoint publik /pengurus sudah memfilter status=publish di server.
-  const kelompok = KELOMPOK.map(k => ({
-    ...k,
-    anggota: items
-      .filter(p => p.kategori === k.kategori)
-      .sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99) || a.nama.localeCompare(b.nama)),
-  })).filter(k => k.anggota.length > 0)
+  // Nama dibuat null-safe agar data lama yang tidak punya nama tidak crash.
+  const daftar: Pengurus[] = [...items]
+    .sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99) || (a.nama ?? '').localeCompare(b.nama ?? ''))
 
   return (
     <PublicLayout>
@@ -122,7 +112,7 @@ export default function PengurusPage() {
       <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-8 relative z-20 pb-16">
         {loading && <GridPageSkeleton count={4} />}
 
-        {!loading && kelompok.length === 0 && (
+        {!loading && daftar.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
             <Users size={56} className="mx-auto mb-5 text-ink-200" />
             <p className="text-ink-950 font-bold text-2xl">Belum ada data pengurus</p>
@@ -132,31 +122,29 @@ export default function PengurusPage() {
           </div>
         )}
 
-        {!loading && kelompok.length > 0 && (
+        {!loading && daftar.length > 0 && (
           <div className="space-y-16">
-            {kelompok.map(k => (
-              <section key={k.kategori}>
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, ease }}
-                  className="text-center mb-10"
-                >
-                  <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
-                  <h2 className="font-display font-bold text-ink-950 leading-tight" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>
-                    {k.label}
-                  </h2>
-                  <p className="font-sans text-ink-400 text-sm mt-2">{k.deskripsi}</p>
-                </motion.div>
+            <section>
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, ease }}
+                className="text-center mb-10"
+              >
+                <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
+                <h2 className="font-display font-bold text-ink-950 leading-tight" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>
+                  Struktur Pelayanan
+                </h2>
+                <p className="font-sans text-ink-400 text-sm mt-2">Susunan pengurus dan tim pelayanan gereja</p>
+              </motion.div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
-                  {k.anggota.map((p, i) => (
-                    <PengurusCard key={p.id} pengurus={p} onOpen={setSelected} delay={i * 0.05} />
-                  ))}
-                </div>
-              </section>
-            ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+                {daftar.map((p, i) => (
+                  <PengurusCard key={p.id} pengurus={p} onOpen={setSelected} delay={i * 0.05} />
+                ))}
+              </div>
+            </section>
           </div>
         )}
       </div>

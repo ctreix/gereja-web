@@ -38,13 +38,13 @@ export function ScheduleSkeleton() {
 }
 
 /**
- * Skeleton untuk grid komisi (4 kolom).
+ * Skeleton untuk grid komisi (4 kolom) — sama dengan BidangSection.
  */
 export function MinistrySkeleton() {
   return (
     <div className="max-w-7xl mx-auto px-6 sm:px-12">
       <SkeletonBlock className="h-12 w-56 mb-16" />
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonBlock key={i} className="rounded-3xl" style={{ aspectRatio: '3/4' }} />
         ))}
@@ -61,7 +61,7 @@ export function NewsSkeleton() {
     <div className="max-w-7xl mx-auto px-6 sm:px-12">
       <SkeletonBlock className="h-12 w-56 mb-16" />
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <SkeletonBlock className="md:col-span-7 rounded-3xl" style={{ minHeight: 460 }} />
+        <SkeletonBlock className="md:col-span-7 rounded-3xl aspect-[3/2]" />
         <div className="md:col-span-5 space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <SkeletonBlock key={i} className="h-32 rounded-2xl" />

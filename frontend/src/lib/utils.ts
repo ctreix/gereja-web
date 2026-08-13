@@ -131,15 +131,15 @@ export function formatTanggalLahir(date: string | null | undefined): string {
  * Nama singkat / panggilan pengurus dengan fallback:
  * nama_panggilan → nama_lengkap → nama (legacy).
  */
-export function namaPanggilan(p: { nama: string; nama_panggilan?: string | null; nama_lengkap?: string | null }): string {
-  return (p.nama_panggilan?.trim() || p.nama_lengkap?.trim() || p.nama).trim()
+export function namaPanggilan(p: { nama?: string | null; nama_panggilan?: string | null; nama_lengkap?: string | null }): string {
+  return (p.nama_panggilan?.trim() || p.nama_lengkap?.trim() || p.nama || '').trim()
 }
 
 /**
  * Nama lengkap pengurus dengan fallback ke nama legacy.
  */
-export function namaLengkap(p: { nama: string; nama_lengkap?: string | null }): string {
-  return (p.nama_lengkap?.trim() || p.nama).trim()
+export function namaLengkap(p: { nama?: string | null; nama_lengkap?: string | null }): string {
+  return (p.nama_lengkap?.trim() || p.nama || '').trim()
 }
 
 /** Urutan hari dalam sepekan (Senin → Minggu) — dipakai semua sortir jadwal. */

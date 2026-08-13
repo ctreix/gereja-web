@@ -10,7 +10,8 @@ const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 /**
  * FotoKegiatan — section "Dokumentasi Kegiatan" untuk halaman Detail
  * Komisi & Detail Bidang. Menampilkan album galeri yang dikaitkan ke
- * entitas (komisi_id/bidang_id), dikelompokkan per album dengan lightbox.
+ * entitas via pivot (galeri_album_komisi / galeri_album_bidang),
+ * dikelompokkan per album dengan lightbox.
  *
  * Data: `albums` dari relasi `galeri_albums` di respons detail (sudah
  * memuat relasi `foto` dan difilter publish oleh backend).

@@ -10,10 +10,7 @@ class Bidang extends Model
     protected $fillable = [
         'nama',
         'foto',
-        'ketua',
         'deskripsi',
-        'warna',
-        'urutan',
         'status',
     ];
 
@@ -37,18 +34,10 @@ class Bidang extends Model
     }
 
     /**
-     * Relasi ke anggota bidang.
-     */
-    public function anggota()
-    {
-        return $this->hasMany(AnggotaBidang::class)->orderBy('urutan');
-    }
-
-    /**
-     * Album dokumentasi kegiatan yang dikaitkan ke bidang ini.
+     * Album dokumentasi kegiatan yang dikaitkan ke bidang ini (many-to-many).
      */
     public function galeriAlbums()
     {
-        return $this->hasMany(GaleriAlbum::class, 'bidang_id');
+        return $this->belongsToMany(GaleriAlbum::class, 'galeri_album_bidang');
     }
 }

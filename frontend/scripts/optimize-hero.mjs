@@ -3,19 +3,20 @@
  * ─────────────────────────────────────────────────────────────
  * Optimasi otomatis foto hero (public/assets/hero.png).
  *
- * Sumber:  public/assets/hero.png  ← ganti manual oleh admin
- * Hasil:   public/assets/hero.avif + hero.webp (di-resize & dikompresi)
+ * Sumber & hasil: public/assets/hero.png  ← diganti manual oleh admin
  *
- * Alur kerja:
- *   1. Admin mengganti public/assets/hero.png dengan foto baru.
+ * Alur kerja (sisi developer, SEBELUM upload):
+ *   1. Timpa frontend/public/assets/hero.png dengan foto baru.
  *   2. `npm run build` (atau `npm run optimize:hero`) menjalankan script ini.
- *   3. Foto baru otomatis di-resize ke maxWidth dan dikompresi ke AVIF/WebP.
+ *   3. Foto di-resize (max 1920px) & dikompresi IN PLACE — file yang
+ *      ter-deploy ke server sudah ringan.
  *
- * Hero.tsx memakai <picture> dengan urutan AVIF → WebP → PNG (fallback),
- * sehingga browser modern memuat varian terkecil. Jika script ini gagal
- * (misal source hilang), fallback PNG tetap berfungsi.
+ * Setelah deploy, admin bisa mengganti foto hero KAPAN SAJA dengan
+ * menimpa /assets/hero.png di server (File Manager) — tanpa rebuild,
+ * tanpa menyentuh source code. Tidak ada varian AVIF/WebP lagi:
+ * Hero.tsx memakai satu file hero.png.
  */
-import { existsSync } from 'node:fs'
+import { existsSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -26,9 +27,6 @@ const SOURCE = path.join(ASSETS_DIR, 'hero.png')
 
 // Ukuran maksimal lebar — 2560px > 1920px tidak perlu untuk latar fullscreen.
 const MAX_WIDTH = 1920
-// Kualitas kompresi (0–100). Lebih rendah = lebih kecil, AVIF sangat efisien.
-const AVIF_QUALITY = 62
-const WEBP_QUALITY = 78
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`
@@ -47,28 +45,40 @@ async function main() {
 
   console.log('[optimize-hero] Sumber:', path.basename(SOURCE), `${sourceMeta.width}×${sourceMeta.height}`, formatBytes(sourceBytes))
 
-  const pipeline = sharp(SOURCE)
+  // Proses ke buffer dulu (sumber dibaca penuh), lalu tulis ke file temp
+  // dan rename menimpa sumber. (sharp/libvips di Windows tidak bisa
+  // menulis langsung ke path sumber yang sama.)
+  const outBuf = await sharp(SOURCE)
     .rotate() // hormati orientasi EXIF
     .resize({ width: MAX_WIDTH, withoutEnlargement: true })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toBuffer()
 
-  const avifBuf = await pipeline.clone().avif({ quality: AVIF_QUALITY }).toBuffer()
-  const webpBuf = await pipeline.clone().webp({ quality: WEBP_QUALITY }).toBuffer()
+  const outBytes = outBuf.length
 
-  const avifPath = path.join(ASSETS_DIR, 'hero.avif')
-  const webpPath = path.join(ASSETS_DIR, 'hero.webp')
+  // Keamanan: JANGAN menimpa sumber dengan hasil yang lebih besar
+  // (re-encode PNG kadang membengkak). Simpan yang lebih kecil.
+  if (outBytes >= sourceBytes) {
+    console.log('[optimize-hero] Hasil tidak lebih kecil, file asli dipertahankan:', formatBytes(sourceBytes))
+    console.log('[optimize-hero] Selesai')
+    return
+  }
 
-  await Promise.all([
-    sharp(avifBuf).toFile(avifPath),
-    sharp(webpBuf).toFile(webpPath),
-  ])
+  const tmpPath = `${SOURCE}.tmp`
+  try {
+    await sharp(outBuf).toFile(tmpPath)
+    renameSync(tmpPath, SOURCE)
+  } catch (err) {
+    // Bersihkan file temp bila gagal — jangan sampai ikut ter-deploy.
+    try { rmSync(tmpPath, { force: true }) } catch { /* abaikan */ }
+    throw err
+  }
 
-  const avifBytes = (await sharp(avifBuf).toBuffer()).length
-  const webpBytes = (await sharp(webpBuf).toBuffer()).length
+  const diff = `-${Math.round((1 - outBytes / sourceBytes) * 100)}%`
 
-  console.log('[optimize-hero] Dihasilkan:')
-  console.log(`  ${path.basename(avifPath)} → ${formatBytes(avifBytes)}  (-${Math.round((1 - avifBytes / sourceBytes) * 100)}%)`)
-  console.log(`  ${path.basename(webpPath)} → ${formatBytes(webpBytes)}  (-${Math.round((1 - webpBytes / sourceBytes) * 100)}%)`)
-  console.log('[optimize-hero] Selesai ✓')
+  console.log('[optimize-hero] Dihasilkan (in place):')
+  console.log(`  ${path.basename(SOURCE)} → ${formatBytes(outBytes)}  (${diff})`)
+  console.log('[optimize-hero] Selesai')
 }
 
 main().catch((err) => {

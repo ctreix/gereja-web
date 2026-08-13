@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users, Clock, Search, Handshake } from 'lucide-react'
+import { ArrowLeft, Info, Clock, Search, Handshake } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoKegiatan from '@/components/FotoKegiatan'
-import PersonGrid from '@/components/PersonGrid'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
-import { getImageUrl, namaPanggilan, sortJadwalByHariJam } from '@/lib/utils'
+import { getImageUrl, sortJadwalByHariJam } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -55,9 +54,6 @@ export default function KomisiDetailPage() {
       </PublicLayout>
     )
   }
-
-  // Susunan pengurus komisi (pengurus.komisi_id — dimuat oleh API detail)
-  const pengurus = item.pengurus ?? []
 
   // Jadwal pelayanan komisi (dari relasi jadwal_komisi di respons detail)
   // Sortir (hari → jam) agar konsisten dengan halaman /jadwal.
@@ -170,8 +166,8 @@ export default function KomisiDetailPage() {
 
       {/* ── Content ── */}
       <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-6 relative z-20 pb-20">
-        {/* Tentang Komisi — gabungan deskripsi + profil */}
-        {(item.deskripsi || item.profil) && (
+        {/* Tentang Komisi — satu deskripsi (seperti Bidang) */}
+        {item.deskripsi && (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -182,52 +178,11 @@ export default function KomisiDetailPage() {
               <Info size={16} className="text-gold-600" />
               <h2 className="font-display font-bold text-ink-950 text-lg">Tentang Komisi</h2>
             </div>
-            {item.deskripsi && (
-              <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
-                {item.deskripsi}
-              </p>
-            )}
-            {item.deskripsi && item.profil && <div className="h-px bg-ivory-200 my-6" />}
-            {item.profil && (
-              <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
-                {item.profil}
-              </p>
-            )}
+            <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">
+              {item.deskripsi}
+            </p>
           </motion.div>
         )}
-
-        {/* Susunan Pengurus */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3, ease }}
-          className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
-        >
-          <div className="flex items-center gap-2 mb-6">
-            <Users size={16} className="text-gold-600" />
-            <h2 className="font-display font-bold text-ink-950 text-lg">Susunan Pengurus</h2>
-            {pengurus.length > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
-                {pengurus.length}
-              </span>
-            )}
-          </div>
-          {pengurus.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
-              Susunan pengurus komisi ini akan segera ditambahkan oleh pengurus gereja.
-            </div>
-          ) : (
-            <PersonGrid
-              people={pengurus.map(p => ({
-                id: p.id,
-                nama: namaPanggilan(p),
-                foto: p.foto,
-                jabatan: p.jabatan,
-              }))}
-              delayBase={0.35}
-            />
-          )}
-        </motion.div>
 
         {/* Jadwal Pelayanan — data dari tabel jadwal_komisi */}
         <motion.div

@@ -151,7 +151,7 @@ class MasterDataUniqueConstraintTest extends TestCase
         $admin = $this->admin();
         $headers = ['Accept' => 'application/json'];
 
-        $payload = ['nama' => 'Bidang Musik', 'ketua' => 'Bpk. X', 'status' => 'publish'];
+        $payload = ['nama' => 'Bidang Musik', 'status' => 'publish'];
 
         $this->actingAs($admin, 'sanctum')->postJson('/api/admin/bidang', $payload, $headers)->assertCreated();
 
@@ -170,7 +170,7 @@ class MasterDataUniqueConstraintTest extends TestCase
         $admin = $this->admin();
         $headers = ['Accept' => 'application/json'];
 
-        $payload = ['ketua' => 'Bpk. X', 'status' => 'publish'];
+        $payload = ['status' => 'publish'];
         $a = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/bidang', [...$payload, 'nama' => 'Bidang Musik'], $headers)->json('data');
         $b = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/bidang', [...$payload, 'nama' => 'Bidang Multimedia'], $headers)->json('data');
 
@@ -180,7 +180,7 @@ class MasterDataUniqueConstraintTest extends TestCase
             ->assertJsonValidationErrors('nama');
 
         // Edit A tetap nama miliknya → sukses
-        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/bidang/{$a['id']}", [...$payload, 'nama' => 'Bidang Musik', 'urutan' => 5], $headers)
+        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/bidang/{$a['id']}", [...$payload, 'nama' => 'Bidang Musik'], $headers)
             ->assertOk();
     }
 }

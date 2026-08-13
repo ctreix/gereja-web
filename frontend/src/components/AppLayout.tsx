@@ -116,11 +116,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             className="flex items-center gap-3 group"
             onClick={closeSidebar}
           >
-            <ChurchLogo
-              withRing
-              size={15}
-              className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-600 to-gold-700 shadow-[0_4px_12px_rgba(202,145,24,0.25)] group-hover:shadow-[0_4px_16px_rgba(202,145,24,0.35)] transition-shadow duration-300"
-            />
+            {/* Logo tanpa kotak — gambar logo tampil langsung (transparan) */}
+            <ChurchLogo className="w-11 h-11" />
             <div className="leading-none">
               <p className="font-display font-bold text-ink-950 text-base leading-none tracking-tight">
                 {BRAND_SHORT}

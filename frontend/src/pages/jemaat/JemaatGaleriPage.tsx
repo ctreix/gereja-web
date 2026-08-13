@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, ChevronRight, Image as ImageIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -9,17 +9,15 @@ import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import { BRAND_SHORT } from '@/config/brand'
-import type { Bidang, GaleriAlbum, Komisi } from '@/types'
+import type { GaleriAlbum } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 // ─── Album Card ───────────────────────────────────────────────────────────────
 
-function AlbumCard({ album, index, kaitan }: {
+function AlbumCard({ album, index }: {
   album: GaleriAlbum
   index: number
-  /** Entitas yang dikaitkan (Komisi/Bidang) — badge pada kartu */
-  kaitan: { type: 'komisi' | 'bidang'; nama: string } | null
 }) {
   return (
     <Link to={`/galeri/${album.id}`} className="block">
@@ -67,11 +65,20 @@ function AlbumCard({ album, index, kaitan }: {
               {album.deskripsi}
             </p>
           )}
-          {kaitan && (
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium mt-3 ${kaitan.type === 'komisi' ? 'bg-gold-50 text-gold-700 border border-gold-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
-              {kaitan.nama}
-            </span>
-          )}
+          {(album.komisis?.length ?? 0) > 0 || (album.bidangs?.length ?? 0) > 0 ? (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {(album.komisis ?? []).map(k => (
+                <span key={k.id} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gold-50 text-gold-700 border border-gold-200">
+                  {k.nama}
+                </span>
+              ))}
+              {(album.bidangs ?? []).map(b => (
+                <span key={b.id} className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
+                  {b.nama}
+                </span>
+              ))}
+            </div>
+          ) : null}
           <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-4 opacity-0 group-hover:opacity-100 transition-all duration-300">
             Lihat Album <ChevronRight size={11} />
           </div>
@@ -92,10 +99,6 @@ export default function GaleriPage() {
   const [albums, setAlbums] = useState<GaleriAlbum[]>([])
   const [loading, setLoading] = useState(true)
 
-  // Daftar Komisi & Bidang — lookup nama untuk badge kaitan pada kartu album
-  const [komisiList, setKomisiList] = useState<Komisi[]>([])
-  const [bidangList, setBidangList] = useState<Bidang[]>([])
-
   // loadingRef: cegah request bertumpuk (initial load + refetch background).
   const loadingRef = useRef(false)
 
@@ -104,7 +107,8 @@ export default function GaleriPage() {
     loadingRef.current = true
     if (!background) setLoading(true)
     try {
-      const res = await api.get<GaleriAlbum[]>('/galeri')
+      // ?lokasi=galeri → hanya album yang dicentang "Halaman Galeri" di panel admin
+      const res = await api.get<GaleriAlbum[]>('/galeri?lokasi=galeri')
       setAlbums(res.data)
     } catch {
       // Refetch background gagal → pertahankan data lama yang sedang tampil.
@@ -115,47 +119,13 @@ export default function GaleriPage() {
     }
   }, [])
 
-  // Muat daftar komisi & bidang (publik) untuk menampilkan nama pada badge kaitan
-  const loadKaitan = useCallback(async () => {
-    try {
-      const [k, b] = await Promise.all([
-        api.get<Komisi[]>('/komisi'),
-        api.get<Bidang[]>('/bidang'),
-      ])
-      setKomisiList(k.data)
-      setBidangList(b.data)
-    } catch {
-      // Badge bersifat tambahan — gagal muat tidak memblokir halaman
-    }
-  }, [])
-
-  useEffect(() => { void loadKaitan() }, [loadKaitan])
-
   useEffect(() => { void loadData() }, [loadData])
 
   // Refetch diam-diam saat tab kembali aktif → perubahan panel admin langsung tampil.
   const refreshSilently = useCallback(() => {
     void loadData(true)
-    void loadKaitan()
-  }, [loadData, loadKaitan])
+  }, [loadData])
   useRefetchOnFocus(refreshSilently)
-
-  /** Entitas (Komisi/Bidang) yang dikaitkan ke album — untuk badge kartu. */
-  const getKaitan = useMemo(() => {
-    const komisiMap = new Map(komisiList.map(k => [k.id, { nama: k.nama }]))
-    const bidangMap = new Map(bidangList.map(b => [b.id, { nama: b.nama }]))
-    return (album: GaleriAlbum): { type: 'komisi' | 'bidang'; nama: string } | null => {
-      if (album.komisi_id) {
-        const k = komisiMap.get(album.komisi_id)
-        if (k) return { type: 'komisi', ...k }
-      }
-      if (album.bidang_id) {
-        const b = bidangMap.get(album.bidang_id)
-        if (b) return { type: 'bidang', ...b }
-      }
-      return null
-    }
-  }, [komisiList, bidangList])
 
   return (
     <PublicLayout>
@@ -235,7 +205,7 @@ export default function GaleriPage() {
         {!loading && albums.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {albums.map((album, i) => (
-              <AlbumCard key={album.id} album={album} index={i} kaitan={getKaitan(album)} />
+              <AlbumCard key={album.id} album={album} index={i} />
             ))}
           </div>
         )}

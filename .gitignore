@@ -1,0 +1,3 @@
+# Artefak deploy lokal — hasil build/zip untuk upload, tidak perlu di-commit
+/deploy-zips/
+/.staging-deploy/

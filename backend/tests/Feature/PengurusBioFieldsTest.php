@@ -39,7 +39,6 @@ class PengurusBioFieldsTest extends TestCase
             'tempat_lahir'   => 'Batu',
             'tanggal_lahir'  => '1978-05-12',
             'jabatan'        => 'Gembala Sidang',
-            'kategori'       => 'gembala_sidang',
             'status'         => 'publish',
         ], $headers)->assertCreated()->json('data');
 
@@ -66,7 +65,6 @@ class PengurusBioFieldsTest extends TestCase
         $created = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/pengurus', [
             'nama'     => 'Bpk. Budi Santoso',
             'jabatan'  => 'Ketua Majelis',
-            'kategori' => 'majelis',
             'status'   => 'publish',
         ], $headers)->assertCreated()->json('data');
 
@@ -83,7 +81,6 @@ class PengurusBioFieldsTest extends TestCase
         // Tanpa nama & tanpa nama_lengkap → 422
         $this->actingAs($admin, 'sanctum')->postJson('/api/admin/pengurus', [
             'jabatan'  => 'Sekretaris',
-            'kategori' => 'majelis',
             'status'   => 'publish',
         ], $headers)->assertStatus(422)->assertJsonValidationErrors('nama_lengkap');
     }
@@ -99,7 +96,6 @@ class PengurusBioFieldsTest extends TestCase
             'tempat_lahir'   => 'Malang',
             'tanggal_lahir'  => '1980-01-01',
             'jabatan'        => 'Sekretaris',
-            'kategori'       => 'majelis',
             'status'         => 'publish',
         ], $headers)->assertCreated()->json('data');
         $id = $created['id'];
@@ -110,7 +106,6 @@ class PengurusBioFieldsTest extends TestCase
             'tempat_lahir'   => 'Surabaya',
             'tanggal_lahir'  => '1979-02-03',
             'jabatan'        => 'Gembala Sidang',
-            'kategori'       => 'gembala_sidang',
             'status'         => 'publish',
         ], $headers)->assertOk();
 

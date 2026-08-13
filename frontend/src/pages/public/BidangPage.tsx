@@ -124,7 +124,6 @@ export default function BidangPage() {
                       <h3 className="font-display text-white font-bold leading-tight mb-2 group-hover:text-gold-300 transition-colors" style={{ fontSize: '1.45rem' }}>
                         {item.nama}
                       </h3>
-                      <p className="font-sans text-white/50 text-xs mb-2">Ketua: {item.ketua}</p>
                       {item.deskripsi && (
                         <>
                           <p className="font-sans text-white/45 text-xs leading-relaxed line-clamp-3 mb-4">{item.deskripsi}</p>

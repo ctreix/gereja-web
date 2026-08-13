@@ -37,46 +37,46 @@ export interface ImageSpec {
 export const IMAGE_SPECS = {
   berita: {
     module: 'Thumbnail Berita',
-    recommended: '1200 × 630 px',
+    recommended: '1200 × 800 px',
     formats: 'JPG / PNG / WebP',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '~2:1',
+    ratio: '3:2',
     maxSizeMB: 3,
-    minWidth: 600,
-    minHeight: 315,
+    minWidth: 900,
+    minHeight: 600,
   } as ImageSpec,
 
   komisi: {
     module: 'Foto Komisi',
-    recommended: '800 × 800 px',
+    recommended: '900 × 1200 px',
     formats: 'JPG / PNG / WebP',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '1:1',
+    ratio: '3:4',
     maxSizeMB: 3,
-    minWidth: 400,
-    minHeight: 400,
+    minWidth: 600,
+    minHeight: 800,
   } as ImageSpec,
 
   bidang: {
     module: 'Foto Bidang',
-    recommended: '800 × 800 px',
+    recommended: '900 × 1200 px',
     formats: 'JPG / PNG / WebP',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '1:1',
+    ratio: '3:4',
     maxSizeMB: 3,
-    minWidth: 400,
-    minHeight: 400,
+    minWidth: 600,
+    minHeight: 800,
   } as ImageSpec,
 
   galeriCover: {
     module: 'Cover Album',
-    recommended: '1600 × 900 px',
+    recommended: '1600 × 1200 px',
     formats: 'JPG / PNG / WebP',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '16:9',
+    ratio: '4:3',
     maxSizeMB: 3,
-    minWidth: 800,
-    minHeight: 450,
+    minWidth: 1200,
+    minHeight: 900,
   } as ImageSpec,
 
   galeriFoto: {
@@ -90,24 +90,13 @@ export const IMAGE_SPECS = {
 
   pengurus: {
     module: 'Foto Pengurus',
-    recommended: '400 × 400 px',
+    recommended: '600 × 800 px',
     formats: 'JPG / PNG / WebP',
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '1:1',
+    ratio: '3:4',
     maxSizeMB: 2,
-    minWidth: 300,
-    minHeight: 300,
-  } as ImageSpec,
-
-  anggotaBidang: {
-    module: 'Foto Anggota',
-    recommended: '400 × 400 px',
-    formats: 'JPG / PNG / WebP',
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    ratio: '1:1',
-    maxSizeMB: 2,
-    minWidth: 300,
-    minHeight: 300,
+    minWidth: 450,
+    minHeight: 600,
   } as ImageSpec,
 
 } as const

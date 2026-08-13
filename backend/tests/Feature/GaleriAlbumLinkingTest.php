@@ -5,18 +5,17 @@ namespace Tests\Feature;
 use App\Models\Bidang;
 use App\Models\GaleriAlbum;
 use App\Models\Komisi;
-use App\Models\Pengurus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Test Dokumentasi Kegiatan — album galeri dapat dikaitkan ke Komisi/Bidang.
+ * Test Dokumentasi Kegiatan — album galeri dapat dikaitkan ke Komisi/Bidang
+ * via checkbox many-to-many (pivot galeri_album_komisi / galeri_album_bidang).
  *
- * Menjaga agar: admin bisa mengaitkan album (komisi XOR bidang, bukan keduanya),
+ * Menjaga agar: admin bisa mengaitkan album ke banyak komisi/bidang sekaligus,
  * detail komisi/bidang publik hanya memuat album publish (+ foto),
- * detail komisi memuat pengurus (susunan pengurus) publish,
- * dan menghapus komisi/bidang TIDAK menghapus album (nullOnDelete).
+ * dan menghapus komisi/bidang TIDAK menghapus album (pivot cascade).
  */
 class GaleriAlbumLinkingTest extends TestCase
 {
@@ -39,120 +38,109 @@ class GaleriAlbumLinkingTest extends TestCase
 
     private function bidang(string $nama = 'Bidang Musik'): Bidang
     {
-        return Bidang::create(['nama' => $nama, 'ketua' => 'Bpk. X', 'status' => 'publish']);
+        return Bidang::create(['nama' => $nama, 'status' => 'publish']);
     }
 
     private function album(array $overrides = []): GaleriAlbum
     {
         return GaleriAlbum::create(array_merge([
-            'judul'   => 'Dokumentasi Uji',
-            'status'  => 'publish',
+            'judul'          => 'Dokumentasi Uji',
+            'status'         => 'publish',
+            'tampil_beranda' => true,
         ], $overrides));
     }
 
-    public function test_admin_bisa_kaitkan_album_ke_komisi_atau_bidang(): void
+    public function test_admin_bisa_kaitkan_album_ke_banyak_komisi_dan_bidang(): void
     {
         $admin   = $this->admin();
-        $komisi  = $this->komisi();
-        $bidang  = $this->bidang();
+        $komisi1 = $this->komisi('Komisi Pemuda');
+        $komisi2 = $this->komisi('Komisi Wanita');
+        $bidang1 = $this->bidang('Bidang Musik');
+        $bidang2 = $this->bidang('Bidang Multimedia');
         $headers = ['Accept' => 'application/json'];
 
-        // Album ke komisi
+        // Satu album dikaitkan ke 2 komisi + 2 bidang sekaligus
         $created = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/galeri', [
-            'judul'    => 'Kegiatan Pemuda',
-            'status'   => 'publish',
-            'komisi_id' => $komisi->id,
+            'judul'          => 'Kegiatan Bersama',
+            'status'         => 'publish',
+            'komisi_ids'     => [$komisi1->id, $komisi2->id],
+            'bidang_ids'     => [$bidang1->id, $bidang2->id],
         ], $headers)->assertCreated()->json('data');
 
-        $this->assertSame($komisi->id, GaleriAlbum::find($created['id'])->komisi_id);
-        $this->assertNull(GaleriAlbum::find($created['id'])->bidang_id);
-
-        // Album ke bidang
-        $created2 = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/galeri', [
-            'judul'     => 'Kegiatan Musik',
-            'status'    => 'publish',
-            'bidang_id' => $bidang->id,
-        ], $headers)->assertCreated()->json('data');
-
-        $this->assertSame($bidang->id, GaleriAlbum::find($created2['id'])->bidang_id);
-        $this->assertNull(GaleriAlbum::find($created2['id'])->komisi_id);
+        $album = GaleriAlbum::find($created['id']);
+        $this->assertSame(
+            [$komisi1->id, $komisi2->id],
+            $album->komisis()->orderBy('komisi_id')->pluck('komisi_id')->all()
+        );
+        $this->assertSame(
+            [$bidang1->id, $bidang2->id],
+            $album->bidangs()->orderBy('bidang_id')->pluck('bidang_id')->all()
+        );
     }
 
-    public function test_album_tidak_bisa_dikaitkan_ke_komisi_dan_bidang_sekaligus(): void
+    public function test_edit_album_bisa_mengganti_kaitan(): void
     {
         $admin   = $this->admin();
-        $komisi  = $this->komisi();
-        $bidang  = $this->bidang();
+        $komisi1 = $this->komisi('Komisi Pemuda');
+        $komisi2 = $this->komisi('Komisi Wanita');
+        $bidang1 = $this->bidang('Bidang Musik');
         $headers = ['Accept' => 'application/json'];
 
-        $this->actingAs($admin, 'sanctum')->postJson('/api/admin/galeri', [
-            'judul'     => 'Dokumentasi Ganda',
-            'status'    => 'publish',
-            'komisi_id' => $komisi->id,
-            'bidang_id' => $bidang->id,
-        ], $headers)
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('komisi_id');
-    }
+        $album = $this->album();
+        $album->komisis()->sync([$komisi1->id]);
 
-    public function test_edit_album_bisa_mengganti_atau_melepas_kaitan(): void
-    {
-        $admin   = $this->admin();
-        $komisi  = $this->komisi();
-        $bidang  = $this->bidang();
-        $headers = ['Accept' => 'application/json'];
-
-        $album = $this->album(['komisi_id' => $komisi->id]);
-
-        // Pindah kaitan ke bidang
+        // Ganti kaitan: lepas komisi1, tambah komisi2 + bidang1
         $this->actingAs($admin, 'sanctum')->putJson("/api/admin/galeri/{$album->id}", [
-            'judul'     => 'Dokumentasi Diubah',
-            'status'    => 'publish',
-            'komisi_id' => null,
-            'bidang_id' => $bidang->id,
+            'judul'      => 'Dokumentasi Diubah',
+            'status'     => 'publish',
+            'komisi_ids' => [$komisi2->id],
+            'bidang_ids' => [$bidang1->id],
         ], $headers)->assertOk();
 
         $album->refresh();
-        $this->assertNull($album->komisi_id);
-        $this->assertSame($bidang->id, $album->bidang_id);
-
-        // Lepas semua kaitan
-        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/galeri/{$album->id}", [
-            'judul'     => 'Dokumentasi Lepas',
-            'status'    => 'publish',
-            'komisi_id' => null,
-            'bidang_id' => null,
-        ], $headers)->assertOk();
-
-        $album->refresh();
-        $this->assertNull($album->komisi_id);
-        $this->assertNull($album->bidang_id);
+        $this->assertSame([$komisi2->id], $album->komisis()->pluck('komisi_id')->all());
+        $this->assertSame([$bidang1->id], $album->bidangs()->pluck('bidang_id')->all());
     }
 
-    public function test_publik_detail_komisi_hanya_memuat_album_publish_dan_pengurus_publish(): void
+    public function test_edit_tanpa_field_kaitan_tidak_mengubah_pivot(): void
     {
         $admin   = $this->admin();
         $komisi  = $this->komisi();
         $headers = ['Accept' => 'application/json'];
 
-        // Album publish + draft
-        $this->album(['judul' => 'Publish', 'status' => 'publish', 'komisi_id' => $komisi->id]);
-        $this->album(['judul' => 'Draft', 'status' => 'draft', 'komisi_id' => $komisi->id]);
+        $album = $this->album();
+        $album->komisis()->sync([$komisi->id]);
 
-        // Pengurus publish + draft
-        Pengurus::create(['nama' => 'Pengurus Publish', 'nama_lengkap' => 'Pengurus Publish', 'jabatan' => 'Ketua', 'kategori' => 'komisi', 'komisi_id' => $komisi->id, 'status' => 'publish', 'urutan' => 1]);
-        Pengurus::create(['nama' => 'Pengurus Draft', 'nama_lengkap' => 'Pengurus Draft', 'jabatan' => 'Anggota', 'kategori' => 'komisi', 'komisi_id' => $komisi->id, 'status' => 'draft', 'urutan' => 2]);
+        // PUT sebagian (mis. toggle status) TIDAK boleh menghapus kaitan
+        $this->actingAs($admin, 'sanctum')->putJson("/api/admin/galeri/{$album->id}", [
+            'status' => 'draft',
+        ], $headers)->assertOk();
 
-        // actingAs() persisten dalam satu test → bersihkan guard agar anonim
+        $album->refresh();
+        $this->assertSame([$komisi->id], $album->komisis()->pluck('komisi_id')->all());
+    }
+
+    public function test_publik_detail_komisi_hanya_memuat_album_publish(): void
+    {
+        $admin   = $this->admin();
+        $komisi  = $this->komisi();
+        $headers = ['Accept' => 'application/json'];
+
+        // Album publish + draft, keduanya dikaitkan ke komisi
+        $pub = $this->album(['judul' => 'Publish', 'status' => 'publish']);
+        $pub->komisis()->sync([$komisi->id]);
+        $draft = $this->album(['judul' => 'Draft', 'status' => 'draft']);
+        $draft->komisis()->sync([$komisi->id]);
+
+        // Album tanpa kaitan — tidak boleh muncul
+        $this->album(['judul' => 'Tanpa Kaitan']);
+
         auth()->forgetGuards();
 
         $detail = $this->getJson("/api/komisi/{$komisi->id}")->assertOk()->json();
 
         $this->assertCount(1, $detail['galeri_albums']);
         $this->assertSame('Publish', $detail['galeri_albums'][0]['judul']);
-
-        $this->assertCount(1, $detail['pengurus']);
-        $this->assertSame('Pengurus Publish', $detail['pengurus'][0]['nama_lengkap']);
     }
 
     public function test_publik_detail_bidang_hanya_memuat_album_publish(): void
@@ -161,8 +149,10 @@ class GaleriAlbumLinkingTest extends TestCase
         $bidang  = $this->bidang();
         $headers = ['Accept' => 'application/json'];
 
-        $this->album(['judul' => 'Publish', 'status' => 'publish', 'bidang_id' => $bidang->id]);
-        $this->album(['judul' => 'Draft', 'status' => 'draft', 'bidang_id' => $bidang->id]);
+        $pub = $this->album(['judul' => 'Publish', 'status' => 'publish']);
+        $pub->bidangs()->sync([$bidang->id]);
+        $draft = $this->album(['judul' => 'Draft', 'status' => 'draft']);
+        $draft->bidangs()->sync([$bidang->id]);
 
         auth()->forgetGuards();
 
@@ -178,13 +168,14 @@ class GaleriAlbumLinkingTest extends TestCase
         $komisi  = $this->komisi();
         $headers = ['Accept' => 'application/json'];
 
-        $album = $this->album(['komisi_id' => $komisi->id]);
+        $album = $this->album();
+        $album->komisis()->sync([$komisi->id]);
 
         $this->actingAs($admin, 'sanctum')->deleteJson("/api/admin/komisi/{$komisi->id}", headers: $headers)->assertOk();
 
-        // Album tetap ada, kaitannya dilepas (nullOnDelete)
+        // Album tetap ada, kaitannya terlepas (pivot cascade)
         $album->refresh();
-        $this->assertNull($album->komisi_id);
         $this->assertSame('Dokumentasi Uji', $album->judul);
+        $this->assertCount(0, $album->komisis);
     }
 }

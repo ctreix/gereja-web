@@ -73,9 +73,10 @@ export default function AdminInformasiGerejaPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField id="ig-alamat" label="Alamat" size="md" value={form.alamat} onChange={v => update('alamat', v)} />
               <InputField id="ig-whatsapp" label="WhatsApp" size="md" value={form.whatsapp} onChange={v => update('whatsapp', v)} placeholder="+62 812-3456-7890" />
+              <InputField id="ig-email" label="Email" type="email" size="md" value={form.email} onChange={v => update('email', v)} placeholder="info@gerejadscmbatu.org" />
             </div>
             <p className="text-ink-400 text-xs">
-              Nomor WhatsApp menjadi kanal kontak utama — klik di website publik akan langsung membuka chat. Bisa juga diisi link wa.me (mis. https://wa.me/6281234567890).
+              Nomor WhatsApp menjadi kanal kontak utama — klik di website publik akan langsung membuka chat. Bisa juga diisi link wa.me (mis. https://wa.me/6281234567890). Email ditampilkan sebagai link "kirim email" di section Kontak.
             </p>
           </section>
 

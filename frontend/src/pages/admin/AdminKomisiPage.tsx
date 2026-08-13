@@ -1,12 +1,13 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import AppLayout from '@/components/AppLayout'
+import FotoRatioBadge from '@/components/FotoRatioBadge'
 import UploadField from '@/components/UploadField'
 import api, { getApiError } from '@/lib/api'
 import { useImageUpload, createUploadFormData, sendUploadRequest } from '@/hooks/useImageUpload'
 import { IMAGE_SPECS } from '@/lib/imageSpecs'
 import type { Komisi } from '@/types'
 
-const defaultForm = { nama: '', warna: '', border: '', badge: '', deskripsi: '', profil: '', status: 'publish' }
+const defaultForm = { nama: '', warna: '', border: '', badge: '', deskripsi: '', status: 'publish' }
 
 export default function AdminKomisiPage() {
   const [items, setItems] = useState<Komisi[]>([])
@@ -42,7 +43,7 @@ export default function AdminKomisiPage() {
     setForm(f => ({ ...f, [k]: v }))
   }
   const openCreate = () => { setEditing(null); setForm(defaultForm); foto.clear(); clearFieldErrors(); setFormOpen(true) }
-  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', profil: item.profil || '', status: item.status || 'publish' }); foto.clear(); clearFieldErrors(); setFormOpen(true) }
+  const openEdit = (item: Komisi) => { setEditing(item); setForm({ nama: item.nama, warna: item.warna || '', border: item.border || '', badge: item.badge || '', deskripsi: item.deskripsi || '', status: item.status || 'publish' }); foto.clear(); clearFieldErrors(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -55,7 +56,7 @@ export default function AdminKomisiPage() {
     try {
       const isUpdate = !!editing
       const fd = createUploadFormData(
-        { nama: form.nama, warna: form.warna, border: form.border, badge: form.badge, deskripsi: form.deskripsi, profil: form.profil, status: form.status },
+        { nama: form.nama, warna: form.warna, border: form.border, badge: form.badge, deskripsi: form.deskripsi, status: form.status },
         'foto',
         foto.file,
         isUpdate
@@ -92,8 +93,8 @@ export default function AdminKomisiPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between page-header">
           <div>
-            <h1>Komisi & Bidang</h1>
-            <p>Kelola komisi dan bidang gereja &bull; {items.length} komisi</p>
+            <h1>Komisi</h1>
+            <p>Kelola komisi gereja &bull; {items.length} komisi</p>
           </div>
           <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate} className="btn-admin btn-admin-primary">
             {formOpen && !editing ? 'Batal' : '+ Tambah Komisi'}
@@ -121,20 +122,16 @@ export default function AdminKomisiPage() {
               />
               {fieldErr('foto') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('foto')}</p>}
               <div>
+                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi</label>
+                <textarea value={form.deskripsi} onChange={e => set('deskripsi', e.target.value)} rows={4} placeholder="Deskripsi / profil komisi yang tampil di website..." className="input-admin" />
+              </div>
+              <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>
                 <select value={form.status} onChange={e => set('status', e.target.value)} className={`input-admin ${fieldErr('status') ? '!border-red-400' : ''}`}>
                   <option value="publish">Published</option>
                   <option value="draft">Draft</option>
                 </select>
                 {fieldErr('status') && <p className="text-red-600 text-xs mt-1.5">{fieldErr('status')}</p>}
-              </div>
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Deskripsi Singkat</label>
-                <textarea value={form.deskripsi} onChange={e => set('deskripsi', e.target.value)} rows={2} placeholder="Deskripsi singkat yang tampil di landing page..." className="input-admin" />
-              </div>
-              <div>
-                <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Profil Lengkap</label>
-                <textarea value={form.profil} onChange={e => set('profil', e.target.value)} rows={3} placeholder="Profil lengkap komisi..." className="input-admin" />
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
@@ -159,7 +156,8 @@ export default function AdminKomisiPage() {
                   </div>
                 </div>
                 <h3 className="font-display font-bold text-ink-950 text-lg mb-2">{item.nama}</h3>
-                <p className="font-sans text-ink-400 text-sm leading-relaxed line-clamp-2">{item.deskripsi}</p>
+                <p className="font-sans text-ink-400 text-sm leading-relaxed line-clamp-2 mb-3">{item.deskripsi}</p>
+                <FotoRatioBadge foto={item.foto} expectedRatio={IMAGE_SPECS.komisi.ratio ?? '3:4'} label="Foto Komisi" />
               </div>
             ))}
           </div>

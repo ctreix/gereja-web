@@ -85,8 +85,10 @@ function calcAspectRatio(w: number, h: number): string {
  *
  * - "~2:1" (longgar) : actual dalam [expected*0.75, expected*1.25]
  * - "1:1", "16:9"    : |actual − expected| ≤ 0.05
+ *
+ * Dipakai juga oleh FotoRatioBadge (badge peringatan rasio lama di admin).
  */
-function ratioMatches(actualW: number, actualH: number, expectedRatio?: string): boolean {
+export function ratioMatches(actualW: number, actualH: number, expectedRatio?: string): boolean {
   if (!expectedRatio) return true
   if (actualH <= 0) return false
   const actualRatio = actualW / actualH

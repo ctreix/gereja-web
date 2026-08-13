@@ -161,7 +161,6 @@ class RouteBindingCrudTest extends TestCase
         $created = $this->actingAs($admin, 'sanctum')->postJson('/api/admin/pengurus', [
             'nama'     => 'Pengurus Binding Uji',
             'jabatan'  => 'Ketua Majelis',
-            'kategori' => 'majelis',
             'status'   => 'publish',
         ], $headers)->assertCreated()->json('data');
         $id = $created['id'];
@@ -173,7 +172,6 @@ class RouteBindingCrudTest extends TestCase
         $this->actingAs($admin, 'sanctum')->putJson("/api/admin/pengurus/{$id}", [
             'nama'     => 'Pengurus Binding Diubah',
             'jabatan'  => 'Sekretaris',
-            'kategori' => 'majelis',
             'status'   => 'draft',
         ], $headers)->assertOk();
 

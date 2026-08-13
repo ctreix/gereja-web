@@ -205,8 +205,7 @@ export default function BeritaPage() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.7, ease }}
-                      className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer"
-                      style={{ minHeight: 380 }}
+                      className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer aspect-[3/2]"
                     >
                       {getImageUrl(featured.thumbnail) ? (
                         <img

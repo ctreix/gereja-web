@@ -30,6 +30,7 @@ export default function Ministry() {
       .finally(() => setLoading(false))
   }, [])
 
+  // 4 kartu / 4 kolom — SAMA dengan BidangSection agar ukuran seragam
   const displayItems = loading ? [] : items.slice(0, 4)
 
   return (
@@ -63,7 +64,7 @@ export default function Ministry() {
                 <p className="font-sans text-ink-400 text-sm">Informasi komisi akan segera ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
               {displayItems.map((item, i) => {
                 const fotoUrl = getImageUrl(item.foto)
                 return (

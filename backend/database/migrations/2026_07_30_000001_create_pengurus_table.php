@@ -13,8 +13,6 @@ return new class extends Migration
             $table->string('nama');
             $table->string('foto')->nullable();
             $table->string('jabatan');
-            $table->enum('kategori', ['gembala_sidang', 'majelis', 'komisi'])->default('majelis');
-            $table->foreignId('komisi_id')->nullable()->constrained('komisis')->nullOnDelete();
             $table->text('deskripsi')->nullable();
             $table->unsignedTinyInteger('urutan')->default(0);
             $table->enum('status', ['draft', 'publish'])->default('publish');

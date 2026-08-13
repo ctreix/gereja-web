@@ -15,7 +15,6 @@ class Komisi extends Model
         'border',
         'badge',
         'deskripsi',
-        'profil',
         'status',
     ];
 
@@ -35,19 +34,11 @@ class Komisi extends Model
     }
 
     /**
-     * Susunan pengurus komisi — pengurus dengan komisi_id = komisi ini.
+     * Album dokumentasi kegiatan yang dikaitkan ke komisi ini (many-to-many).
      */
-    public function pengurus(): HasMany
+    public function galeriAlbums()
     {
-        return $this->hasMany(Pengurus::class, 'komisi_id');
-    }
-
-    /**
-     * Album dokumentasi kegiatan yang dikaitkan ke komisi ini.
-     */
-    public function galeriAlbums(): HasMany
-    {
-        return $this->hasMany(GaleriAlbum::class, 'komisi_id');
+        return $this->belongsToMany(GaleriAlbum::class, 'galeri_album_komisi');
     }
 
     /**

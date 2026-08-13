@@ -112,9 +112,12 @@ export interface GaleriAlbum {
   image_url: string | null
   status: 'publish' | 'draft'
   user_id?: number
-  /** Dokumentasi kegiatan — album dapat dikaitkan ke komisi ATAU bidang */
-  komisi_id?: number | null
-  bidang_id?: number | null
+  /** Lokasi tampil (checkbox admin) — Beranda & Halaman Galeri */
+  tampil_beranda: boolean
+  /** Komisi yang dikaitkan (many-to-many via pivot) */
+  komisis: { id: number; nama: string }[]
+  /** Bidang yang dikaitkan (many-to-many via pivot) */
+  bidangs: { id: number; nama: string }[]
   created_at: string
   updated_at: string
   foto: GaleriFoto[]
@@ -140,12 +143,9 @@ export interface Komisi {
   border: string
   badge: string
   deskripsi: string
-  profil: string
   status?: 'draft' | 'publish'
   /** Jadwal pelayanan komisi (hanya dimuat pada detail: /komisi/:id) */
   jadwal_komisi?: JadwalKomisi[]
-  /** Susunan pengurus komisi (pengurus.komisi_id — hanya dimuat pada detail) */
-  pengurus?: Pengurus[]
   /** Album dokumentasi kegiatan yang dikaitkan ke komisi ini (detail saja) */
   galeri_albums?: GaleriAlbum[]
 }
@@ -203,22 +203,9 @@ export interface Pengurus {
   tanggal_lahir: string | null
   foto: string | null
   jabatan: string
-  kategori: 'gembala_sidang' | 'majelis' | 'komisi'
-  komisi_id: number | null
   deskripsi: string | null
   urutan: number
   status: 'draft' | 'publish'
-  created_at?: string
-  updated_at?: string
-}
-
-export interface AnggotaBidang {
-  id: number
-  bidang_id: number
-  nama: string
-  foto: string | null
-  jabatan: string | null
-  urutan: number
   created_at?: string
   updated_at?: string
 }
@@ -227,14 +214,10 @@ export interface Bidang {
   id: number
   nama: string
   foto: string | null
-  ketua: string
   deskripsi: string | null
-  warna: string | null
-  urutan: number
   status: 'draft' | 'publish'
   created_at?: string
   updated_at?: string
-  anggota: AnggotaBidang[]
   /** Album dokumentasi kegiatan yang dikaitkan ke bidang ini (detail saja) */
   galeri_albums?: GaleriAlbum[]
 }

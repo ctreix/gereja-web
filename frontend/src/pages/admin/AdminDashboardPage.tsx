@@ -326,26 +326,29 @@ export default function AdminDashboardPage() {
                   kartu stat dibagi 2 baris agar label (e.g. "PENGURUS") tidak
                   keluar dari kotak. min-w-0 + truncate di StatCard menjaga teks
                   tetap di dalam kartu di semua ukuran layar. */}
+              {/* Urutan kartu DISAMAKAN dengan urutan menu admin / landing page:
+                  Pengurus → Jadwal → Komisi → Bidang → Berita → Galeri → Member */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-4">
-                <StatCard icon={<Newspaper size={22} />} label="Berita" value={data.total_berita} color="bg-ivory-200 text-ink-600" delay={0} />
-                <StatCard icon={<CalendarDays size={22} />} label="Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.1} />
-                <StatCard icon={<UserCheck size={22} />} label="Pengurus" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0.1} />
-                <StatCard icon={<Images size={22} />} label="Album" value={data.total_album} color="bg-ivory-300 text-ink-700" delay={0.12} />
-                <StatCard icon={<Building2 size={22} />} label="Komisi" value={data.total_komisi} color="bg-gold-50 text-gold-600" delay={0.14} />
+                <StatCard icon={<UserCheck size={22} />} label="Pengurus" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0} />
+                <StatCard icon={<CalendarDays size={22} />} label="Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.06} />
+                <StatCard icon={<Building2 size={22} />} label="Komisi" value={data.total_komisi} color="bg-gold-50 text-gold-600" delay={0.12} />
                 <StatCard icon={<LayoutList size={22} />} label="Bidang" value={data.total_bidang} color="bg-ivory-200 text-ink-600" delay={0.16} />
-                <StatCard icon={<Users size={22} />} label="Member" value={data.total_member} color="bg-gold-50/60 text-gold-600" delay={0.18} to="/admin/member" />
+                <StatCard icon={<Newspaper size={22} />} label="Berita" value={data.total_berita} color="bg-ivory-200 text-ink-600" delay={0.2} />
+                <StatCard icon={<Images size={22} />} label="Album" value={data.total_album} color="bg-ivory-300 text-ink-700" delay={0.24} />
+                <StatCard icon={<Users size={22} />} label="Member" value={data.total_member} color="bg-gold-50/60 text-gold-600" delay={0.28} to="/admin/member" />
               </div>
             </div>
 
             {/* ── Quick Actions ───────────────────────────────────── */}
             <div>
               <h2 className="font-display font-bold text-ink-950 text-lg mb-4">Aksi Cepat</h2>
+              {/* Urutan aksi DISAMAKAN dengan urutan menu admin / landing page */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <QuickAction
-                  icon={<Newspaper size={16} className="text-gold-600" />}
-                  label="Tambah Berita"
-                  to="/admin/berita"
-                  color="bg-gold-50"
+                  icon={<Plus size={16} className="text-gold-600" />}
+                  label="Tambah Pengurus"
+                  to="/admin/pengurus"
+                  color="bg-gold-50/80"
                   delay={0.05}
                 />
                 <QuickAction
@@ -356,31 +359,31 @@ export default function AdminDashboardPage() {
                   delay={0.1}
                 />
                 <QuickAction
-                  icon={<Images size={16} className="text-ink-600" />}
-                  label="Tambah Album"
-                  to="/admin/galeri"
-                  color="bg-ivory-200"
-                  delay={0.15}
-                />
-                <QuickAction
                   icon={<Building2 size={16} className="text-gold-600" />}
                   label="Tambah Komisi"
                   to="/admin/komisi"
                   color="bg-gold-50"
-                  delay={0.2}
+                  delay={0.15}
                 />
                 <QuickAction
                   icon={<LayoutList size={16} className="text-emerald-600" />}
                   label="Tambah Bidang"
                   to="/admin/bidang"
                   color="bg-emerald-50"
+                  delay={0.2}
+                />
+                <QuickAction
+                  icon={<Newspaper size={16} className="text-gold-600" />}
+                  label="Tambah Berita"
+                  to="/admin/berita"
+                  color="bg-gold-50"
                   delay={0.25}
                 />
                 <QuickAction
-                  icon={<Plus size={16} className="text-gold-600" />}
-                  label="Tambah Pengurus"
-                  to="/admin/pengurus"
-                  color="bg-gold-50/80"
+                  icon={<Images size={16} className="text-ink-600" />}
+                  label="Tambah Album"
+                  to="/admin/galeri"
+                  color="bg-ivory-200"
                   delay={0.3}
                 />
                 <QuickAction
@@ -391,17 +394,17 @@ export default function AdminDashboardPage() {
                   delay={0.35}
                 />
                 <QuickAction
-                  icon={<Info size={16} className="text-gold-600" />}
-                  label="Informasi Gereja"
-                  to="/admin/informasi-gereja"
-                  color="bg-gold-50"
-                  delay={0.4}
-                />
-                <QuickAction
                   icon={<Users size={16} className="text-gold-600" />}
                   label="Kelola Member"
                   to="/admin/member"
                   color="bg-gold-50/80"
+                  delay={0.4}
+                />
+                <QuickAction
+                  icon={<Info size={16} className="text-gold-600" />}
+                  label="Informasi Gereja"
+                  to="/admin/informasi-gereja"
+                  color="bg-gold-50"
                   delay={0.45}
                 />
               </div>

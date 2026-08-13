@@ -11,7 +11,6 @@ use App\Http\Controllers\KomisiController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\BidangController;
-use App\Http\Controllers\AnggotaBidangController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\FinanceLoginController;
 use App\Http\Controllers\Auth\UserController;
@@ -69,7 +68,7 @@ Route::middleware('no-store')->group(function () {
 // ─── Authenticated Routes ────────────────────────────────────────────────────
 // no-store di group terluar: SEMUA route terautentikasi (termasuk seluruh GET
 // admin: dashboard, jadwal, berita, komisi, galeri, pengurus, bidang, users,
-// informasi-gereja, anggota-bidang, laporan-keuangan) terhindar dari cache
+// informasi-gereja, laporan-keuangan) terhindar dari cache
 // browser/proxy — konsistensi penuh dengan konten publik. Middleware hanya
 // memasang header pada GET/HEAD (lihat NoStoreCache).
 Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
@@ -146,15 +145,13 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
         // Pengurus - CRUD
         // NOTE: ->parameters() wajib. Str::singular('pengurus') menghasilkan 'penguru'
         // — tidak cocok dengan `Pengurus $pengurus` → binding gagal → silent no-op.
+        // Reorder (tombol naik/turun) — wajib sebelum apiResource agar tidak
+        // tertangkap route param {pengurus}.
+        Route::post('/pengurus/reorder', [PengurusController::class, 'reorder']);
         Route::apiResource('/pengurus', PengurusController::class)->parameters(['pengurus' => 'pengurus']);
 
         // Bidang - CRUD
         Route::apiResource('/bidang', BidangController::class);
 
-        // Anggota Bidang - CRUD
-        Route::get('/anggota-bidang', [AnggotaBidangController::class, 'index']);
-        Route::post('/anggota-bidang', [AnggotaBidangController::class, 'store']);
-        Route::put('/anggota-bidang/{anggotaBidang}', [AnggotaBidangController::class, 'update']);
-        Route::delete('/anggota-bidang/{anggotaBidang}', [AnggotaBidangController::class, 'destroy']);
     });
 });

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Info, Users, Search, ClipboardList } from 'lucide-react'
+import { ArrowLeft, Info, Search, ClipboardList } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoKegiatan from '@/components/FotoKegiatan'
-import PersonGrid from '@/components/PersonGrid'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
@@ -123,43 +122,6 @@ export default function BidangDetailPage() {
             <p className="font-sans text-ink-600 text-base leading-[1.85] whitespace-pre-line">{item.deskripsi}</p>
           </motion.div>
         )}
-
-        {/* Susunan Pengurus — ketua disorot + grid anggota */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3, ease }}
-          className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
-        >
-          <div className="flex items-center gap-2 mb-6">
-            <Users size={16} className="text-gold-600" />
-            <h2 className="font-display font-bold text-ink-950 text-lg">Susunan Pengurus</h2>
-            {(item.anggota?.length || 0) > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
-                {item.anggota.length + 1}
-              </span>
-            )}
-          </div>
-
-          {/* Ketua — disorot */}
-          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gold-50/50 border border-gold-100 mb-4">
-            <div className="w-14 h-14 rounded-2xl bg-gold-100 flex items-center justify-center text-gold-600 font-bold text-xl shrink-0">
-              {item.ketua.charAt(0)}
-            </div>
-            <div>
-              <p className="font-display font-bold text-ink-950 text-lg">{item.ketua}</p>
-              <p className="font-sans text-ink-500 text-sm">Ketua {item.nama}</p>
-            </div>
-          </div>
-
-          {item.anggota && item.anggota.length > 0 ? (
-            <PersonGrid
-              people={item.anggota.map(a => ({ id: a.id, nama: a.nama, foto: a.foto, jabatan: a.jabatan }))}
-              delayBase={0.4}
-            />
-          ) : (
-            <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
-              Anggota bidang ini akan segera ditambahkan oleh pengurus gereja.
-            </div>
-          )}
-        </motion.div>
 
         {/* Dokumentasi Kegiatan — album galeri yang dikaitkan */}
         <FotoKegiatan albums={item.galeri_albums ?? []} delay={0.45} />

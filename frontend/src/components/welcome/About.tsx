@@ -19,7 +19,7 @@ export default function About() {
 
   useEffect(() => {
     // Endpoint publik /pengurus — konsisten dengan halaman daftar lengkap
-    // (mencakup SEMUA kategori: gembala sidang, majelis, komisi; publish only)
+    // (seluruh pengurus status publish, terurut sesuai nomor urut)
     api.get<Pengurus[]>('/pengurus')
       .then(res => setPelayan(res.data))
       .catch(() => setErrorOrg('Gagal memuat data pelayan.'))
@@ -27,8 +27,9 @@ export default function About() {
   }, [])
 
   // Urutkan (urutan asc, lalu nama a-z), lalu ambil preview
+  // Nama dibuat null-safe agar data lama yang tidak punya nama tidak crash.
   const semuaPelayan: Pengurus[] = [...pelayan]
-    .sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99) || a.nama.localeCompare(b.nama))
+    .sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99) || (a.nama ?? '').localeCompare(b.nama ?? ''))
 
   // Landing hanya menampilkan beberapa pengurus sebagai preview
   const previewPelayan = semuaPelayan.slice(0, PREVIEW_COUNT)

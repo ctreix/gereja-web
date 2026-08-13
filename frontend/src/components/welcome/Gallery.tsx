@@ -17,7 +17,8 @@ export default function Gallery() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    api.get<GaleriAlbum[]>('/galeri')
+    // ?lokasi=beranda → hanya album yang dicentang "Beranda" di panel admin
+    api.get<GaleriAlbum[]>('/galeri?lokasi=beranda')
       .then(res => setAlbums(res.data))
       .catch(() => setError('Gagal memuat galeri.'))
       .finally(() => setLoading(false))

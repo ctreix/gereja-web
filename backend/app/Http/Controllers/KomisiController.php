@@ -40,7 +40,6 @@ class KomisiController extends Controller
             'border'    => 'nullable|string|max:100',
             'badge'     => 'nullable|string|max:100',
             'deskripsi' => 'nullable|string',
-            'profil'    => 'nullable|string',
             'status'    => 'required|in:draft,publish',
         ], [
             'nama.unique' => self::PESAN_NAMA_DUPLIKAT,
@@ -83,14 +82,6 @@ class KomisiController extends Controller
         }
         $komisi->setRelation('jadwalKomisi', $schedules->orderBy('hari')->orderBy('jam_mulai')->get());
 
-        // Susunan pengurus komisi (section "Susunan Pengurus") — pengurus.komisi_id.
-        // Public: hanya pengurus publish; Admin: semua.
-        $pengurus = $komisi->pengurus();
-        if (!auth()->check() || !auth()->user()->isAdmin()) {
-            $pengurus->where('status', 'publish');
-        }
-        $komisi->setRelation('pengurus', $pengurus->orderBy('urutan')->orderBy('nama_lengkap')->get());
-
         // Dokumentasi kegiatan — album galeri yang dikaitkan ke komisi ini.
         // Public: hanya album publish; Admin: semua.
         $albums = $komisi->galeriAlbums();
@@ -115,7 +106,6 @@ class KomisiController extends Controller
             'border'    => 'nullable|string|max:100',
             'badge'     => 'nullable|string|max:100',
             'deskripsi' => 'nullable|string',
-            'profil'    => 'nullable|string',
             'status'    => 'required|in:draft,publish',
         ], [
             'nama.unique' => self::PESAN_NAMA_DUPLIKAT,

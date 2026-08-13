@@ -82,8 +82,7 @@ export default function News() {
                       whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                       viewport={{ once: true }}
                       transition={{ duration: 1.0, ease }}
-                      className="relative rounded-3xl overflow-hidden group cursor-pointer bg-ink-950"
-                      style={{ minHeight: 460 }}
+                      className="relative rounded-3xl overflow-hidden group cursor-pointer bg-ink-950 aspect-[3/2]"
                     >
                       {getImageUrl(featured.thumbnail) ? (
                         <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />

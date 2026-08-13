@@ -19,8 +19,9 @@ interface ContactActionButtonsProps {
  * ditampilkan di tombol sebagai informasi sekunder. Mengembalikan `null`
  * jika nomor/URL WhatsApp tidak tersedia.
  *
- * Catatan (keputusan kontak 2026-08): Telepon & Email tidak lagi ditampilkan
- * di section Kontak — WhatsApp menjadi kanal kontak utama.
+ * Catatan (keputusan kontak 2026-08): Nomor telepon tidak lagi ditampilkan
+ * di section Kontak — WhatsApp menjadi kanal kontak utama, sedangkan Email
+ * ditampilkan sebagai link mailto di LocationContact.
  */
 export default function ContactActionButtons({
   whatsapp,

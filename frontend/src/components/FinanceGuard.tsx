@@ -168,7 +168,8 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
             {/* Header */}
             <div className="text-center mb-7">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-500 to-gold-700 shadow-[0_4px_12px_rgba(202,145,24,0.25)] mb-4">
-                <ChurchLogo withRing size={26} className="w-9 h-9" />
+                {/* Logo tanpa kotak — gambar logo tampil langsung (transparan) */}
+                <ChurchLogo className="w-12 h-12" />
               </div>
               <h1 className="text-2xl font-display font-bold text-ink-950">Laporan Keuangan</h1>
               <p className="text-ink-400 text-sm mt-1.5 font-sans max-w-xs mx-auto leading-relaxed">
