@@ -246,7 +246,8 @@ export default function AdminDashboardPage() {
 
   // Siapkan data chart
   const chartData = (data?.chart_bulanan || []).map(d => ({
-    name: NAMA_BULAN[d.bulan - 1] || `Bulan ${d.bulan}`,
+    // Label dengan tahun 2 digit (mis. "Jan 26") — rentang 12 bulan bisa melewati pergantian tahun
+    name: `${NAMA_BULAN[d.bulan - 1] || `Bulan ${d.bulan}`} ${String(d.tahun).slice(-2)}`,
     Pemasukan: Number(d.total_pemasukan),
     Pengeluaran: Number(d.total_pengeluaran),
   }))
@@ -423,7 +424,7 @@ export default function AdminDashboardPage() {
                   <h2 className="font-display font-bold text-ink-950 text-xl">Grafik Keuangan Bulanan</h2>
                 </div>
                 <p className="font-sans text-ink-400 text-xs mb-6">
-                  Perbandingan pemasukan dan pengeluaran per bulan
+                  Perbandingan pemasukan dan pengeluaran per bulan (12 bulan terakhir)
                 </p>
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">

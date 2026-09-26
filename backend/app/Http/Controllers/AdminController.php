@@ -32,15 +32,22 @@ class AdminController extends Controller
         $totalPengeluaran = LaporanKeuangan::sum('total_pengeluaran');
         $saldo            = $totalPemasukan - $totalPengeluaran;
 
-        // Grafik bulanan — 12 bulan terakhir, grouped by bulan
+        // Grafik bulanan — 12 bulan terakhir (termasuk bulan ini), grouped by bulan+tahun.
+        // tahun ikut dikirim agar "Jan 2025" & "Jan 2026" tidak tampil sebagai label yang sama.
+        // Periode dibandingkan sebagai indeks bulan (tahun*12 + bulan) — portable MySQL & SQLite.
+        $bulanIni   = now()->startOfMonth();
+        $indeksAkhir = $bulanIni->year * 12 + $bulanIni->month;
+        $indeksAwal  = $indeksAkhir - 11;
+
         $chartData = LaporanKeuangan::select(
             'bulan',
+            'tahun',
             DB::raw('SUM(total_pemasukan) as total_pemasukan'),
             DB::raw('SUM(total_pengeluaran) as total_pengeluaran'),
         )
             ->whereNotNull('bulan')
             ->whereNotNull('tahun')
-            ->where('tahun', '>=', date('Y') - 1)
+            ->whereRaw('(tahun * 12 + bulan) BETWEEN ? AND ?', [$indeksAwal, $indeksAkhir])
             ->groupBy('bulan', 'tahun')
             ->orderBy('tahun')
             ->orderBy('bulan')

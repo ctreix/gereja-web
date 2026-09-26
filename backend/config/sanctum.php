@@ -28,6 +28,10 @@ return [
 
     'expiration' => null,
 
+    // TTL (menit) token pendek login Laporan Keuangan (FinanceLoginController).
+    // Dibaca via config() — env() di luar config/ bernilai null setelah config:cache.
+    'finance_token_ttl' => (int) env('FINANCE_TOKEN_TTL', 60),
+
     'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
 
     'middleware' => [

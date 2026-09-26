@@ -143,9 +143,14 @@ web publik di `domain.com`. Satu repo, dua entry Vite:
 
 ### Isolasi session (pisah total)
 
-- Login admin HANYA valid di panel admin. Cookie session Sanctum bersifat
-  **per-host** (jangan set `SESSION_DOMAIN` ke `.domain.com`), jadi session
-  admin TIDAK pernah terkirim ke web publik.
+- Login admin HANYA valid di panel admin. Isolasi dijaga oleh
+  `SANCTUM_STATEFUL_DOMAINS` yang **hanya** berisi domain admin: request dari
+  web publik tidak pernah diperlakukan stateful oleh Sanctum, jadi session
+  admin tidak berlaku di sana.
+- `SESSION_DOMAIN` **harus** `.domain.com` bila API di subdomain terpisah
+  (`api.domain.com`): cookie `XSRF-TOKEN` dipasang oleh host API dan harus bisa
+  dibaca JavaScript di `admin.domain.com`. Jika dikosongkan (cookie per-host),
+  login admin gagal dengan "CSRF token mismatch" (419). Lihat `DEPLOYMENT.md`.
 - Web publik TIDAK punya AuthProvider / `/login` / `/admin/*` sama sekali.
 - Halaman laporan keuangan di web publik memakai **token finance pendek**
   (`/api/finance/login`, TTL `FINANCE_TOKEN_TTL`) — terpisah dari session admin.
@@ -157,8 +162,9 @@ web publik di `domain.com`. Satu repo, dua entry Vite:
 # backend/.env (production)
 APP_ENV=production
 APP_URL=https://api.domain.com           # URL backend API
-SANCTUM_STATEFUL_DOMAINS=domain.com,admin.domain.com
-SESSION_DOMAIN=                          # KOSONG — wajib, agar cookie per-host
+SANCTUM_STATEFUL_DOMAINS=admin.domain.com  # HANYA admin (isolasi session)
+SESSION_DOMAIN=.domain.com               # wajib diawali titik (API beda subdomain)
+SESSION_SECURE_COOKIE=true
 SESSION_LIFETIME=30
 FINANCE_TOKEN_TTL=30
 

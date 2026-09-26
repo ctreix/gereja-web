@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GaleriAlbum;
+use App\Models\GaleriFoto;
 use App\Support\ImageValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

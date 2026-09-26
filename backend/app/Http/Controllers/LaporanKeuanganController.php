@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\LaporanKeuangan;
-use App\Models\RincianKeuangan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class LaporanKeuanganController extends Controller
@@ -104,21 +104,25 @@ class LaporanKeuanganController extends Controller
         $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
         $validated['user_id']           = auth()->id();
 
+        // Satu transaksi: laporan tidak tersimpan tanpa rinciannya
         try {
-            $laporan = LaporanKeuangan::create($validated);
+            $laporan = DB::transaction(function () use ($validated, $rincianData) {
+                $laporan = LaporanKeuangan::create($validated);
+
+                foreach ($rincianData as $r) {
+                    $laporan->rincian()->create([
+                        'jenis'      => $r['jenis'],
+                        'kategori'   => $r['kategori'],
+                        'deskripsi'  => $r['deskripsi'] ?? null,
+                        'jumlah'     => $r['jumlah'],
+                    ]);
+                }
+
+                return $laporan;
+            });
         } catch (QueryException $e) {
             // Safety net race condition — unique index (bulan, tahun) di level DB
             $this->rethrowUniqueViolation($e, 'bulan', self::PESAN_PERIODE_DUPLIKAT);
-        }
-
-        // Simpan rincian
-        foreach ($rincianData as $r) {
-            $laporan->rincian()->create([
-                'jenis'      => $r['jenis'],
-                'kategori'   => $r['kategori'],
-                'deskripsi'  => $r['deskripsi'] ?? null,
-                'jumlah'     => $r['jumlah'],
-            ]);
         }
 
         $laporan->load('rincian');
@@ -146,13 +150,18 @@ class LaporanKeuanganController extends Controller
             'deskripsi'         => 'nullable|string',
             'status'            => 'required|in:draft,publish',
             'rincian'           => 'nullable|array',
-            'rincian.*.id'      => 'nullable|integer|exists:rincian_keuangans,id',
+            // id rincian wajib milik laporan ini — cegah edit laporan A mengubah rincian laporan B
+            'rincian.*.id'      => [
+                'nullable', 'integer',
+                Rule::exists('rincian_keuangans', 'id')->where('laporan_id', $laporanKeuangan->id),
+            ],
             'rincian.*.jenis'   => 'required|in:pemasukan,pengeluaran',
             'rincian.*.kategori' => 'required|string|max:100',
             'rincian.*.deskripsi' => 'nullable|string|max:500',
             'rincian.*.jumlah'  => 'required|numeric|min:0',
         ], [
             'bulan.unique' => self::PESAN_PERIODE_DUPLIKAT,
+            'rincian.*.id.exists' => 'Rincian tidak ditemukan pada laporan ini. Muat ulang halaman lalu coba lagi.',
         ]);
 
         // Hitung total dari rincian
@@ -160,7 +169,6 @@ class LaporanKeuanganController extends Controller
         $totalPengeluaran = 0;
 
         $rincianData = $request->input('rincian', []);
-        $incomingIds = [];
 
         foreach ($rincianData as $r) {
             if ($r['jenis'] === 'pemasukan') {
@@ -168,37 +176,41 @@ class LaporanKeuanganController extends Controller
             } else {
                 $totalPengeluaran += (float) $r['jumlah'];
             }
-
-            if (!empty($r['id'])) {
-                $incomingIds[] = $r['id'];
-                // Update existing
-                RincianKeuangan::where('id', $r['id'])->update([
-                    'jenis'      => $r['jenis'],
-                    'kategori'   => $r['kategori'],
-                    'deskripsi'  => $r['deskripsi'] ?? null,
-                    'jumlah'     => $r['jumlah'],
-                ]);
-            } else {
-                // Create new
-                $laporanKeuangan->rincian()->create([
-                    'jenis'      => $r['jenis'],
-                    'kategori'   => $r['kategori'],
-                    'deskripsi'  => $r['deskripsi'] ?? null,
-                    'jumlah'     => $r['jumlah'],
-                ]);
-            }
         }
-
-        // Hapus rincian yang tidak ada di incomingIds
-        $laporanKeuangan->rincian()->whereNotIn('id', $incomingIds)->delete();
 
         $validated['total_pemasukan']  = $totalPemasukan;
         $validated['total_pengeluaran'] = $totalPengeluaran;
         $validated['saldo_awal']        = $request->input('saldo_awal', $laporanKeuangan->saldo_awal);
         $validated['saldo']             = $validated['saldo_awal'] + $totalPemasukan - $totalPengeluaran;
 
+        // Satu transaksi: rincian & total laporan tersimpan bersamaan atau tidak sama sekali
         try {
-            $laporanKeuangan->update($validated);
+            DB::transaction(function () use ($laporanKeuangan, $rincianData, $validated) {
+                $incomingIds = [];
+
+                foreach ($rincianData as $r) {
+                    $data = [
+                        'jenis'      => $r['jenis'],
+                        'kategori'   => $r['kategori'],
+                        'deskripsi'  => $r['deskripsi'] ?? null,
+                        'jumlah'     => $r['jumlah'],
+                    ];
+
+                    if (!empty($r['id'])) {
+                        $incomingIds[] = $r['id'];
+                        // Update existing — dibatasi ke rincian milik laporan ini
+                        $laporanKeuangan->rincian()->where('id', $r['id'])->update($data);
+                    } else {
+                        $newRincian = $laporanKeuangan->rincian()->create($data);
+                        $incomingIds[] = $newRincian->id;
+                    }
+                }
+
+                // Hapus rincian yang tidak ada di incomingIds
+                $laporanKeuangan->rincian()->whereNotIn('id', $incomingIds)->delete();
+
+                $laporanKeuangan->update($validated);
+            });
         } catch (QueryException $e) {
             // Safety net race condition — unique index (bulan, tahun) di level DB
             $this->rethrowUniqueViolation($e, 'bulan', self::PESAN_PERIODE_DUPLIKAT);

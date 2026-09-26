@@ -121,6 +121,11 @@ class UserController extends Controller
      */
     public function updatePassword(Request $request, User $user): JsonResponse
     {
+        // Selaras dengan destroy() & UI ("Dilindungi"): akun admin tidak dikelola lewat endpoint member.
+        if ($user->role === 'admin') {
+            abort(403, 'Tidak dapat mereset password akun administrator.');
+        }
+
         $validated = $request->validate([
             'password' => ['required', 'string', 'min:8'],
         ], [
