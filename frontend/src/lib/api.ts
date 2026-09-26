@@ -101,13 +101,15 @@ export function getApiError(err: unknown, fallback = 'Terjadi kesalahan. Silakan
       return 'File terlalu besar. Server tidak menerima upload lebih dari 8 MB. Perkecil ukuran gambar atau gunakan format yang lebih ringkas.'
     }
 
-    // 500 Internal Server Error — add upload-specific hint
+    // 500 Internal Server Error — jangan menebak penyebab (mis. "file terlalu
+    // besar"): ukuran/format sudah divalidasi (413/422). 500 = bug server;
+    // detail ada di storage/logs/laravel.log. "Server Error" = pesan generik
+    // Laravel saat APP_DEBUG=false.
     if (status === 500) {
-      const url = (err as any)?.config?.url || ''
-      if (url.includes('galeri')) {
-        return 'Gagal menyimpan gambar. File terlalu besar atau format tidak didukung server. Coba gunakan gambar berukuran lebih kecil.'
-      }
-      return data?.message || 'Terjadi kesalahan server. Silakan coba lagi nanti.'
+      const msg = data?.message
+      return msg && msg !== 'Server Error'
+        ? msg
+        : 'Terjadi kesalahan server. Silakan coba lagi nanti atau hubungi pengelola website.'
     }
 
     if (data?.message) return data.message

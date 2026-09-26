@@ -13,39 +13,34 @@ class GaleriFotoController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'album_id' => 'required|exists:galeri_albums,id',
-            'filename' => 'nullable|string|max:255',
-            'urutan'   => 'nullable|integer|min:0',
-        ]);
+        // image wajib — foto tanpa file hanya menghasilkan kotak kosong di galeri publik
+        $request->validate(
+            [
+                'album_id' => 'required|exists:galeri_albums,id',
+                'filename' => 'nullable|string|max:255',
+                'urutan'   => 'nullable|integer|min:0',
+                'image'    => ['required', ...ImageValidation::rules('galeri_foto')],
+            ],
+            ['image.required' => 'File gambar wajib diunggah.'] + ImageValidation::messages('galeri_foto', 'image'),
+        );
+
+        // Simpan file via Laravel Storage
+        $path = $request->file('image')->store('galeri', 'public');
 
         $data = [
-            'album_id' => $request->album_id,
-            'filename' => $request->filename ?? 'foto-' . time(),
-            'urutan'   => $request->urutan ?? (($max = GaleriFoto::where('album_id', $request->album_id)->max('urutan')) !== null ? $max + 1 : 0),
+            'album_id'   => $request->album_id,
+            'filename'   => $request->file('image')->getClientOriginalName(),
+            'urutan'     => $request->urutan ?? (($max = GaleriFoto::where('album_id', $request->album_id)->max('urutan')) !== null ? $max + 1 : 0),
+            'image_path' => $path,
+            'data_url'   => $path, // simpan path mentah, accessor akan konversi ke URL
         ];
-
-        // Handle file upload via Laravel Storage — validasi ketat
-        if ($request->hasFile('image')) {
-            $request->validate(
-                ['image' => ImageValidation::rules('galeri_foto')],
-                ImageValidation::messages('galeri_foto', 'image'),
-            );
-            $path = $request->file('image')->store('galeri', 'public');
-            $data['image_path'] = $path;
-            $data['data_url'] = $path; // simpan path mentah, accessor akan konversi ke URL
-            $data['filename'] = $request->file('image')->getClientOriginalName();
-        }
 
         $foto = GaleriFoto::create($data);
 
         // Auto-set cover if this is the first foto in the album
         $album = GaleriAlbum::find($request->album_id);
         if ($album && !$album->getRawOriginal('cover_image')) {
-            $imagePath = $data['image_path'] ?? null;
-            if ($imagePath) {
-                $album->update(['cover_image' => $imagePath]);
-            }
+            $album->update(['cover_image' => $path]);
         }
 
         return response()->json(['message' => 'Foto berhasil ditambahkan.', 'data' => $foto], 201);

@@ -53,7 +53,7 @@ class ImageValidation
             'min_width' => 1200,
             'min_height' => 900,
             'ratio' => '4:3',
-        },
+        ],
         'galeri_foto' => [
             'mimes' => ['jpeg', 'png', 'webp', 'gif'],
             'max_mb' => 5,

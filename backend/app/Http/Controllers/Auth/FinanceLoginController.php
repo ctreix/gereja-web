@@ -56,7 +56,7 @@ class FinanceLoginController extends Controller
 
         $user = User::where('username', $validated['username'])->firstOrFail();
 
-        $ttlMinutes = (int) env('FINANCE_TOKEN_TTL', 60);
+        $ttlMinutes = (int) config('sanctum.finance_token_ttl', 60);
         $expiresAt = now()->addMinutes($ttlMinutes);
 
         $token = $user->createToken(self::TOKEN_NAME, [self::TOKEN_ABILITY], $expiresAt);

@@ -38,6 +38,7 @@ export interface JadwalKomisi {
 
 export interface DashboardChartBulanan {
   bulan: number
+  tahun: number
   total_pemasukan: number
   total_pengeluaran: number
 }
