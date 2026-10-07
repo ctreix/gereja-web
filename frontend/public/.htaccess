@@ -14,6 +14,11 @@
     RewriteEngine On
     RewriteBase /
 
+    # www.dscmbatu.org → dscmbatu.org (301). API hanya mengizinkan origin
+    # tanpa www (CORS) — tanpa redirect ini, semua data gagal dimuat di www.
+    RewriteCond %{HTTP_HOST} ^www\.dscmbatu\.org$ [NC]
+    RewriteRule ^ https://dscmbatu.org%{REQUEST_URI} [R=301,L]
+
     # Jangan rewrite jika file/folder nyata benar-benar ada
     # (mis. /assets/*.js, /api/, /admin/, /storage/...)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
