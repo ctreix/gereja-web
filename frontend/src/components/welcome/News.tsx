@@ -76,41 +76,52 @@ export default function News() {
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-                  <Link to={`/berita/${featured.id}`} className="md:col-span-7 block">
+                  {/* Berita utama — teks DI LUAR gambar: thumbnail umumnya poster
+                      bertulisan, overlay teks menutupinya (terutama di HP).
+                      lg+: gambar & teks berdampingan agar kartu tidak terlalu tinggi.
+                      Jika hanya 1 berita, kartu dipusatkan (tanpa kolom kanan kosong). */}
+                  <Link
+                    to={`/berita/${featured.id}`}
+                    className={`block ${rest.length ? 'md:col-span-7' : 'md:col-span-12 md:max-w-4xl md:mx-auto md:w-full'}`}
+                  >
                     <motion.div
                       initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
                       whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                       viewport={{ once: true }}
                       transition={{ duration: 1.0, ease }}
-                      className="relative rounded-3xl overflow-hidden group cursor-pointer bg-ink-950 aspect-[3/2]"
+                      className="h-full rounded-3xl overflow-hidden group cursor-pointer bg-ink-950 flex flex-col lg:flex-row"
                     >
-                      {getImageUrl(featured.thumbnail) ? (
-                        <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />
-                      ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/20 to-transparent" />
-                      <div className="absolute top-6 left-6">
-                        <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-3 py-1.5 rounded-full ${KATEGORI_WARNA[featured.kategori || ''] || 'bg-gold-50 text-gold-700'}`}>
-                          {featured.kategori || 'Berita'}
-                        </span>
+                      {/* Gambar — rasio 3:2 = spesifikasi upload (imageSpecs.berita), tampil utuh */}
+                      <div className="relative shrink-0 aspect-[3/2] lg:w-[56%] lg:self-center overflow-hidden">
+                        {getImageUrl(featured.thumbnail) ? (
+                          <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />
+                        ) : (
+                          <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
+                        )}
+                        <div className="absolute top-4 left-4">
+                          <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-3 py-1.5 rounded-full shadow-sm ${KATEGORI_WARNA[featured.kategori || ''] || 'bg-gold-50 text-gold-700'}`}>
+                            {featured.kategori || 'Berita'}
+                          </span>
+                        </div>
                       </div>
-                      <div className="absolute bottom-8 left-8 right-8">
-                        <div className="flex items-center gap-2 text-white/40 text-xs font-sans mb-3">
+
+                      <div className="flex flex-col flex-1 min-w-0 p-6 sm:p-7">
+                        <div className="flex items-center gap-2 text-white/55 text-xs font-sans mb-3">
                           <Calendar size={12} />
                           {new Date(featured.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </div>
-                        <h3 className="font-display text-white font-bold text-[1.8rem] leading-[1.1] mb-3">{featured.judul}</h3>
+                        <h3 className="font-display text-white font-bold text-[1.45rem] sm:text-[1.6rem] leading-[1.15] mb-3 line-clamp-3">{featured.judul}</h3>
                         {featured.isi_berita && (
-                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.isi_berita}</p>
+                          <p className="font-sans text-white/60 text-sm leading-relaxed line-clamp-3">{featured.isi_berita}</p>
                         )}
-                        <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-5 pt-5 border-t border-white/8 group-hover:text-gold-300 transition-colors">
+                        <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-auto pt-5 group-hover:text-gold-300 transition-colors">
                           Baca <ChevronRight size={12} />
                         </div>
                       </div>
                     </motion.div>
                   </Link>
 
+                  {rest.length > 0 && (
                   <div className="md:col-span-5 space-y-4">
                     {rest.map((item, i) => (
                       <Link key={item.id} to={`/berita/${item.id}`} className="block">
@@ -137,6 +148,7 @@ export default function News() {
                       </Link>
                     ))}
                   </div>
+                  )}
                 </div>
 
                 <div className="text-center mt-10 md:hidden">
