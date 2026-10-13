@@ -198,51 +198,55 @@ export default function BeritaPage() {
               </div>
             ) : (
               <>
-                {/* Featured News */}
+                {/* Featured News — teks DI LUAR gambar (sama seperti welcome/News.tsx):
+                    thumbnail umumnya poster bertulisan, overlay teks menutupinya di HP.
+                    lg+: gambar & teks berdampingan agar kartu tidak terlalu tinggi. */}
                 {featured && safePage === 1 && !search && filterKategori === 'Semua' && (
                   <Link to={`/berita/${featured.id}`} className="block">
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.7, ease }}
-                      className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer aspect-[3/2]"
+                      className="relative bg-ink-950 rounded-3xl overflow-hidden group cursor-pointer flex flex-col lg:flex-row"
                     >
-                      {getImageUrl(featured.thumbnail) ? (
-                        <img
-                          src={getImageUrl(featured.thumbnail)!}
-                          alt={featured.judul}
-                          className="absolute inset-0 w-full h-full object-cover ministry-img"
-                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                        />
-                      ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink-950/88 via-ink-950/20 to-transparent" />
-                      <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
-
-                      <div className="absolute top-6 left-6">
-                        <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-3 py-1.5 rounded-full ${WARNA[featured.kategori] || WARNA.Lainnya}`}>
-                          {featured.kategori}
-                        </span>
+                      {/* Gambar — rasio 3:2 = spesifikasi upload (imageSpecs.berita), tampil utuh */}
+                      <div className="relative shrink-0 aspect-[3/2] lg:w-1/2 lg:self-center overflow-hidden">
+                        {getImageUrl(featured.thumbnail) ? (
+                          <img
+                            src={getImageUrl(featured.thumbnail)!}
+                            alt={featured.judul}
+                            className="absolute inset-0 w-full h-full object-cover ministry-img"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
+                        ) : (
+                          <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
+                        )}
+                        <div className="absolute top-4 left-4">
+                          <span className={`font-sans text-[9.5px] font-bold tracking-[0.2em] uppercase px-3 py-1.5 rounded-full shadow-sm ${WARNA[featured.kategori] || WARNA.Lainnya}`}>
+                            {featured.kategori}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="absolute bottom-8 left-8 right-8">
-                        <div className="flex items-center gap-2 text-white/40 text-xs font-sans mb-3">
+                      <div className="flex flex-col flex-1 min-w-0 p-6 sm:p-8">
+                        <div className="flex items-center gap-2 text-white/55 text-xs font-sans mb-3">
                           <Calendar size={12} />
                           {new Date(featured.tanggal).toLocaleDateString('id-ID', {
                             day: 'numeric', month: 'long', year: 'numeric',
                           })}
                         </div>
-                        <h3 className="font-display text-white font-bold text-[1.8rem] leading-[1.1] mb-3 group-hover:text-gold-300 transition-colors">
+                        <h3 className="font-display text-white font-bold text-[1.5rem] sm:text-[1.8rem] leading-[1.15] mb-3 line-clamp-3 group-hover:text-gold-300 transition-colors">
                           {featured.judul}
                         </h3>
                         {featured.isi_berita && (
-                          <p className="font-sans text-white/45 text-sm leading-relaxed line-clamp-2">{featured.isi_berita}</p>
+                          <p className="font-sans text-white/60 text-sm leading-relaxed line-clamp-4">{featured.isi_berita}</p>
                         )}
-                        <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-5 pt-5 border-t border-white/8 group-hover:text-gold-300 transition-colors">
+                        <div className="flex items-center gap-1.5 text-gold-400 text-[11px] font-bold uppercase tracking-[0.15em] font-sans mt-auto pt-5 group-hover:text-gold-300 transition-colors">
                           Baca Selengkapnya <ChevronRight size={12} />
                         </div>
                       </div>
+
+                      <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500 pointer-events-none" />
                     </motion.div>
                   </Link>
                 )}
