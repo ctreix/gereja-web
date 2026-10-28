@@ -65,6 +65,8 @@ class FinanceLoginController extends Controller
             'message'    => 'Login berhasil.',
             'token'      => $token->plainTextToken,
             'expires_at' => $expiresAt->toISOString(),
+            // Untuk sapaan "Selamat datang, [nama]" di halaman laporan (revisi 2026-10-26)
+            'nama'       => $user->name,
         ]);
     }
 

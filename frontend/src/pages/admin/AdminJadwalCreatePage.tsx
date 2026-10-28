@@ -63,7 +63,7 @@ export default function AdminJadwalCreatePage() {
               {fe('hari')}
             </div>
             <InputField id="jam_mulai" label="Jam Mulai" type="time" size="md" value={form.jam_mulai} onChange={v => set('jam_mulai', v)} required error={errors.jam_mulai} />
-            <InputField id="pendeta" label="Pendeta" size="md" value={form.pendeta} onChange={v => set('pendeta', v)} required placeholder="Pdt. Nama Pendeta" error={errors.pendeta} />
+            <InputField id="pendeta" label={<>Pendeta <span className="text-ink-400">(opsional)</span></>} size="md" value={form.pendeta} onChange={v => set('pendeta', v)} placeholder="Boleh dikosongkan" error={errors.pendeta} />
             <InputField id="lokasi" label={<>Lokasi <span className="text-ink-400">(opsional)</span></>} size="md" value={form.lokasi} onChange={v => set('lokasi', v)} placeholder="Main Hall Gereja" error={errors.lokasi} />
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>

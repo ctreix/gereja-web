@@ -1,19 +1,13 @@
 import { MapPin, ExternalLink, RefreshCw, AlertTriangle, Mail } from 'lucide-react'
-import SocialIcon, { type SocialPlatform } from '@/components/SocialIcon'
+import SocialIcon from '@/components/SocialIcon'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import ContactActionButtons from '@/components/ContactActionButtons'
 import { SITE_NAME } from '@/config/brand'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
-import { normalizeSocialUrl, toMapEmbedUrl, toWaLink } from '@/lib/utils'
+import { toMapEmbedUrl, toWaLink } from '@/lib/utils'
+import { sosmedTampil } from '@/lib/sosmed'
 
-// WhatsApp TIDAK ada di row sosial — sudah tampil sebagai tombol CTA
-// "Chat WhatsApp" di atasnya (menghindari duplikasi).
-const SOCIALS: ReadonlyArray<{ key: 'instagram' | 'facebook' | 'youtube'; platform: SocialPlatform; label: string }> = [
-  { key: 'instagram', platform: 'instagram', label: 'Instagram' },
-  { key: 'facebook', platform: 'facebook', label: 'Facebook' },
-  { key: 'youtube', platform: 'youtube', label: 'YouTube' },
-]
 
 export default function LocationContact() {
   const { data: settings, loading, error, refreshInformasiGereja } = useInformasiGereja()
@@ -26,9 +20,8 @@ export default function LocationContact() {
 
   // WhatsApp tampil sebagai CTA utama (tombol "Chat WhatsApp"), bukan ikon row sosial
   const whatsappUrl = toWaLink(settings?.whatsapp)
-  const socials = SOCIALS
-    .map(({ key, platform, label }) => ({ platform, label, href: normalizeSocialUrl(settings?.[key]) }))
-    .filter(s => s.href)
+  // Media sosial yang ada link-nya & tidak disembunyikan admin (WhatsApp → tombol CTA)
+  const socials = sosmedTampil(settings)
 
   const hasData = !!(
     settings?.alamat ||

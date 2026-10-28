@@ -330,7 +330,7 @@ export default function AdminDashboardPage() {
               {/* Urutan kartu DISAMAKAN dengan urutan menu admin / landing page:
                   Pengurus → Jadwal → Komisi → Bidang → Berita → Galeri → Member */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-4">
-                <StatCard icon={<UserCheck size={22} />} label="Pengurus" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0} />
+                <StatCard icon={<UserCheck size={22} />} label="Staff" value={data.total_pengurus} color="bg-gold-50 text-gold-600" delay={0} />
                 <StatCard icon={<CalendarDays size={22} />} label="Jadwal" value={data.total_jadwal} color="bg-gold-50/80 text-gold-600" delay={0.06} />
                 <StatCard icon={<Building2 size={22} />} label="Komisi" value={data.total_komisi} color="bg-gold-50 text-gold-600" delay={0.12} />
                 <StatCard icon={<LayoutList size={22} />} label="Bidang" value={data.total_bidang} color="bg-ivory-200 text-ink-600" delay={0.16} />
@@ -347,7 +347,7 @@ export default function AdminDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <QuickAction
                   icon={<Plus size={16} className="text-gold-600" />}
-                  label="Tambah Pengurus"
+                  label="Tambah Staff"
                   to="/admin/pengurus"
                   color="bg-gold-50/80"
                   delay={0.05}

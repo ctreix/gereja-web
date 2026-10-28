@@ -10,6 +10,7 @@ import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Bidang } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -63,6 +64,9 @@ export default function BidangDetailPage() {
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(202,145,24,0.07) 0%, transparent 68%)' }} />
         </div>
         <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, rgba(237,188,34,0.04) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
+
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="kiri" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12">
           <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease }}>

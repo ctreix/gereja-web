@@ -5,7 +5,8 @@ import {
   Calendar, ChevronRight, TrendingUp, TrendingDown, Search,
   ArrowRight, ShieldCheck, CheckCircle2, AlertCircle, Building2, Zap, Droplets,
   Users, Globe, HeartHandshake, Wrench, Package, HandCoins, Percent, Gift,
-  BarChart3, Paperclip, RotateCw, FileText, type LucideIcon,
+  Briefcase, Receipt, Car, Church, Landmark,
+  BarChart3, Paperclip, RotateCw, FileText, Eye, Download, type LucideIcon,
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { TablePageSkeleton, DetailPageSkeleton } from '@/components/PageSkeleton'
@@ -13,31 +14,29 @@ import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
 import SurplusBadge from '@/components/SurplusBadge'
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
-import financeApi from '@/lib/finance'
+import financeApi, { getFinanceNama } from '@/lib/finance'
+import { bukaPdf, unduhPdf } from '@/lib/bukaPdf'
 import { SITE_NAME } from '@/config/brand'
 import { formatRupiah, safeNum, surplusData } from '@/lib/utils'
+import { kategoriLabel } from '@/lib/kategoriKeuangan'
 import type { LaporanKeuangan, RincianKeuangan, ChartDataResponse } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const NAMA_BULAN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
-const KATEGORI_LABEL: Record<string, string> = {
-  persembahan: 'Persembahan', perpuluhan: 'Persepuluhan', donasi: 'Donasi',
-  operasional: 'Operasional Gereja', listrik: 'Listrik', air: 'Air',
-  kegiatan: 'Kegiatan Pelayanan', misi: 'Misi', sosial: 'Bantuan Sosial',
-  pemeliharaan: 'Pemeliharaan Gedung', lainnya: 'Lain-lain',
-}
-
 const KATEGORI_ICON: Record<string, LucideIcon> = {
   persembahan: HandCoins, perpuluhan: Percent, donasi: Gift, operasional: Building2,
   listrik: Zap, air: Droplets, kegiatan: Users, misi: Globe, sosial: HeartHandshake,
   pemeliharaan: Wrench, lainnya: Package,
+  // Kategori format laporan bendahara (revisi 2026-10-22)
+  kontribusi_divisi: Users, pemasukan_lain: Package,
+  beban_honor: Briefcase, beban_utility: Zap, beban_iuran: Receipt, beban_transportasi: Car,
+  beban_kantor: Building2, beban_maintenance: Wrench, beban_penatalayanan: Church,
+  beban_partisipasi: Gift, beban_pajak: Landmark, beban_subsidi_divisi: HeartHandshake, beban_lain: Package,
 }
 
 const kategoriIcon = (k: string): LucideIcon => KATEGORI_ICON[k] ?? Package
-const kategoriLabel = (k: string): string =>
-  KATEGORI_LABEL[k] ?? k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
 type SortOrder = 'terbaru' | 'terlama' | 'pemasukan' | 'pengeluaran'
 const SORT_LABEL: Record<SortOrder, string> = {
@@ -47,8 +46,8 @@ const SORT_LABEL: Record<SortOrder, string> = {
   pengeluaran: 'Pengeluaran Terbesar',
 }
 
-/** Detail laporan boleh membawa field opsional (tanpa ubah backend): lampiran & catatan. */
-interface LaporanDetailExt { lampiran?: string | string[] | null; catatan?: string | null }
+/** Detail laporan boleh membawa field opsional catatan (lampiran PDF: `ada_lampiran`). */
+interface LaporanDetailExt { catatan?: string | null }
 
 export default function FinanceReportPage() {
   const location = useLocation()
@@ -407,8 +406,15 @@ function NavBar() {
 }
 
 function PageHeader() {
+  // Revisi klien (2026-10-26): sapaan untuk jemaat yang login
+  const nama = getFinanceNama()
   return (
     <header className="mb-7">
+      {nama && (
+        <p className="font-sans text-ink-600 text-base mb-3">
+          Selamat datang, <strong className="font-semibold text-gold-700">{nama}</strong>
+        </p>
+      )}
       <h1 className="font-display font-bold text-ink-950 leading-tight tracking-[-0.01em]" style={{ fontSize: 'clamp(2.1rem, 4.5vw, 3rem)' }}>
         Laporan <em className="italic gold-text not-italic">Keuangan</em>
       </h1>
@@ -549,8 +555,21 @@ function DetailView({ laporan, onBack, loading, error, onRetry }: DetailViewProp
   const totalKeluar = pengeluaranAgg.reduce((s, [, j]) => s + j, 0)
   const surplus = surplusData(laporan.total_pemasukan, laporan.total_pengeluaran)
   const ext = laporan as unknown as LaporanDetailExt
-  const lampiran = Array.isArray(ext.lampiran) ? ext.lampiran : ext.lampiran ? [ext.lampiran] : []
   const catatan = ext.catatan
+  const [gagalPdf, setGagalPdf] = useState(false)
+  // PDF resmi disimpan privat di backend → diambil dengan token finance (blob)
+  const ambilPdf = async () => (await financeApi.get<Blob>(`/laporan-keuangan/${laporan.id}/lampiran`, { responseType: 'blob' })).data
+  const lihatPdf = () => {
+    setGagalPdf(false)
+    bukaPdf(ambilPdf).catch(() => setGagalPdf(true))
+  }
+  const [mengunduh, setMengunduh] = useState(false)
+  const downloadPdf = () => {
+    setGagalPdf(false); setMengunduh(true)
+    unduhPdf(ambilPdf, laporan.lampiran_nama || `Laporan Keuangan ${laporan.periode}.pdf`)
+      .catch(() => setGagalPdf(true))
+      .finally(() => setMengunduh(false))
+  }
 
   return (
     <PublicLayout>
@@ -668,22 +687,34 @@ function DetailView({ laporan, onBack, loading, error, onRetry }: DetailViewProp
                 </section>
               )}
 
-              {/* Lampiran (jika ada) */}
-              {lampiran.length > 0 && (
-                <section aria-label="Lampiran" className="bg-white rounded-2xl border border-ivory-200 p-6">
-                  <h2 className="font-display font-bold text-ink-950 text-lg mb-3 flex items-center gap-2"><span className="w-1 h-4 rounded-full bg-gradient-to-b from-gold-500 to-gold-700" aria-hidden /> <Paperclip size={16} className="text-gold-600" /> Lampiran</h2>
-                  <ul className="space-y-2">
-                    {lampiran.map((src, i) => (
-                      <li key={i}>
-                        <a href={src} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 font-sans text-sm font-medium text-gold-700 hover:text-gold-600 underline underline-offset-4 transition-colors">
-                          <Paperclip size={13} /> Lampiran {lampiran.length > 1 ? i + 1 : ''}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
+              {/* Lampiran PDF laporan resmi — bagian SELALU tampil; kosong bila
+                  belum ada PDF (revisi klien 2026-10-22 & 2026-10-28) */}
+              <section aria-label="Lampiran" className="bg-white rounded-2xl border border-ivory-200 p-6">
+                <h2 className="font-display font-bold text-ink-950 text-lg mb-3 flex items-center gap-2"><span className="w-1 h-4 rounded-full bg-gradient-to-b from-gold-500 to-gold-700" aria-hidden /> <Paperclip size={16} className="text-gold-600" /> Lampiran</h2>
+                {laporan.ada_lampiran ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                      <button type="button" onClick={lihatPdf} title="Buka PDF di tab baru"
+                        className="inline-flex items-center gap-2 font-sans text-sm font-medium text-gold-700 hover:text-gold-600 underline underline-offset-4 transition-colors min-w-0">
+                        <FileText size={14} className="shrink-0" /> <span className="truncate">{laporan.lampiran_nama || 'Laporan resmi (PDF)'}</span>
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={lihatPdf}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gold-300 text-gold-800 hover:bg-gold-50 font-sans text-xs font-semibold transition-colors">
+                          <Eye size={13} /> Lihat
+                        </button>
+                        <button type="button" onClick={downloadPdf} disabled={mengunduh}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-600 hover:bg-gold-500 text-white font-sans text-xs font-semibold transition-colors disabled:opacity-60">
+                          <Download size={13} /> {mengunduh ? 'Mengunduh…' : 'Unduh'}
+                        </button>
+                      </div>
+                    </div>
+                    {gagalPdf && <p className="font-sans text-xs text-red-600 mt-2">PDF gagal dimuat. Coba lagi beberapa saat lagi.</p>}
+                  </>
+                ) : (
+                  <p className="font-sans text-sm text-ink-400">Belum ada lampiran untuk laporan ini.</p>
+                )}
+              </section>
             </>
           )}
         </div>

@@ -171,6 +171,33 @@ export function sortJadwalByHariJam<T extends { hari: string; jam_mulai: string 
 }
 
 /**
+ * Urutan tampil komisi sesuai permintaan gereja (revisi klien 2026-10-19).
+ * Dicocokkan lewat kata kunci nama (bukan id) agar tetap benar walau nama
+ * diganti di admin, mis. "Persekutuan Pria" → "Komisi Pria".
+ */
+const KOMISI_ORDER = [
+  'sekolah minggu',
+  'tunas remaja',
+  'pemuda',
+  'pria',
+  'wanita',
+  'keluarga muda',
+  'lansia',
+  'mezbah',
+]
+
+function komisiRank(nama: string): number {
+  const n = nama.toLowerCase()
+  const i = KOMISI_ORDER.findIndex(kunci => n.includes(kunci))
+  return i === -1 ? KOMISI_ORDER.length : i
+}
+
+/** Sortir komisi sesuai KOMISI_ORDER; komisi baru yang tak dikenal → paling akhir (urutan API dipertahankan). */
+export function sortKomisi<T extends { nama: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => komisiRank(a.nama) - komisiRank(b.nama))
+}
+
+/**
  * Normalisasi URL sosial media dari input admin → URL absolut yang aman.
  *
  * - nilai kosong / placeholder ("#", "#tes") → "" → ikon tidak ditampilkan
@@ -238,7 +265,7 @@ export function toMapEmbedUrl(value: string | null | undefined): string {
   return ''
 }
 
-const NAVBAR_HEIGHT = 88 // 80px navbar + 8px safety margin
+export const NAVBAR_HEIGHT = 88 // 80px navbar + 8px safety margin
 /**
  * Scroll ke target section dengan offset navbar.
  * SATU-SATUNYA fungsi scroll — semua komponen WAJIB menggunakan ini.

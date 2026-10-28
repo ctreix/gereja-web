@@ -20,6 +20,19 @@ class LaporanKeuangan extends Model
         'user_id',
     ];
 
+    /**
+     * Path lampiran PDF di disk privat tidak pernah dikirim ke klien —
+     * klien hanya tahu ada/tidaknya lampiran + nama file aslinya.
+     */
+    protected $hidden = ['lampiran'];
+
+    protected $appends = ['ada_lampiran'];
+
+    public function getAdaLampiranAttribute(): bool
+    {
+        return !empty($this->attributes['lampiran'] ?? null);
+    }
+
     protected function casts(): array
     {
         return [

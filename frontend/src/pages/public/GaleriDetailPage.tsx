@@ -5,6 +5,7 @@ import { ArrowLeft, Search, Camera } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import FotoLightbox from '@/components/FotoLightbox'
+import OrnamenLatar, { Salib } from '@/components/OrnamenLatar'
 import SEO from '@/components/SEO'
 import PublicLayout from '@/components/PublicLayout'
 import { getImageUrl } from '@/lib/utils'
@@ -104,6 +105,11 @@ export default function GaleriDetailPage() {
           backgroundImage: 'radial-gradient(circle, rgba(237,188,34,0.04) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
         }} />
+        {/* Revisi klien (2026-10-19): salib watermark emas di sisi kanan banner */}
+        <Salib className="absolute right-2 sm:right-[8%] top-1/2 -translate-y-[40%] h-[80%] max-h-[400px] pointer-events-none" />
+
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="kiri" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12">
           <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease }}>
@@ -150,37 +156,44 @@ export default function GaleriDetailPage() {
         </div>
       </section>
 
-      {/* ── Masonry Grid ── */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-6 relative z-20 pb-20">
-        {fotos.length === 0 ? (
-          <div className="bg-white border border-ivory-200 rounded-3xl p-16 text-center">
-            <Camera size={56} className="mx-auto mb-5 text-ink-200" />
-            <p className="text-ink-950 font-bold text-2xl">Belum ada foto dalam album ini</p>
-          </div>
-        ) : (
-          <div className="columns-2 sm:columns-3 lg:columns-4 space-y-4">
-            {fotos.map((foto, i) => (
-              <motion.button
-                key={foto.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: i * 0.03, ease }}
-                onClick={() => setLightboxIndex(i)}
-                className="break-inside-avoid relative rounded-2xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 hover:shadow-[0_4px_20px_rgba(18,18,17,0.08)] transition-all duration-300 cursor-pointer group w-full"
-              >
-                <img
-                  src={getImageUrl(foto.image_url) || ''}
-                  alt={foto.filename}
-                  loading="lazy"
-                  className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                />
-                <div className="absolute inset-0 bg-gold-600/0 group-hover:bg-gold-600/5 transition-colors duration-300" />
-              </motion.button>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* ── Masonry Grid ──
+          Revisi klien (2026-10-16): latar area foto tidak lagi krem polos —
+          melanjutkan motif gelap banner (kilau emas + pola titik emas) seperti
+          header halaman lain, agar foto tampil seperti di galeri pameran. */}
+      <section className="relative bg-ink-950 overflow-hidden pb-20 md:pb-24">
+        {/* Area ini langsung penuh foto dari atas → salib dipasang di banner */}
+        <OrnamenLatar salib={false} />
+        <div className="max-w-7xl mx-auto px-6 sm:px-12 relative z-10">
+          {fotos.length === 0 ? (
+            <div className="bg-white/5 border border-white/10 rounded-3xl p-16 text-center">
+              <Camera size={56} className="mx-auto mb-5 text-white/25" />
+              <p className="text-white font-bold text-2xl">Belum ada foto dalam album ini</p>
+            </div>
+          ) : (
+            <div className="columns-2 sm:columns-3 lg:columns-4 space-y-4">
+              {fotos.map((foto, i) => (
+                <motion.button
+                  key={foto.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: i * 0.03, ease }}
+                  onClick={() => setLightboxIndex(i)}
+                  className="break-inside-avoid relative rounded-2xl overflow-hidden bg-white/5 border border-white/10 hover:border-gold-400/60 hover:shadow-[0_6px_28px_rgba(202,145,24,0.18)] transition-all duration-300 cursor-pointer group w-full"
+                >
+                  <img
+                    src={getImageUrl(foto.image_url) || ''}
+                    alt={foto.filename}
+                    loading="lazy"
+                    className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                  />
+                  <div className="absolute inset-0 bg-gold-600/0 group-hover:bg-gold-600/5 transition-colors duration-300" />
+                </motion.button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       <ExploreNav />
     </PublicLayout>

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight, Handshake } from 'lucide-react'
+import { AlertTriangle, Handshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
 import { MinistrySkeleton } from './LoadingSkeleton'
-import { getImageUrl } from '@/lib/utils'
+import { getImageUrl, sortKomisi } from '@/lib/utils'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
 
@@ -25,13 +25,14 @@ export default function Ministry() {
 
   useEffect(() => {
     api.get<Komisi[]>('/komisi')
-      .then(res => setItems(res.data))
+      .then(res => setItems(sortKomisi(res.data)))
       .catch(() => setError('Gagal memuat komisi.'))
       .finally(() => setLoading(false))
   }, [])
 
-  // 4 kartu / 4 kolom — SAMA dengan BidangSection agar ukuran seragam
-  const displayItems = loading ? [] : items.slice(0, 4)
+  // Revisi klien (2026-10-18): tampilkan SEMUA komisi (sebelumnya 4 pertama),
+  // kartu dibuat lebih ringkas agar 8 kartu tetap enak dilihat
+  const displayItems = loading ? [] : items
 
   return (
     <section id="komisi" className="py-16 md:py-20 bg-white scroll-mt-24">
@@ -64,7 +65,7 @@ export default function Ministry() {
                 <p className="font-sans text-ink-400 text-sm">Informasi komisi akan segera ditambahkan oleh pengurus gereja.</p>
               </div>
             ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
               {displayItems.map((item, i) => {
                 const fotoUrl = getImageUrl(item.foto)
                 return (
@@ -73,9 +74,9 @@ export default function Ministry() {
                     initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
                     whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                     viewport={{ once: true }}
-                    transition={{ duration: 0.9, delay: i * 0.08, ease }}
-                    className="ministry-card group relative rounded-3xl overflow-hidden cursor-pointer bg-ink-950"
-                    style={{ aspectRatio: '3/4' }}
+                    transition={{ duration: 0.9, delay: (i % 4) * 0.08, ease }}
+                    className="ministry-card group relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer bg-ink-950"
+                    style={{ aspectRatio: '4/5' }}
                   >
                     {/* Foto background jika ada */}
                     {fotoUrl ? (
@@ -89,15 +90,13 @@ export default function Ministry() {
                       <div className={`absolute inset-0 bg-gradient-to-br ${GRADIENTS[i % GRADIENTS.length]}`} />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/15 to-transparent" />
-                    <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-3xl transition-colors duration-500" />
-                    <div className="absolute inset-0 flex flex-col justify-end p-8">
-                      <div className="text-4xl mb-4 text-white/60">
-                        <Handshake size={40} />
-                      </div>
-                      <span className="inline-block w-8 h-0.5 bg-gold-600 mb-4" />
-                      <h3 className="font-display text-white font-bold leading-tight mb-2" style={{ fontSize: '1.45rem' }}>{item.nama}</h3>
+                    <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-500/20 rounded-2xl sm:rounded-3xl transition-colors duration-500" />
+                    <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6">
+                      {/* Revisi klien (2026-10-18): ikon dihapus — mengganggu foto cover */}
+                      <span className="inline-block w-8 h-0.5 bg-gold-600 mb-3" />
+                      <h3 className="font-display text-white font-bold leading-tight" style={{ fontSize: 'clamp(1rem, 1.7vw, 1.25rem)' }}>{item.nama}</h3>
                       {item.deskripsi && (
-                        <p className="font-sans text-white/45 text-xs leading-relaxed ministry-text">{item.deskripsi}</p>
+                        <p className="hidden sm:block font-sans text-white/45 text-xs leading-relaxed mt-2 ministry-text">{item.deskripsi}</p>
                       )}
                     </div>
                   </motion.div>
@@ -105,12 +104,7 @@ export default function Ministry() {
               )})}
             </div>
             )}
-
-            <div className="text-center mt-14">
-              <Link to="/komisi" className="inline-flex items-center gap-2 font-sans text-sm font-semibold text-ink-600 hover:text-gold-700 transition-colors">
-                Lihat Semua Komisi <ChevronRight size={14} />
-              </Link>
-            </div>
+            {/* Revisi klien (2026-10-18): tombol "Lihat Semua Komisi" dihapus — semua komisi sudah tampil */}
           </>
         )}
       </div>

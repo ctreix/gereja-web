@@ -68,6 +68,14 @@ class ImageValidation
             'min_height' => 600,
             'ratio' => '3:4',
         ],
+        // Cover Event Gereja (2026-10-28): poster bisa potret/persegi/lanskap → rasio bebas
+        'event' => [
+            'mimes' => ['jpeg', 'png', 'webp'],
+            'max_mb' => 3,
+            'min_width' => 800,
+            'min_height' => null,
+            'ratio' => null,
+        ],
     ];
 
     /**

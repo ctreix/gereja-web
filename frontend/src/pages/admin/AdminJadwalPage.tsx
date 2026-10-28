@@ -78,7 +78,7 @@ export default function AdminJadwalPage() {
                     <td className="font-semibold text-ink-900">{j.nama_ibadah}</td>
                     <td className="text-ink-600">{j.hari}</td>
                     <td className="text-ink-600">{j.jam_mulai.slice(0, 5)}</td>
-                    <td className="text-ink-600">{j.pendeta}</td>
+                    <td className="text-ink-600">{j.pendeta || '—'}</td>
                     <td>
                       <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${j.status === 'publish' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
                         {j.status || 'publish'}

@@ -7,7 +7,7 @@ import { scrollToSectionEl } from '@/lib/utils'
 import { SITE_NAME } from '@/config/brand'
 import ChurchLogo from '@/components/ChurchLogo'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
-import { normalizeSocialUrl } from '@/lib/utils'
+import { sosmedTampil } from '@/lib/sosmed'
 
 function FooterNavLink({ label, sectionId, onLanding }: { label: string; sectionId: string; onLanding: boolean }) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -38,12 +38,7 @@ export default function PublicFooter() {
 
   // WhatsApp tidak ditampilkan di row sosial (kanal kontak utama ada di
   // tombol "Chat WhatsApp" di section Kontak) — konsisten dengan landing.
-  const socials = ([
-    { platform: 'instagram', href: normalizeSocialUrl(settings?.instagram), label: 'Instagram' },
-    { platform: 'facebook', href: normalizeSocialUrl(settings?.facebook), label: 'Facebook' },
-    { platform: 'youtube', href: normalizeSocialUrl(settings?.youtube), label: 'YouTube' },
-  ] as const)
-    .filter(s => s.href)
+  const socials = sosmedTampil(settings)
 
   // CTA kontak → scroll ke section #kontak (sama seperti FooterNavLink)
   const handleKontakClick = (e: MouseEvent<HTMLAnchorElement>) => {

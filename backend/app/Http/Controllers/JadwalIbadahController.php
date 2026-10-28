@@ -48,7 +48,7 @@ class JadwalIbadahController extends Controller
                 Rule::unique('jadwal_ibadah', 'hari')->where('jam_mulai', $jamMulai),
             ],
             'jam_mulai'    => ['required', 'date_format:H:i'],
-            'pendeta'      => 'required|string|max:255',
+            'pendeta'      => 'nullable|string|max:255', // opsional (revisi klien 2026-10-28)
             'lokasi'       => 'nullable|string|max:255',
             'status'       => 'nullable|in:draft,publish',
         ], [
@@ -57,6 +57,8 @@ class JadwalIbadahController extends Controller
         ]);
 
         $validated['lokasi']    = $validated['lokasi'] ?? 'Main Hall Gereja';
+        // Kolom pendeta NOT NULL di DB → kosong disimpan sebagai '' (tanpa migrasi)
+        $validated['pendeta'] = trim((string) ($validated['pendeta'] ?? ''));
         $validated['status']    = $validated['status'] ?? 'publish';
 
         try {
@@ -111,7 +113,7 @@ class JadwalIbadahController extends Controller
                     ->ignore($id),
             ],
             'jam_mulai'    => ['required', 'date_format:H:i'],
-            'pendeta'      => 'required|string|max:255',
+            'pendeta'      => 'nullable|string|max:255', // opsional (revisi klien 2026-10-28)
             'lokasi'       => 'nullable|string|max:255',
             'status'       => 'nullable|in:draft,publish',
         ], [
@@ -121,6 +123,8 @@ class JadwalIbadahController extends Controller
 
         $jadwal              = JadwalIbadah::findOrFail($id);
         $validated['lokasi'] = $validated['lokasi'] ?? 'Main Hall Gereja';
+        // Kolom pendeta NOT NULL di DB → kosong disimpan sebagai '' (tanpa migrasi)
+        $validated['pendeta'] = trim((string) ($validated['pendeta'] ?? ''));
         $validated['status'] = $validated['status'] ?? $jadwal->status ?? 'publish';
 
         try {

@@ -173,8 +173,10 @@ function FotoThumb({ foto, album, onSetCover, onReplace, onMoveUp, onMoveDown, o
 
   return (
     <div className="relative group">
-      {/* Image */}
-      <div className="aspect-square rounded-xl overflow-hidden bg-ivory-100 border-2 transition-all duration-200"
+      {/* Image — `relative` wajib: overlay & badge (absolute) harus menempel ke
+          kotak gambar, bukan ke seluruh kartu. Tanpa ini overlay hover menutupi
+          baris ↑ ↓ ✕ di bawah sehingga tombol Hapus tidak bisa diklik. */}
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-ivory-100 border-2 transition-all duration-200"
         style={{ borderColor: cover ? '#CA9118' : '#EEE2CF' }}
       >
         <img

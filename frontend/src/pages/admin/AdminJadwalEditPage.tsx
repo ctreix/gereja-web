@@ -20,7 +20,7 @@ export default function AdminJadwalEditPage() {
     api.get<JadwalIbadah>(`/admin/jadwal/${id}`)
       .then(res => {
         const j = res.data
-        setForm({ nama_ibadah: j.nama_ibadah, hari: j.hari, jam_mulai: j.jam_mulai.slice(0, 5), pendeta: j.pendeta, lokasi: j.lokasi ?? '', status: j.status ?? 'publish' })
+        setForm({ nama_ibadah: j.nama_ibadah, hari: j.hari, jam_mulai: j.jam_mulai.slice(0, 5), pendeta: j.pendeta ?? '', lokasi: j.lokasi ?? '', status: j.status ?? 'publish' })
       })
       .catch(() => navigate('/admin/jadwal'))
       .finally(() => setLoading(false))
@@ -78,7 +78,7 @@ export default function AdminJadwalEditPage() {
               {fe('hari')}
             </div>
             <InputField id="edit-jam_mulai" label="Jam Mulai" type="time" size="md" value={form.jam_mulai} onChange={v => set('jam_mulai', v)} required error={errors.jam_mulai} />
-            <InputField id="edit-pendeta" label="Pendeta" size="md" value={form.pendeta} onChange={v => set('pendeta', v)} required error={errors.pendeta} />
+            <InputField id="edit-pendeta" label={<>Pendeta <span className="text-ink-400">(opsional)</span></>} size="md" value={form.pendeta} onChange={v => set('pendeta', v)} placeholder="Boleh dikosongkan" error={errors.pendeta} />
             <InputField id="edit-lokasi" label="Lokasi" size="md" value={form.lokasi} onChange={v => set('lokasi', v)} placeholder="Main Hall Gereja" error={errors.lokasi} />
             <div>
               <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Status</label>

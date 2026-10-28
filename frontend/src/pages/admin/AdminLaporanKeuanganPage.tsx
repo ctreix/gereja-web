@@ -1,29 +1,14 @@
-import { useState, useEffect, useMemo, type FormEvent } from 'react'
-import { Wallet } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react'
+import { FileSpreadsheet, FileText, Paperclip, Wallet } from 'lucide-react'
 import AppLayout from '@/components/AppLayout'
 import api, { getApiError } from '@/lib/api'
 import { formatRupiah } from '@/lib/utils'
 import MoneyInput from '@/components/MoneyInput'
 import SurplusBadge from '@/components/SurplusBadge'
 import type { LaporanKeuangan } from '@/types'
-
-const KATEGORI_PEMASUKAN = [
-  { value: 'persembahan', label: 'Persembahan' },
-  { value: 'perpuluhan', label: 'Perpuluhan' },
-  { value: 'donasi', label: 'Donasi' },
-  { value: 'lainnya', label: 'Lain-lain' },
-]
-
-const KATEGORI_PENGELUARAN = [
-  { value: 'operasional', label: 'Operasional' },
-  { value: 'listrik', label: 'Listrik' },
-  { value: 'air', label: 'Air' },
-  { value: 'kegiatan', label: 'Kegiatan' },
-  { value: 'misi', label: 'Misi' },
-  { value: 'sosial', label: 'Sosial' },
-  { value: 'pemeliharaan', label: 'Pemeliharaan' },
-  { value: 'lainnya', label: 'Lain-lain' },
-]
+import { KATEGORI_PEMASUKAN, KATEGORI_PENGELUARAN, kategoriLabel, type KategoriOpsi } from '@/lib/kategoriKeuangan'
+import { bacaCsv, bacaLaporan, type Baris, type HasilImpor } from '@/lib/imporLaporanKeuangan'
+import { bukaPdf } from '@/lib/bukaPdf'
 
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
@@ -53,6 +38,18 @@ export default function AdminLaporanKeuanganPage() {
   const [errorMsg, setErrorMsg] = useState('')
   // Error validasi per-field dari respons 422 server (mis. bulan → duplikat periode)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+  // Impor spreadsheet & lampiran PDF laporan resmi (revisi klien 2026-10-22)
+  const [hasilImpor, setHasilImpor] = useState<HasilImpor | null>(null)
+  const [imporError, setImporError] = useState('')
+  const [mengimpor, setMengimpor] = useState(false)
+  const [lampiranBaru, setLampiranBaru] = useState<File | null>(null)
+  const [hapusLampiran, setHapusLampiran] = useState(false)
+  const [menyimpan, setMenyimpan] = useState(false)
+  const inputImpor = useRef<HTMLInputElement>(null)
+  const inputPdf = useRef<HTMLInputElement>(null)
+  const resetLampiranImpor = () => {
+    setHasilImpor(null); setImporError(''); setLampiranBaru(null); setHapusLampiran(false)
+  }
 
   const loadData = async () => {
     try { const res = await api.get<LaporanKeuangan[]>('/admin/laporan-keuangan'); setItems(res.data); setErrorMsg('') }
@@ -120,6 +117,7 @@ export default function AdminLaporanKeuanganPage() {
   const openCreate = () => {
     setEditing(null)
     clearFieldErrors()
+    resetLampiranImpor()
     setForm({ ...defaultForm, bulan: new Date().getMonth() + 1, tahun: new Date().getFullYear() })
     setFormOpen(true)
   }
@@ -134,6 +132,7 @@ export default function AdminLaporanKeuanganPage() {
     }))
     setEditing(item)
     clearFieldErrors()
+    resetLampiranImpor()
     setForm({
       bulan: item.bulan || new Date().getMonth() + 1,
       tahun: item.tahun || new Date().getFullYear(),
@@ -147,12 +146,85 @@ export default function AdminLaporanKeuanganPage() {
   // ── Rincian handlers ──────────────────────────────────────────────────
   const addRincian = (jenis: 'pemasukan' | 'pengeluaran') => {
     clearRincianErrors()
-    const defaultKat = jenis === 'pemasukan' ? 'persembahan' : 'operasional'
+    const defaultKat = jenis === 'pemasukan' ? KATEGORI_PEMASUKAN[0].value : KATEGORI_PENGELUARAN[0].value
     setForm(f => ({
       ...f,
       rincian: [...f.rincian, { jenis, kategori: defaultKat, deskripsi: '', jumlah: '' }],
     }))
   }
+
+  // Revisi klien (2026-10-22): satu klik → semua 15 baris sesuai format laporan
+  // bendahara (kategori yang sudah ada di form tidak diduplikasi), tinggal isi nominal.
+  const isiFormatLaporan = () => {
+    clearRincianErrors()
+    setForm(f => {
+      const ada = new Set(f.rincian.map(r => r.jenis + ':' + r.kategori))
+      const baru = [
+        ...KATEGORI_PEMASUKAN.map(k => ({ jenis: 'pemasukan' as const, kategori: k.value })),
+        ...KATEGORI_PENGELUARAN.map(k => ({ jenis: 'pengeluaran' as const, kategori: k.value })),
+      ]
+        .filter(r => !ada.has(r.jenis + ':' + r.kategori))
+        .map(r => ({ ...r, deskripsi: '', jumlah: '' }))
+      return { ...f, rincian: [...f.rincian, ...baru] }
+    })
+  }
+
+  // Impor spreadsheet bendahara (.xlsx / .csv) → 15 baris format resmi terisi
+  // otomatis. Kategori yang tidak ada di file dibiarkan kosong; id rincian lama
+  // dipertahankan saat mengedit agar riwayat baris tidak dibuat ulang.
+  const imporFile = async (file: File) => {
+    setImporError(''); setHasilImpor(null); setMengimpor(true); clearRincianErrors()
+    try {
+      let kandidat: Baris[][]
+      if (/\.csv$/i.test(file.name)) {
+        kandidat = [bacaCsv(await file.text())]
+      } else if (/\.xlsx$/i.test(file.name)) {
+        const { default: readXlsxFile } = await import('read-excel-file/browser')
+        kandidat = (await readXlsxFile(file)).map(s => s.data as Baris[])
+      } else {
+        throw new Error('Format file harus .xlsx atau .csv. File Excel lama (.xls): buka di Excel lalu "Simpan Sebagai" .xlsx.')
+      }
+      // Banyak sheet → pakai sheet dengan baris laporan terbanyak
+      const hasil = kandidat.map(bacaLaporan).sort((a, b) => b.rincian.length - a.rincian.length)[0]
+      if (!hasil || hasil.rincian.length === 0) {
+        throw new Error('Tidak ada baris laporan yang dikenali di file ini. Pastikan file berisi keterangan (mis. "Persembahan", "Beban Honor, PK, Upah") dan nominalnya.')
+      }
+      setForm(f => {
+        const lama = new Map(f.rincian.map(r => [r.jenis + ':' + r.kategori, r]))
+        const rincian: RincianForm[] = [
+          ...KATEGORI_PEMASUKAN.map(k => ({ jenis: 'pemasukan' as const, kategori: k.value })),
+          ...KATEGORI_PENGELUARAN.map(k => ({ jenis: 'pengeluaran' as const, kategori: k.value })),
+        ].map(r => {
+          const dariFile = hasil.rincian.find(x => x.jenis === r.jenis && x.kategori === r.kategori)
+          const sebelum = lama.get(r.jenis + ':' + r.kategori)
+          return {
+            id: sebelum?.id, ...r, deskripsi: sebelum?.deskripsi ?? '',
+            jumlah: dariFile ? String(Math.round(Math.abs(dariFile.jumlah))) : '',
+          }
+        })
+        // Periode dari judul file hanya dipakai untuk laporan BARU
+        const periode = !editing && hasil.bulan && hasil.tahun ? { bulan: hasil.bulan, tahun: hasil.tahun } : {}
+        return { ...f, ...periode, rincian }
+      })
+      setHasilImpor(hasil)
+    } catch (err) {
+      setImporError(err instanceof Error ? err.message : 'Gagal membaca file.')
+    } finally {
+      setMengimpor(false)
+      if (inputImpor.current) inputImpor.current.value = ''
+    }
+  }
+
+  const pilihPdf = (file: File | undefined) => {
+    if (!file) return
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { setErrorMsg('Lampiran harus berupa file PDF.'); return }
+    if (file.size > 10 * 1024 * 1024) { setErrorMsg('Ukuran PDF maksimal 10 MB.'); return }
+    setErrorMsg(''); setLampiranBaru(file); setHapusLampiran(false)
+  }
+
+  const lihatLampiran = (id: number) =>
+    bukaPdf(async () => (await api.get<Blob>(`/admin/laporan-keuangan/${id}/lampiran`, { responseType: 'blob' })).data)
+      .catch(() => { setErrorMsg('Gagal membuka lampiran PDF.'); setTimeout(() => setErrorMsg(''), 5000) })
 
   const updateRincian = (index: number, field: string, value: any) => {
     clearRincianErrors()
@@ -193,21 +265,46 @@ export default function AdminLaporanKeuanganPage() {
         })),
       }
 
+      setMenyimpan(true)
+      let id: number
       if (editing) {
         await api.put(`/admin/laporan-keuangan/${editing.id}`, body)
-        flash('Laporan berhasil diperbarui.')
+        id = editing.id
       } else {
-        await api.post('/admin/laporan-keuangan', body)
-        flash('Laporan berhasil ditambahkan.')
+        const res = await api.post<{ data: LaporanKeuangan }>('/admin/laporan-keuangan', body)
+        id = res.data.data.id
       }
 
-      setFormOpen(false); setEditing(null); setForm(defaultForm); clearFieldErrors(); await loadData()
+      // Lampiran PDF — terpisah dari data laporan; jika gagal, laporan tetap
+      // tersimpan dan admin diberi tahu agar bisa mengunggah ulang lewat Edit.
+      let pesanLampiran = ''
+      try {
+        if (lampiranBaru) {
+          const fd = new FormData()
+          fd.append('lampiran', lampiranBaru)
+          await api.post(`/admin/laporan-keuangan/${id}/lampiran`, fd)
+        } else if (hapusLampiran && editing?.ada_lampiran) {
+          await api.delete(`/admin/laporan-keuangan/${id}/lampiran`)
+        }
+      } catch (err) {
+        pesanLampiran = getApiError(err, 'Lampiran PDF gagal diunggah.')
+      }
+
+      setFormOpen(false); setEditing(null); setForm(defaultForm); clearFieldErrors(); resetLampiranImpor(); await loadData()
+      if (pesanLampiran) {
+        setErrorMsg(`Laporan tersimpan, tetapi ${pesanLampiran.charAt(0).toLowerCase()}${pesanLampiran.slice(1)} Buka "Edit" untuk mencoba lagi.`)
+        setTimeout(() => setErrorMsg(''), 10000)
+      } else {
+        flash(editing ? 'Laporan berhasil diperbarui.' : 'Laporan berhasil ditambahkan.')
+      }
     } catch (err) {
       // Tampilkan error validasi 422 per-field (pesan jelas dari server, mis. duplikat periode)
       const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } }
       if (axiosErr.response?.data?.errors) setFieldErrors(axiosErr.response.data.errors)
       setErrorMsg(getApiError(err, 'Gagal menyimpan laporan.'))
       setTimeout(() => setErrorMsg(''), 8000)
+    } finally {
+      setMenyimpan(false)
     }
   }
 
@@ -295,6 +392,29 @@ export default function AdminLaporanKeuanganPage() {
                 Judul &amp; periode dibuat otomatis: <strong className="text-gold-700">{judulAuto}</strong>
               </p>
 
+              {/* Isi otomatis — impor spreadsheet bendahara / format kosong */}
+              <div className="rounded-2xl bg-gold-50/60 border border-gold-200 px-4 py-3 space-y-3">
+                <p className="text-xs text-ink-600">
+                  Kategori mengikuti format <strong>Laporan Keuangan Operasional DSCM</strong>.
+                  Punya file Excel/CSV dari bendahara? <strong>Impor</strong> agar semua nominal terisi otomatis.
+                  Kalau laporan hanya berupa PDF/gambar, klik <strong>Isi format laporan gereja</strong> lalu ketik nominalnya.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input ref={inputImpor} type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                    className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) imporFile(f) }} />
+                  <button type="button" onClick={() => inputImpor.current?.click()} disabled={mengimpor}
+                    className="btn-admin btn-admin-sm bg-green-700 text-white hover:bg-green-600 rounded-xl px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60">
+                    <FileSpreadsheet size={14} /> {mengimpor ? 'Membaca file…' : 'Impor dari Excel / CSV'}
+                  </button>
+                  <button type="button" onClick={isiFormatLaporan}
+                    className="btn-admin btn-admin-sm bg-gold-600 text-white hover:bg-gold-500 rounded-xl px-3 py-1.5 text-xs font-bold">
+                    Isi format laporan gereja
+                  </button>
+                </div>
+                {imporError && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{imporError}</p>}
+                {hasilImpor && <RingkasanImpor hasil={hasilImpor} editing={!!editing} periodeForm={periodeAuto} />}
+              </div>
+
               {/* Rincian Pemasukan */}
               <div className="border border-ivory-200 rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-4">
@@ -371,6 +491,46 @@ export default function AdminLaporanKeuanganPage() {
                 </div>
               )}
 
+              {/* Lampiran PDF laporan resmi — bisa dilihat jemaat di halaman Laporan Keuangan */}
+              <div className="border border-ivory-200 rounded-2xl p-5">
+                <div className="flex items-center gap-2 mb-1">
+                  <Paperclip size={15} className="text-gold-600" />
+                  <h3 className="font-display font-bold text-ink-950">Lampiran PDF Laporan Resmi <span className="font-sans text-ink-400 text-xs font-normal">(opsional)</span></h3>
+                </div>
+                <p className="text-xs text-ink-500 mb-3">PDF dari bendahara, maksimal 10 MB. Jemaat yang login dapat membukanya di halaman Laporan Keuangan.</p>
+                <input ref={inputPdf} type="file" accept="application/pdf,.pdf" className="hidden"
+                  onChange={e => { pilihPdf(e.target.files?.[0]); e.target.value = '' }} />
+
+                {lampiranBaru ? (
+                  <div className="flex flex-wrap items-center gap-3 bg-gold-50/60 border border-gold-200 rounded-xl px-3 py-2">
+                    <FileText size={16} className="text-gold-700 shrink-0" />
+                    <span className="text-sm text-ink-800 flex-1 min-w-0 truncate">{lampiranBaru.name}</span>
+                    <span className="text-xs text-gold-700 font-semibold">Akan diunggah saat disimpan</span>
+                    <button type="button" onClick={() => setLampiranBaru(null)} className="text-xs text-red-600 font-semibold hover:underline">Batal</button>
+                  </div>
+                ) : editing?.ada_lampiran && !hapusLampiran ? (
+                  <div className="flex flex-wrap items-center gap-3 bg-ivory-50 border border-ivory-200 rounded-xl px-3 py-2">
+                    <FileText size={16} className="text-red-600 shrink-0" />
+                    <span className="text-sm text-ink-800 flex-1 min-w-0 truncate">{editing.lampiran_nama || 'Lampiran PDF'}</span>
+                    <button type="button" onClick={() => lihatLampiran(editing.id)} className="text-xs text-gold-700 font-semibold hover:underline">Lihat</button>
+                    <button type="button" onClick={() => inputPdf.current?.click()} className="text-xs text-ink-600 font-semibold hover:underline">Ganti</button>
+                    <button type="button" onClick={() => setHapusLampiran(true)} className="text-xs text-red-600 font-semibold hover:underline">Hapus</button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={() => inputPdf.current?.click()}
+                      className="btn-admin btn-admin-sm btn-admin-ghost rounded-xl px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                      <FileText size={14} /> Pilih file PDF
+                    </button>
+                    {hapusLampiran && (
+                      <span className="text-xs text-red-600">
+                        Lampiran lama akan dihapus saat disimpan. <button type="button" onClick={() => setHapusLampiran(false)} className="font-semibold underline">Urungkan</button>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Catatan Pengurus <span className="text-ink-400 font-normal">(opsional)</span></label>
                 <textarea value={form.deskripsi} onChange={e => set('deskripsi', e.target.value)} rows={2}
@@ -380,8 +540,8 @@ export default function AdminLaporanKeuanganPage() {
 
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
-                <button type="submit" disabled={duplicateExists} className="btn-admin btn-admin-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                  {editing ? 'Perbarui Laporan' : 'Simpan Laporan'}
+                <button type="submit" disabled={duplicateExists || menyimpan} className="btn-admin btn-admin-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {menyimpan ? 'Menyimpan…' : editing ? 'Perbarui Laporan' : 'Simpan Laporan'}
                 </button>
               </div>
             </form>
@@ -406,7 +566,16 @@ export default function AdminLaporanKeuanganPage() {
               <tbody>
                 {items.map(item => (
                   <tr key={item.id}>
-                    <td><p className="font-semibold text-ink-900">{item.periode}</p><p className="text-ink-400 text-xs mt-0.5">{item.judul}</p></td>
+                    <td>
+                      <p className="font-semibold text-ink-900">{item.periode}</p>
+                      <p className="text-ink-400 text-xs mt-0.5">{item.judul}</p>
+                      {item.ada_lampiran && (
+                        <button type="button" onClick={() => lihatLampiran(item.id)}
+                          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-gold-700 hover:underline">
+                          <Paperclip size={11} /> PDF laporan
+                        </button>
+                      )}
+                    </td>
                     <td className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-green-700 tabular-nums leading-none whitespace-nowrap">{formatRupiah(item.total_pemasukan)}</td>
                     <td className="font-sans font-semibold text-[16px] sm:text-[17px] lg:text-[18px] text-red-700 tabular-nums leading-none whitespace-nowrap">{formatRupiah(item.total_pengeluaran)}</td>
                     <td>
@@ -442,12 +611,16 @@ function RincianRow({
   index: number
   onUpdate: (i: number, field: string, value: any) => void
   onRemove: (i: number) => void
-  kategoriOptions: { value: string; label: string }[]
+  kategoriOptions: KategoriOpsi[]
 }) {
+  // Laporan lama bisa memakai kategori sebelum revisi 2026-10-22 → tetap
+  // ditampilkan sebagai opsi agar tidak berubah diam-diam saat laporan disimpan.
+  const lama = !kategoriOptions.some(k => k.value === rincian.kategori)
   return (
-    <div className="flex items-center gap-3 bg-white rounded-xl p-3 border border-ivory-200">
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 bg-white rounded-xl p-3 border border-ivory-200">
       <select value={rincian.kategori} onChange={e => onUpdate(index, 'kategori', e.target.value)}
-        className="input-admin !w-36 !py-1.5 text-sm shrink-0">
+        className="input-admin !w-full sm:!w-72 !py-1.5 text-sm shrink-0">
+        {lama && <option value={rincian.kategori}>{kategoriLabel(rincian.kategori)} (kategori lama)</option>}
         {kategoriOptions.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
       </select>
       <input type="text" value={rincian.deskripsi} onChange={e => onUpdate(index, 'deskripsi', e.target.value)}
@@ -462,6 +635,54 @@ function RincianRow({
         title="Hapus">
         ✕
       </button>
+    </div>
+  )
+}
+
+// ─── Ringkasan hasil impor spreadsheet ──────────────────────────────────
+
+function RingkasanImpor({ hasil, editing, periodeForm }: { hasil: HasilImpor; editing: boolean; periodeForm: string }) {
+  const semua = [...KATEGORI_PEMASUKAN, ...KATEGORI_PENGELUARAN]
+  const terbaca = new Set(hasil.rincian.map(r => r.kategori))
+  const kosong = semua.filter(k => !terbaca.has(k.value))
+  const masuk = hasil.rincian.filter(r => r.jenis === 'pemasukan').reduce((s, r) => s + Math.round(Math.abs(r.jumlah)), 0)
+  const keluar = hasil.rincian.filter(r => r.jenis === 'pengeluaran').reduce((s, r) => s + Math.round(Math.abs(r.jumlah)), 0)
+  const cocok = (hitung: number, file?: number) =>
+    file === undefined ? null : Math.abs(hitung - Math.round(Math.abs(file))) < 1
+  const cekMasuk = cocok(masuk, hasil.totalFile.pemasukan)
+  const cekKeluar = cocok(keluar, hasil.totalFile.pengeluaran)
+  const periodeFile = hasil.bulan && hasil.tahun
+    ? `${['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][hasil.bulan - 1]} ${hasil.tahun}`
+    : null
+  const adaMasalah = kosong.length > 0 || hasil.tidakDikenal.length > 0 || cekMasuk === false || cekKeluar === false
+
+  return (
+    <div className={`rounded-xl border px-3 py-2.5 text-xs space-y-1.5 ${adaMasalah ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-green-50 border-green-200 text-green-900'}`}>
+      <p className="font-semibold">
+        {adaMasalah ? '⚠' : '✓'} {hasil.rincian.length} dari {semua.length} pos terbaca dari file
+        {periodeFile && <> — periode di file: <strong>{periodeFile}</strong></>}
+      </p>
+      {periodeFile && editing && periodeFile !== periodeForm && (
+        <p>Periode di file berbeda dengan laporan yang sedang diedit ({periodeForm}). Pastikan file yang diimpor sudah benar.</p>
+      )}
+      {cekMasuk !== null && (
+        <p>{cekMasuk ? '✓' : '✗'} Total pemasukan {formatRupiah(masuk)} {cekMasuk ? 'sesuai' : <>berbeda dengan total di file <strong>{formatRupiah(Math.abs(hasil.totalFile.pemasukan!))}</strong></>}</p>
+      )}
+      {cekKeluar !== null && (
+        <p>{cekKeluar ? '✓' : '✗'} Total pengeluaran {formatRupiah(keluar)} {cekKeluar ? 'sesuai' : <>berbeda dengan total di file <strong>{formatRupiah(Math.abs(hasil.totalFile.pengeluaran!))}</strong></>}</p>
+      )}
+      {kosong.length > 0 && (
+        <p>Tidak ditemukan di file (dibiarkan kosong): {kosong.map(k => k.label).join(', ')}.</p>
+      )}
+      {hasil.tidakDikenal.length > 0 && (
+        <div>
+          <p>Baris tidak dikenali — masukkan manual bila perlu:</p>
+          <ul className="list-disc ml-5">
+            {hasil.tidakDikenal.map((b, i) => <li key={i}>{b.teks} — {formatRupiah(b.jumlah)}</li>)}
+          </ul>
+        </div>
+      )}
+      <p className="text-ink-500">Periksa kembali angka di bawah sebelum menyimpan.</p>
     </div>
   )
 }

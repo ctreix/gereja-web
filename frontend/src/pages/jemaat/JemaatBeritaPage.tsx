@@ -10,6 +10,7 @@ import { getImageUrl } from '@/lib/utils'
 import api from '@/lib/api'
 import { BRAND_SHORT } from '@/config/brand'
 import type { Berita } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -95,6 +96,9 @@ export default function BeritaPage() {
           backgroundImage: 'radial-gradient(circle, rgba(237,188,34,0.04) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
         }} />
+
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="tengah" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}

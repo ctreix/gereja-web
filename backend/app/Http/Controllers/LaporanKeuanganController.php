@@ -7,13 +7,24 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class LaporanKeuanganController extends Controller
 {
-    // ─── Kategori yang tersedia ─────────────────────────────────────────────
-    const KATEGORI_PEMASUKAN  = ['persembahan', 'perpuluhan', 'donasi', 'lainnya'];
-    const KATEGORI_PENGELUARAN = ['operasional', 'listrik', 'air', 'kegiatan', 'misi', 'sosial', 'pemeliharaan', 'lainnya'];
+    // ─── Kategori (dokumentasi) ─────────────────────────────────────────────
+    // Sumber kebenaran daftar kategori ada di frontend (lib/kategoriKeuangan.ts);
+    // backend sengaja hanya memvalidasi string ≤100 agar laporan lama (kategori
+    // sebelum revisi 2026-10-22) tetap valid. Format sekarang = laporan bendahara:
+    const KATEGORI_PEMASUKAN  = ['persembahan', 'perpuluhan', 'kontribusi_divisi', 'pemasukan_lain'];
+    const KATEGORI_PENGELUARAN = [
+        'beban_honor', 'beban_utility', 'beban_iuran', 'beban_transportasi', 'beban_kantor',
+        'beban_maintenance', 'beban_penatalayanan', 'beban_partisipasi', 'beban_pajak',
+        'beban_subsidi_divisi', 'beban_lain',
+    ];
+
+    /** Disk PRIVAT untuk lampiran PDF — file tidak bisa diakses lewat URL publik. */
+    const DISK_LAMPIRAN = 'local';
 
     /** Pesan untuk kombinasi bulan+tahun yang sudah terpakai (lapisan API & DB). */
     const PESAN_PERIODE_DUPLIKAT = 'Sudah ada laporan keuangan untuk bulan dan tahun tersebut. Pilih bulan atau tahun lain.';
@@ -222,8 +233,89 @@ class LaporanKeuanganController extends Controller
 
     public function destroy(LaporanKeuangan $laporanKeuangan): JsonResponse
     {
+        $this->hapusFileLampiran($laporanKeuangan);
         $laporanKeuangan->delete();
         return response()->json(['message' => 'Laporan keuangan berhasil dihapus.']);
+    }
+
+    // ─── Lampiran PDF laporan resmi (revisi klien 2026-10-22) ───────────────
+
+    /**
+     * Admin: unggah / ganti lampiran PDF laporan resmi bendahara.
+     */
+    public function unggahLampiran(Request $request, LaporanKeuangan $laporanKeuangan): JsonResponse
+    {
+        $request->validate([
+            'lampiran' => 'required|file|mimes:pdf|mimetypes:application/pdf|max:10240',
+        ], [
+            'lampiran.required'  => 'Pilih file PDF laporan terlebih dahulu.',
+            'lampiran.mimes'     => 'Lampiran harus berupa file PDF.',
+            'lampiran.mimetypes' => 'Lampiran harus berupa file PDF.',
+            'lampiran.max'       => 'Ukuran PDF maksimal 10 MB.',
+            'lampiran.uploaded'  => 'PDF gagal diunggah. Ukuran maksimal 10 MB.',
+        ]);
+
+        $file = $request->file('lampiran');
+        $path = $file->store('laporan-keuangan', self::DISK_LAMPIRAN);
+        if (!$path) {
+            abort(500, 'Gagal menyimpan lampiran. Coba lagi.');
+        }
+
+        // File lama dihapus setelah file baru pasti tersimpan
+        $this->hapusFileLampiran($laporanKeuangan);
+        $laporanKeuangan->forceFill([
+            'lampiran'      => $path,
+            'lampiran_nama' => mb_substr($file->getClientOriginalName(), 0, 255),
+        ])->save();
+
+        return response()->json([
+            'message' => 'Lampiran PDF berhasil diunggah.',
+            'data'    => $laporanKeuangan->fresh('rincian'),
+        ]);
+    }
+
+    /**
+     * Admin: hapus lampiran PDF.
+     */
+    public function hapusLampiran(LaporanKeuangan $laporanKeuangan): JsonResponse
+    {
+        $this->hapusFileLampiran($laporanKeuangan);
+        $laporanKeuangan->forceFill(['lampiran' => null, 'lampiran_nama' => null])->save();
+
+        return response()->json([
+            'message' => 'Lampiran PDF dihapus.',
+            'data'    => $laporanKeuangan->fresh('rincian'),
+        ]);
+    }
+
+    /**
+     * Lihat / unduh lampiran PDF.
+     * Finance token: hanya laporan publish. Admin: semua.
+     */
+    public function unduhLampiran(LaporanKeuangan $laporanKeuangan)
+    {
+        if ($laporanKeuangan->status !== 'publish' && (!auth()->check() || !auth()->user()->isAdmin())) {
+            abort(404, 'Laporan tidak ditemukan.');
+        }
+
+        $path = $laporanKeuangan->lampiran;
+        if (!$path || !Storage::disk(self::DISK_LAMPIRAN)->exists($path)) {
+            abort(404, 'Lampiran tidak ditemukan.');
+        }
+
+        $nama = $laporanKeuangan->lampiran_nama ?: 'laporan-keuangan.pdf';
+
+        return Storage::disk(self::DISK_LAMPIRAN)->response($path, $nama, [
+            'Content-Type'           => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+
+    private function hapusFileLampiran(LaporanKeuangan $laporanKeuangan): void
+    {
+        if ($laporanKeuangan->lampiran) {
+            Storage::disk(self::DISK_LAMPIRAN)->delete($laporanKeuangan->lampiran);
+        }
     }
 
     /**

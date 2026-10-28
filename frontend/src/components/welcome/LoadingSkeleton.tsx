@@ -44,9 +44,9 @@ export function MinistrySkeleton() {
   return (
     <div className="max-w-7xl mx-auto px-6 sm:px-12">
       <SkeletonBlock className="h-12 w-56 mb-16" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonBlock key={i} className="rounded-3xl" style={{ aspectRatio: '3/4' }} />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <SkeletonBlock key={i} className="rounded-2xl sm:rounded-3xl" style={{ aspectRatio: '4/5' }} />
         ))}
       </div>
     </div>

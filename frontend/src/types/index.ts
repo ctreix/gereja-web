@@ -136,6 +136,18 @@ export interface Berita {
   created_at?: string
 }
 
+/** Event Gereja — konten bebas di beranda (revisi 2026-10-28). */
+export interface EventGereja {
+  id: number
+  nama: string
+  deskripsi: string | null
+  cover: string | null
+  status: 'draft' | 'publish'
+  /** Tanggal terakhir tampil (opsional, hanya untuk admin). */
+  tampil_sampai: string | null
+  created_at?: string
+}
+
 export interface Komisi {
   id: number
   nama: string
@@ -175,6 +187,10 @@ export interface LaporanKeuangan {
   deskripsi: string
   status: 'draft' | 'publish'
   rincian?: RincianKeuangan[]
+  /** Ada lampiran PDF laporan resmi (file di disk privat backend). */
+  ada_lampiran?: boolean
+  /** Nama file PDF asli. */
+  lampiran_nama?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -242,5 +258,11 @@ export interface InformasiGereja {
   instagram: string
   facebook: string
   youtube: string
+  tiktok: string
   whatsapp: string
+  /** Saklar tampil/sembunyi media sosial (default true; revisi 2026-10-28) */
+  tampil_instagram?: boolean
+  tampil_facebook?: boolean
+  tampil_youtube?: boolean
+  tampil_tiktok?: boolean
 }

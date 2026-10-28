@@ -6,6 +6,7 @@ import BackToTop from '@/components/welcome/BackToTop'
 import Hero from '@/components/welcome/Hero'
 import About from '@/components/welcome/About'
 import Schedule from '@/components/welcome/Schedule'
+import EventSection from '@/components/welcome/EventSection'
 import Ministry from '@/components/welcome/Ministry'
 import BidangSection from '@/components/welcome/BidangSection'
 import News from '@/components/welcome/News'
@@ -25,11 +26,14 @@ export default function WelcomePage() {
       <BackToTop />
 
       <Hero />
+      {/* Revisi klien (2026-10-16): Berita dipindah ke atas Tentang Kami */}
+      <News />
       <About />
       <Schedule />
+      {/* Revisi klien (2026-10-28): Event Gereja di antara Jadwal & Komisi */}
+      <EventSection />
       <Ministry />
       <BidangSection />
-      <News />
       <Gallery />
       <FinancePreview />
       <LocationContact />

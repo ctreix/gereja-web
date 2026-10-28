@@ -151,6 +151,19 @@ class MemberManagementTest extends TestCase
             ->assertOk();
     }
 
+    public function test_login_finance_mengembalikan_nama_untuk_sapaan(): void
+    {
+        $this->member();
+
+        // Respons login membawa nama (bukan username) untuk "Selamat datang, [nama]"
+        $this->postJson('/api/finance/login', [
+            'username' => 'budi.santoso',
+            'password' => 'rahasia123',
+        ])->assertOk()
+            ->assertJsonPath('nama', 'Budi Santoso')
+            ->assertJsonStructure(['token', 'expires_at', 'nama']);
+    }
+
     public function test_member_tidak_bisa_akses_endpoint_admin(): void
     {
         $member = $this->member();

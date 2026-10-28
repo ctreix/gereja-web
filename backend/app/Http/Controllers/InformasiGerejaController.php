@@ -33,7 +33,13 @@ class InformasiGerejaController extends Controller
             'instagram'     => 'nullable|string|max:255',
             'facebook'      => 'nullable|string|max:255',
             'youtube'       => 'nullable|string|max:255',
+            'tiktok'        => 'nullable|string|max:255',
             'whatsapp'      => 'nullable|string|max:255',
+            // Saklar tampil/sembunyi media sosial (revisi 2026-10-28)
+            'tampil_instagram' => 'sometimes|boolean',
+            'tampil_facebook'  => 'sometimes|boolean',
+            'tampil_youtube'   => 'sometimes|boolean',
+            'tampil_tiktok'    => 'sometimes|boolean',
         ]);
 
         $informasi = InformasiGereja::first();

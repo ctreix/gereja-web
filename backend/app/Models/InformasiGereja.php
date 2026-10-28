@@ -20,6 +20,22 @@ class InformasiGereja extends Model
         'instagram',
         'facebook',
         'youtube',
+        'tiktok',
         'whatsapp',
+        // Saklar tampil/sembunyi per media sosial (revisi 2026-10-28)
+        'tampil_instagram',
+        'tampil_facebook',
+        'tampil_youtube',
+        'tampil_tiktok',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tampil_instagram' => 'boolean',
+            'tampil_facebook'  => 'boolean',
+            'tampil_youtube'   => 'boolean',
+            'tampil_tiktok'    => 'boolean',
+        ];
+    }
 }

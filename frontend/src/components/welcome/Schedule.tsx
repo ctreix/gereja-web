@@ -101,7 +101,8 @@ export default function Schedule() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {items.slice(0, 3).map((item, i) => {
+                    {/* Revisi klien (2026-10-16): tampilkan SEMUA jadwal (sebelumnya dibatasi 3) */}
+                    {items.map((item, i) => {
                       const tag = getTag(item.nama_ibadah)
                       const tagColor = TAG_COLORS[tag] || 'bg-gold-50 text-gold-700'
                       return (
@@ -149,7 +150,7 @@ export default function Schedule() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {komisiItems.slice(0, 3).map((k, i) => (
+                    {komisiItems.map((k, i) => (
                       <FadeUp key={k.id || i} delay={i * 0.06}>
                         <Link to={`/komisi/${k.komisi_id}`} className="block">
                           <div className="schedule-card group">
@@ -183,13 +184,7 @@ export default function Schedule() {
                       </FadeUp>
                     ))}
                   </div>
-                )}
-
-                <div className="text-center mt-14">
-                  <Link to="/jadwal" className="inline-flex items-center gap-2 font-sans text-sm font-semibold text-ink-600 hover:text-gold-700 transition-colors">
-                    Lihat Semua Jadwal <ChevronRight size={14} />
-                  </Link>
-                </div>
+                )}
               </>
             )}
           </>

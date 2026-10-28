@@ -57,4 +57,15 @@ export function getFinanceToken() {
   return financeToken
 }
 
+/** Nama jemaat yang login (untuk sapaan) — di memory, ikut hilang bersama token. */
+let financeNama: string | null = null
+
+export function setFinanceNama(nama: string | null) {
+  financeNama = nama
+}
+
+export function getFinanceNama() {
+  return financeNama
+}
+
 export default financeApi

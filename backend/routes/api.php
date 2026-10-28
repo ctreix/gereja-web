@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BeritaController;
+use App\Http\Controllers\EventGerejaController;
 use App\Http\Controllers\GaleriAlbumController;
 use App\Http\Controllers\GaleriFotoController;
 use App\Http\Controllers\JadwalIbadahController;
@@ -51,6 +52,9 @@ Route::middleware('no-store')->group(function () {
     Route::get('/jadwal-komisi',       [JadwalKomisiController::class, 'index']);
     Route::get('/berita',              [BeritaController::class, 'index']);
     Route::get('/berita/{berita}',       [BeritaController::class, 'show']);
+    // Event Gereja (beranda, revisi 2026-10-28)
+    Route::get('/event',               [EventGerejaController::class, 'index']);
+    Route::get('/event/{eventGereja}',  [EventGerejaController::class, 'show']);
     Route::get('/galeri',              [GaleriAlbumController::class, 'index']);
     Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
     Route::get('/komisi',              [KomisiController::class, 'index']);
@@ -88,6 +92,8 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
         Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
         Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
         Route::get('/laporan-keuangan/{laporanKeuangan}', [LaporanKeuanganController::class, 'show']);
+        // Lampiran PDF resmi — file di disk privat, hanya lewat token finance
+        Route::get('/laporan-keuangan/{laporanKeuangan}/lampiran', [LaporanKeuanganController::class, 'unduhLampiran']);
     });
 
     // ─── Admin Routes ─────────────────────────────────────────────────────────
@@ -110,6 +116,9 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
         // (inflector Inggris) — tidak cocok dengan `Berita $berita` → binding gagal → silent no-op.
         Route::apiResource('/berita', BeritaController::class)->parameters(['berita' => 'berita']);
 
+        // Event Gereja - CRUD (revisi 2026-10-28)
+        Route::apiResource('/event', EventGerejaController::class)->parameters(['event' => 'eventGereja']);
+
         // Komisi - CRUD
         Route::apiResource('/komisi', KomisiController::class);
 
@@ -129,6 +138,10 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
         Route::get('/laporan-keuangan/chart', [LaporanKeuanganController::class, 'chartData']);
         Route::get('/laporan-keuangan/years', [LaporanKeuanganController::class, 'availableYears']);
         Route::apiResource('/laporan-keuangan', LaporanKeuanganController::class);
+        // Lampiran PDF laporan resmi bendahara (revisi klien 2026-10-22)
+        Route::post('/laporan-keuangan/{laporanKeuangan}/lampiran', [LaporanKeuanganController::class, 'unggahLampiran']);
+        Route::get('/laporan-keuangan/{laporanKeuangan}/lampiran', [LaporanKeuanganController::class, 'unduhLampiran']);
+        Route::delete('/laporan-keuangan/{laporanKeuangan}/lampiran', [LaporanKeuanganController::class, 'hapusLampiran']);
 
         // Users / Member management (akun akses Laporan Keuangan) — admin only.
         // Semua endpoint wajib role:admin (group terluar) + validasi server-side;

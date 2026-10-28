@@ -10,13 +10,14 @@ import { GridPageSkeleton } from '@/components/PageSkeleton'
 import { BRAND_SHORT } from '@/config/brand'
 import api from '@/lib/api'
 import type { Pengurus } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export default function PengurusPage() {
   useEffect(() => {
-    document.title = `Pengurus & Tim Pelayanan - ${BRAND_SHORT}`
-    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Daftar lengkap pengurus dan tim pelayanan Gereja DSCM Batu.')
+    document.title = `Staff & Tim Pelayanan - ${BRAND_SHORT}`
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Daftar lengkap staff dan tim pelayanan Gereja DSCM Batu.')
   }, [])
 
   const [items, setItems] = useState<Pengurus[]>([])
@@ -57,6 +58,9 @@ export default function PengurusPage() {
           }}
         />
 
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="tengah" />
+
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -79,7 +83,7 @@ export default function PengurusPage() {
             <nav className="flex items-center gap-2 text-sm font-sans mb-5 justify-center">
               <Link to="/" className="text-white/50 hover:text-gold-400 transition-colors">Beranda</Link>
               <span className="text-white/30">›</span>
-              <span className="text-gold-400 font-medium">Pengurus</span>
+              <span className="text-gold-400 font-medium">Staff</span>
             </nav>
             <Link to="/" className="inline-flex items-center gap-2 font-sans text-sm font-medium text-white/50 hover:text-gold-400 transition-colors">
               <ArrowLeft size={15} /> Kembali ke Beranda
@@ -93,7 +97,7 @@ export default function PengurusPage() {
             className="font-display font-bold text-white leading-[1.08] tracking-[-0.01em] mb-5"
             style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
           >
-            Pengurus &{' '}
+            Staff &{' '}
             <em className="italic gold-shimmer not-italic">Tim Pelayanan</em>
           </motion.h1>
 
@@ -109,15 +113,16 @@ export default function PengurusPage() {
       </section>
 
       {/* ── Content ── */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-12 -mt-8 relative z-20 pb-16">
+      {/* Revisi klien (2026-10-19): beri jarak dari banner (sebelumnya -mt-8 → judul mepet) */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-12 pt-12 md:pt-16 relative z-20 pb-16">
         {loading && <GridPageSkeleton count={4} />}
 
         {!loading && daftar.length === 0 && (
           <div className="bg-white border border-ivory-200 rounded-2xl p-14 text-center">
             <Users size={56} className="mx-auto mb-5 text-ink-200" />
-            <p className="text-ink-950 font-bold text-2xl">Belum ada data pengurus</p>
+            <p className="text-ink-950 font-bold text-2xl">Belum ada data staff</p>
             <p className="text-ink-400 mt-3 text-lg">
-              Informasi pengurus dan tim pelayanan akan tampil di sini setelah ditambahkan oleh pengurus gereja.
+              Informasi staff dan tim pelayanan akan tampil di sini setelah ditambahkan oleh pengurus gereja.
             </p>
           </div>
         )}
@@ -136,7 +141,7 @@ export default function PengurusPage() {
                 <h2 className="font-display font-bold text-ink-950 leading-tight" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>
                   Struktur Pelayanan
                 </h2>
-                <p className="font-sans text-ink-400 text-sm mt-2">Susunan pengurus dan tim pelayanan gereja</p>
+                <p className="font-sans text-ink-400 text-sm mt-2">Susunan staff dan tim pelayanan gereja</p>
               </motion.div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">

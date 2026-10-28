@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Lock, Shield, User, AlertCircle, ArrowLeft } from 'lucide-react'
 import { getCsrfCookie } from '@/lib/api'
-import financeApi, { setFinanceToken } from '@/lib/finance'
+import financeApi, { setFinanceNama, setFinanceToken } from '@/lib/finance'
 import { useToast } from '@/components/Toast'
 import ChurchLogo from '@/components/ChurchLogo'
 import InputField from '@/components/InputField'
@@ -69,6 +69,7 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
       if (!didLoginRef.current) return
       didLoginRef.current = false
       setFinanceToken(null)
+      setFinanceNama(null)
       setAuthorized(false)
       toastRef.current.info('Sesi laporan keuangan telah berakhir. Silakan login kembali.')
     }
@@ -94,6 +95,7 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
       financeApi.post('/finance/logout').catch(() => {})
       // Bersihkan token dari memory.
       setFinanceToken(null)
+      setFinanceNama(null)
     }
   }, [])
 
@@ -108,12 +110,13 @@ export default function FinanceGuard({ children }: FinanceGuardProps) {
       await getCsrfCookie()
       // Login khusus finance — backend membuat token pendek (tanpa session cookie)
       // Kredensial = USERNAME + password (member tidak perlu email).
-      const res = await financeApi.post<{ token: string; expires_at: string }>(
+      const res = await financeApi.post<{ token: string; expires_at: string; nama?: string }>(
         '/finance/login',
         { username, password },
       )
       // Simpan token di memory; request laporan keuangan otomatis memakainya.
       setFinanceToken(res.data.token)
+      setFinanceNama(res.data.nama?.trim() || null)
       didLoginRef.current = true
       setAuthorized(true)
       setUsername('')

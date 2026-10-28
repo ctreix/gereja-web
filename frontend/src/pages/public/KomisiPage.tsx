@@ -5,10 +5,11 @@ import { Link } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import PublicLayout from '@/components/PublicLayout'
-import { getImageUrl } from '@/lib/utils'
+import { getImageUrl, sortKomisi } from '@/lib/utils'
 import { BRAND_SHORT } from '@/config/brand'
 import api from '@/lib/api'
 import type { Komisi } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -32,7 +33,7 @@ export default function KomisiPage() {
 
   useEffect(() => {
     api.get<Komisi[]>('/komisi')
-      .then(res => setItems(res.data))
+      .then(res => setItems(sortKomisi(res.data)))
       .catch(() => setItems([]))
       .finally(() => setLoading(false))
   }, [])
@@ -57,6 +58,9 @@ export default function KomisiPage() {
             backgroundSize: '48px 48px',
           }}
         />
+
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="tengah" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
           <motion.div

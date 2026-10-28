@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, User, ChevronRight, Search, ListFilter, ChevronDown, CalendarDays, Church, HeartHandshake, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, ChevronRight, Search, ListFilter, ChevronDown, CalendarDays, Church, HeartHandshake, AlertTriangle } from 'lucide-react'
 import { JadwalPageSkeleton } from '@/components/PageSkeleton'
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
 import ExploreNav from '@/components/ExploreNav'
@@ -10,6 +10,7 @@ import api from '@/lib/api'
 import { BRAND_SHORT } from '@/config/brand'
 import { HARI_ORDER, sortJadwalByHariJam } from '@/lib/utils'
 import type { JadwalIbadah, JadwalKomisi } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -106,7 +107,7 @@ export default function JadwalPage() {
   const ibadahFiltered = sortJadwalByHariJam(jadwal.filter(j =>
     j.nama_ibadah.toLowerCase().includes(search.toLowerCase()) ||
     j.hari.toLowerCase().includes(search.toLowerCase()) ||
-    j.pendeta.toLowerCase().includes(search.toLowerCase()) ||
+    (j.pendeta ?? '').toLowerCase().includes(search.toLowerCase()) ||
     j.lokasi.toLowerCase().includes(search.toLowerCase())
   ))
 
@@ -148,6 +149,9 @@ export default function JadwalPage() {
             backgroundSize: '48px 48px',
           }}
         />
+
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="tengah" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 text-center">
           <motion.div
@@ -350,12 +354,6 @@ export default function JadwalPage() {
                                     <MapPin size={15} className="text-gold-600 shrink-0" />
                                     <span className="text-ink-900">{j.lokasi}</span>
                                   </div>
-                                  {j.pendeta && (
-                                    <div className="flex items-center gap-3 text-ink-500">
-                                      <User size={15} className="text-gold-600 shrink-0" />
-                                      <span className="text-ink-900">{j.pendeta}</span>
-                                    </div>
-                                  )}
                                 </div>
 
                                 <div className="flex items-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-5 pt-4 border-t border-ivory-100 opacity-0 group-hover:opacity-100 transition-all duration-300">

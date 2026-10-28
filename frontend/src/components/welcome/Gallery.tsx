@@ -24,7 +24,12 @@ export default function Gallery() {
       .finally(() => setLoading(false))
   }, [])
 
-  const displayAlbums = loading ? [] : albums.slice(0, 4)
+  // Revisi klien (2026-10-19): album yang dikaitkan ke Komisi/Bidang sudah
+  // tampil di halaman Komisi/Bidang masing-masing → di Beranda hanya album
+  // kegiatan umum gereja (Natal, Paskah, dll). Halaman Galeri tetap semua.
+  const displayAlbums = loading ? [] : albums
+    .filter(a => (a.komisis?.length ?? 0) === 0 && (a.bidangs?.length ?? 0) === 0)
+    .slice(0, 4)
   const count = displayAlbums.length
 
   return (

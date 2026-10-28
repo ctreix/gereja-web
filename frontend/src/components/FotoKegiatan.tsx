@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Camera } from 'lucide-react'
 import FotoLightbox from '@/components/FotoLightbox'
+import OrnamenLatar from '@/components/OrnamenLatar'
 import { getImageUrl } from '@/lib/utils'
 import type { GaleriAlbum, GaleriFoto } from '@/types'
 
@@ -35,13 +36,18 @@ export default function FotoKegiatan({ albums, delay = 0 }: { albums: GaleriAlbu
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay, ease }}
-      className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10 mb-6"
+      className="relative bg-ink-950 border border-white/10 rounded-3xl p-6 sm:p-8 md:p-10 mb-6"
     >
-      <div className="flex items-center gap-2 mb-5">
-        <Camera size={16} className="text-gold-600" />
-        <h2 className="font-display font-bold text-ink-950 text-lg">Dokumentasi Kegiatan</h2>
+      {/* Revisi klien (2026-10-16/19): latar gelap berornamen emas senada dengan
+          halaman detail album Galeri — bukan kotak putih / hitam polos.
+          Sengaja TANPA overflow-hidden: FotoLightbox dirender di dalam kotak ini. */}
+      <OrnamenLatar className="rounded-3xl" sudut />
+
+      <div className="relative flex flex-wrap items-center gap-2 mb-5">
+        <Camera size={16} className="text-gold-500" />
+        <h2 className="font-display font-bold text-white text-lg">Dokumentasi Kegiatan</h2>
         {total > 0 && (
-          <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-sm font-medium">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/70 text-sm font-medium whitespace-nowrap">
             {total} foto
           </span>
         )}
@@ -60,23 +66,23 @@ export default function FotoKegiatan({ albums, delay = 0 }: { albums: GaleriAlbu
       )}
 
       {total === 0 ? (
-        <div className="p-6 rounded-2xl bg-gold-50/50 border border-gold-100 text-ink-500 text-sm leading-relaxed">
+        <div className="relative p-6 rounded-2xl bg-white/5 border border-white/10 text-white/60 text-sm leading-relaxed">
           Dokumentasi kegiatan akan tampil di sini setelah diunggah oleh pengurus gereja.
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="relative space-y-8">
           {albums.map(album => {
             const fotos = album.foto || []
             if (fotos.length === 0) return null
             return (
               <div key={album.id}>
                 <div className="flex items-center gap-2.5 mb-4">
-                  <h3 className="font-display font-bold text-ink-950 text-base">{album.judul}</h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-ivory-200 text-ink-500 text-xs font-medium">
+                  <h3 className="font-display font-bold text-white text-base">{album.judul}</h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/70 text-xs font-medium whitespace-nowrap">
                     {fotos.length} foto
                   </span>
                   {album.deskripsi && (
-                    <span className="hidden md:inline text-ink-400 text-xs truncate max-w-[240px]">— {album.deskripsi}</span>
+                    <span className="hidden md:inline text-white/45 text-xs truncate max-w-[240px]">— {album.deskripsi}</span>
                   )}
                 </div>
                 <div className="columns-2 sm:columns-3 lg:columns-4 space-y-3">
@@ -87,7 +93,7 @@ export default function FotoKegiatan({ albums, delay = 0 }: { albums: GaleriAlbu
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.5, delay: i * 0.03, ease }}
                       onClick={() => setLightboxIndex(indexByFotoId.get(foto.id) ?? 0)}
-                      className="break-inside-avoid relative rounded-2xl overflow-hidden bg-ivory-100 border border-ivory-200 hover:border-gold-400/50 hover:shadow-[0_4px_20px_rgba(18,18,17,0.08)] transition-all duration-300 cursor-pointer group w-full"
+                      className="break-inside-avoid relative rounded-2xl overflow-hidden bg-white/5 border border-white/10 hover:border-gold-400/60 hover:shadow-[0_6px_28px_rgba(202,145,24,0.18)] transition-all duration-300 cursor-pointer group w-full"
                     >
                       <img
                         src={getImageUrl(foto.image_url) || ''}

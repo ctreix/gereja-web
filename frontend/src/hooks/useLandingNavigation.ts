@@ -20,11 +20,12 @@ export interface NavLink {
  * TIDAK ADA navigasi ke halaman terpisah dari navbar.
  *
  * - Home              → scroll ke Hero (`#home`)
+ * - Berita            → scroll ke News (`#berita`) — dipindah ke atas Tentang Kami (revisi klien 2026-10-16)
  * - Tentang Kami      → scroll ke About (`#tentang`) — menampilkan info gereja, visi, misi, tim pelayan
  * - Jadwal Gereja     → scroll ke Schedule (`#jadwal`) — ibadah & kegiatan komisi
+ * - Event             → scroll ke EventSection (`#event`) — revisi klien 2026-10-28
  * - Komisi            → scroll ke Ministry (`#komisi`)
  * - Bidang  → scroll ke BidangSection (`#bidang`)
- * - Berita            → scroll ke News (`#berita`)
  * - Galeri            → scroll ke Gallery (`#galeri`)
  * - Laporan Keuangan  → scroll ke FinancePreview (`#laporan-keuangan`)
  * - Kontak            → scroll ke LocationContact (`#kontak`)
@@ -35,11 +36,12 @@ export interface NavLink {
  */
 export const NAV_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
+  { name: 'Berita',            sectionId: 'berita' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
+  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang',            sectionId: 'bidang' },
-  { name: 'Berita',            sectionId: 'berita' },
   { name: 'Galeri',            sectionId: 'galeri' },
   { name: 'Laporan Keuangan',  sectionId: 'laporan-keuangan' },
   { name: 'Kontak',            sectionId: 'kontak' },
@@ -50,11 +52,12 @@ export const NAV_LINKS: NavLink[] = [
  */
 export const FOOTER_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
+  { name: 'Berita',            sectionId: 'berita' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
+  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang',            sectionId: 'bidang' },
-  { name: 'Berita',            sectionId: 'berita' },
   { name: 'Galeri',            sectionId: 'galeri' },
   { name: 'Laporan Keuangan',  sectionId: 'laporan-keuangan' },
 ]
@@ -64,11 +67,12 @@ export const FOOTER_LINKS: NavLink[] = [
  */
 export const EXPLORE_LINKS: NavLink[] = [
   { name: 'Beranda',             sectionId: 'home' },
+  { name: 'Berita',               sectionId: 'berita' },
   { name: 'Tentang Kami',        sectionId: 'tentang' },
   { name: 'Jadwal Gereja',        sectionId: 'jadwal' },
+  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',               sectionId: 'komisi' },
   { name: 'Bidang',               sectionId: 'bidang' },
-  { name: 'Berita',               sectionId: 'berita' },
   { name: 'Galeri',               sectionId: 'galeri' },
   { name: 'Laporan Keuangan',     sectionId: 'laporan-keuangan' },
 ]

@@ -46,7 +46,7 @@ export default function AdminPengurusPage() {
       setItems(res.data)
       return res.data
     } catch {
-      setErrorMsg('Gagal memuat data pengurus.')
+      setErrorMsg('Gagal memuat data staff.')
       return []
     } finally {
       setLoading(false)
@@ -101,20 +101,20 @@ export default function AdminPengurusPage() {
       const endpoint = isUpdate ? `/admin/pengurus/${editing!.id}` : '/admin/pengurus'
       await sendUploadRequest(endpoint, fd)
 
-      flash(isUpdate ? 'Pengurus berhasil diperbarui.' : 'Pengurus berhasil ditambahkan.')
+      flash(isUpdate ? 'Staff berhasil diperbarui.' : 'Staff berhasil ditambahkan.')
       await loadData()
       setFormOpen(false); setEditing(null); setForm(defaultForm); foto.clear()
     } catch (err) {
-      flash(getApiError(err, 'Gagal menyimpan pengurus.'))
+      flash(getApiError(err, 'Gagal menyimpan staff.'))
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Yakin ingin menghapus pengurus ini?')) return
-    try { await api.delete(`/admin/pengurus/${id}`); flash('Pengurus berhasil dihapus.'); await loadData() }
-    catch (err) { flash(getApiError(err, 'Gagal menghapus pengurus.')) }
+    if (!confirm('Yakin ingin menghapus staff ini?')) return
+    try { await api.delete(`/admin/pengurus/${id}`); flash('Staff berhasil dihapus.'); await loadData() }
+    catch (err) { flash(getApiError(err, 'Gagal menghapus staff.')) }
   }
 
   // ── Naik / turun urutan (tanpa mengetik angka) ──────────────────────────
@@ -134,9 +134,9 @@ export default function AdminPengurusPage() {
     try {
       await api.post('/admin/pengurus/reorder', { ids: next.map(i => i.id) })
       await loadData()
-      flash('Urutan pengurus berhasil diubah.')
+      flash('Urutan staff berhasil diubah.')
     } catch (err) {
-      flash(getApiError(err, 'Gagal mengubah urutan pengurus.'))
+      flash(getApiError(err, 'Gagal mengubah urutan staff.'))
     } finally {
       setReordering(false)
     }
@@ -149,13 +149,13 @@ export default function AdminPengurusPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between page-header flex-wrap gap-3">
           <div>
-            <h1>Pengurus Gereja</h1>
-            <p>Kelola struktur organisasi gereja &bull; {items.length} pengurus (terurut sesuai nomor urut)</p>
+            <h1>Staff Gereja</h1>
+            <p>Kelola struktur organisasi gereja &bull; {items.length} staff (terurut sesuai nomor urut)</p>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={formOpen && !editing ? () => { setFormOpen(false); setEditing(null) } : openCreate}
               className="btn-admin btn-admin-primary shrink-0">
-              {formOpen && !editing ? 'Batal' : '+ Tambah Pengurus'}
+              {formOpen && !editing ? 'Batal' : '+ Tambah Staff'}
             </button>
           </div>
         </div>
@@ -165,7 +165,7 @@ export default function AdminPengurusPage() {
 
         {formOpen && (
           <div className="glass p-6">
-            <h2 className="font-display font-bold text-ink-950 text-lg mb-5">{editing ? 'Edit Pengurus' : 'Tambah Pengurus Baru'}</h2>
+            <h2 className="font-display font-bold text-ink-950 text-lg mb-5">{editing ? 'Edit Staff' : 'Tambah Staff Baru'}</h2>
             <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -220,7 +220,7 @@ export default function AdminPengurusPage() {
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setFormOpen(false); setEditing(null) }} className="btn-admin btn-admin-ghost flex-1">Batal</button>
                 <button type="submit" disabled={saving} className="btn-admin btn-admin-primary flex-1 disabled:opacity-60">
-                  {saving ? 'Mengunggah...' : (editing ? 'Perbarui Pengurus' : 'Simpan Pengurus')}
+                  {saving ? 'Mengunggah...' : (editing ? 'Perbarui Staff' : 'Simpan Staff')}
                 </button>
               </div>
             </form>
@@ -228,7 +228,7 @@ export default function AdminPengurusPage() {
         )}
 
         {items.length === 0 ? (
-          <div className="glass p-8 text-center"><Users size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada data pengurus.</p></div>
+          <div className="glass p-8 text-center"><Users size={40} className="mx-auto mb-3 text-ink-300" /><p className="text-ink-500 font-medium">Belum ada data staff.</p></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((item, i) => (
@@ -279,7 +279,7 @@ export default function AdminPengurusPage() {
                   </div>
                 </div>
                 <div className="mb-3 -mt-1">
-                  <FotoRatioBadge foto={item.foto} expectedRatio={IMAGE_SPECS.pengurus.ratio ?? '3:4'} label="Foto Pengurus" />
+                  <FotoRatioBadge foto={item.foto} expectedRatio={IMAGE_SPECS.pengurus.ratio ?? '3:4'} label="Foto Staff" />
                 </div>
                 {item.deskripsi && <p className="text-ink-400 text-xs leading-relaxed line-clamp-2 mb-3">{item.deskripsi}</p>}
                 <div className="flex gap-2 pt-3 border-t border-ivory-200/60">

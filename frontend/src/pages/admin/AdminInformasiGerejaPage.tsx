@@ -6,10 +6,13 @@ import api, { getApiError } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { INFOGEREJA_UPDATED_EVENT } from '@/contexts/InformasiGerejaContext'
 import type { InformasiGereja } from '@/types'
+import SocialIcon from '@/components/SocialIcon'
+import { SOSMED } from '@/lib/sosmed'
 
 const defaultForm: InformasiGereja = {
   alamat: '', google_maps: '', nomor_telepon: '', email: '',
-  instagram: '', facebook: '', youtube: '', whatsapp: '',
+  instagram: '', facebook: '', youtube: '', tiktok: '', whatsapp: '',
+  tampil_instagram: true, tampil_facebook: true, tampil_youtube: true, tampil_tiktok: true,
 }
 
 export default function AdminInformasiGerejaPage() {
@@ -32,7 +35,13 @@ export default function AdminInformasiGerejaPage() {
         instagram: data.instagram ?? '',
         facebook: data.facebook ?? '',
         youtube: data.youtube ?? '',
+        tiktok: data.tiktok ?? '',
         whatsapp: data.whatsapp ?? '',
+        // Saklar tampil: data lama (sebelum kolom ada) dianggap tampil
+        tampil_instagram: data.tampil_instagram !== false,
+        tampil_facebook: data.tampil_facebook !== false,
+        tampil_youtube: data.tampil_youtube !== false,
+        tampil_tiktok: data.tampil_tiktok !== false,
       })
     }
     catch { warning('Gagal memuat data informasi gereja.') }
@@ -40,7 +49,7 @@ export default function AdminInformasiGerejaPage() {
   }, [warning])
   useEffect(() => { void loadData() }, [loadData])
 
-  const update = (key: keyof InformasiGereja, value: string) => setForm(prev => ({ ...prev, [key]: value }))
+  const update = (key: keyof InformasiGereja, value: string | boolean) => setForm(prev => ({ ...prev, [key]: value }))
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -90,11 +99,34 @@ export default function AdminInformasiGerejaPage() {
           {/* Media Sosial */}
           <section className="glass p-6 space-y-5">
             <h2 className="font-display font-bold text-ink-950 text-lg flex items-center gap-2"><Globe size={17} className="text-gold-600" /> Media Sosial</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField id="ig-instagram" label="Instagram" size="md" value={form.instagram} onChange={v => update('instagram', v)} placeholder="https://instagram.com/..." />
-              <InputField id="ig-facebook" label="Facebook" size="md" value={form.facebook} onChange={v => update('facebook', v)} placeholder="https://facebook.com/..." />
-              <InputField id="ig-youtube" label="YouTube" size="md" value={form.youtube} onChange={v => update('youtube', v)} placeholder="https://youtube.com/..." />
+            {/* Revisi klien (2026-10-28): TikTok + saklar tampil/sembunyi per platform */}
+            <div className="space-y-3">
+              {SOSMED.map(s => {
+                const tampil = form[s.tampil] !== false
+                const link = String(form[s.key] ?? '')
+                return (
+                  <div key={s.key} className={`rounded-2xl border border-ivory-200 p-4 transition-colors ${tampil ? 'bg-white' : 'bg-ivory-50'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                      <span className="inline-flex items-center gap-2 font-sans font-semibold text-ink-900 text-sm">
+                        <SocialIcon platform={s.platform} size={16} /> {s.label}
+                      </span>
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none text-sm text-ink-700">
+                        <input type="checkbox" checked={tampil} onChange={e => update(s.tampil, e.target.checked)}
+                          className="w-4 h-4 accent-gold-600" />
+                        Tampilkan di website
+                      </label>
+                    </div>
+                    <InputField id={`ig-${s.key}`} label={`Link ${s.label}`} size="md" value={link} onChange={v => update(s.key, v)} placeholder={s.contoh} />
+                    {!tampil && link && (
+                      <p className="text-xs text-ink-500 mt-2">Disembunyikan — link tetap tersimpan, ikon tidak muncul di website.</p>
+                    )}
+                  </div>
+                )
+              })}
             </div>
+            <p className="text-ink-400 text-xs">
+              Ikon muncul di bagian Kontak dan footer jika link diisi <strong>dan</strong> "Tampilkan di website" dicentang. Hilangkan centang untuk menyembunyikan akun yang sedang tidak aktif tanpa menghapus link-nya.
+            </p>
           </section>
 
           <div className="flex justify-end gap-3 pb-12">

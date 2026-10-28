@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, User, Calendar, Users, ChevronRight, Search } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, Calendar, Users, ChevronRight, Search } from 'lucide-react'
 import { DetailPageSkeleton } from '@/components/PageSkeleton'
 import ExploreNav from '@/components/ExploreNav'
 import SEO from '@/components/SEO'
@@ -9,6 +9,7 @@ import PublicLayout from '@/components/PublicLayout'
 import api from '@/lib/api'
 import { sortJadwalByHariJam } from '@/lib/utils'
 import type { JadwalIbadah, JadwalKomisi } from '@/types'
+import OrnamenLatar from '@/components/OrnamenLatar'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -92,6 +93,9 @@ export default function JadwalDetailPage() {
           backgroundSize: '48px 48px',
         }} />
 
+        {/* Revisi klien (2026-10-26): gradasi & ornamen di pojok agar banner tidak polos hitam */}
+        <OrnamenLatar salib={false} banner="kiri" />
+
         <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12">
           {/* Breadcrumb + Back link */}
           <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease }}>
@@ -141,7 +145,8 @@ export default function JadwalDetailPage() {
           transition={{ duration: 0.7, delay: 0.2, ease }}
           className="bg-white border border-ivory-200 rounded-3xl p-8 md:p-10"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Revisi klien (2026-10-28): pendeta opsional & tidak ditampilkan — cukup hari, jam, lokasi */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 rounded-2xl bg-ivory-50 border border-ivory-200 flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-gold-50 flex items-center justify-center text-gold-600 shrink-0">
                 <Calendar size={22} />
@@ -159,16 +164,6 @@ export default function JadwalDetailPage() {
               <div>
                 <p className="font-sans text-ink-400 text-xs font-bold uppercase tracking-[0.12em] mb-1">Jam Mulai</p>
                 <p className="font-display font-bold text-ink-950 text-xl">{item.jam_mulai.slice(0, 5)} WIB</p>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-ivory-50 border border-ivory-200 flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gold-50 flex items-center justify-center text-gold-600 shrink-0">
-                <User size={22} />
-              </div>
-              <div>
-                <p className="font-sans text-ink-400 text-xs font-bold uppercase tracking-[0.12em] mb-1">Pendeta</p>
-                <p className="font-display font-bold text-ink-950 text-xl">{item.pendeta}</p>
               </div>
             </div>
 

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { scrollToSectionEl } from '@/lib/utils'
+import { NAVBAR_HEIGHT, scrollToSectionEl } from '@/lib/utils'
 
 /**
  * Scroll handler pada setiap route change — ZERO DELAY, ZERO FLICKER.
@@ -58,6 +58,33 @@ export default function ScrollToTop() {
       // - Browser BELUM melakukan paint
       // - Scroll position akan menjadi bagian dari frame pertama
       scrollToSectionEl(scrollTarget)
+
+      // Perbaikan 2026-10-28: section di atas target (berita, jadwal, event, …)
+      // memuat data SETELAH scroll awal → halaman memanjang & target bergeser.
+      // Selama 4 detik, sejajarkan ulang setiap kali tinggi halaman berubah;
+      // berhenti segera bila pengguna mulai menggulir sendiri.
+      const target = scrollTarget
+      let selesai = false
+      const sejajarkan = () => {
+        if (selesai) return
+        const el = document.getElementById(target)
+        if (!el) return
+        const top = el.getBoundingClientRect().top + window.scrollY - NAVBAR_HEIGHT
+        window.scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior })
+      }
+      const ro = new ResizeObserver(sejajarkan)
+      ro.observe(document.body)
+      const berhenti = () => {
+        if (selesai) return
+        selesai = true
+        ro.disconnect()
+        clearTimeout(batas)
+        ;['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.removeEventListener(ev, berhenti))
+      }
+      const batas = setTimeout(berhenti, 4000)
+      ;['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, berhenti, { passive: true }))
+      // Sengaja TANPA cleanup: StrictMode memanggil cleanup lalu effect kedua di-skip
+      // oleh handledRef → penyelarasan batal. Batas waktu 4 detik sudah cukup.
       return
     }
 
