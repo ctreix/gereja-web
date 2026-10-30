@@ -91,10 +91,16 @@ export default function News() {
                       transition={{ duration: 1.0, ease }}
                       className="h-full rounded-3xl overflow-hidden group cursor-pointer bg-ink-950 flex flex-col lg:flex-row"
                     >
-                      {/* Gambar — rasio 3:2 = spesifikasi upload (imageSpecs.berita), tampil utuh */}
-                      <div className="relative shrink-0 aspect-[3/2] lg:w-[56%] lg:self-center overflow-hidden">
+                      {/* Gambar — rasio 3:2 = spesifikasi upload (imageSpecs.berita), tampil utuh.
+                          lg+: area gambar setinggi kartu (kartu ikut tinggi kolom kanan bila
+                          beritanya 2) — sisa ruang diisi versi blur gambar yang sama, agar tidak
+                          ada pita hitam di atas/bawah (revisi 2026-10-30). */}
+                      <div className="relative shrink-0 aspect-[3/2] lg:w-[56%] overflow-hidden">
                         {getImageUrl(featured.thumbnail) ? (
-                          <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-cover ministry-img" />
+                          <>
+                            <img src={getImageUrl(featured.thumbnail)!} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-70" />
+                            <img src={getImageUrl(featured.thumbnail)!} alt={featured.judul} className="absolute inset-0 w-full h-full object-contain ministry-img" />
+                          </>
                         ) : (
                           <div className="absolute inset-0 bg-gradient-to-br from-ink-900 to-ink-950" />
                         )}

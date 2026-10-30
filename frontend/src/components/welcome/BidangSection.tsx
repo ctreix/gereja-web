@@ -99,9 +99,7 @@ export default function BidangSection() {
                             <h3 className="font-display text-white font-bold leading-tight group-hover:text-gold-300 transition-colors" style={{ fontSize: 'clamp(1rem, 1.7vw, 1.25rem)' }}>
                               {item.nama}
                             </h3>
-                            {item.deskripsi && (
-                              <p className="hidden sm:block font-sans text-white/45 text-xs leading-relaxed line-clamp-3 mt-2">{item.deskripsi}</p>
-                            )}
+                            {/* Revisi klien (2026-10-30): deskripsi tidak ditampilkan di kartu — cukup di halaman detail */}
                             <div className="hidden sm:flex items-center gap-1 text-gold-400 text-[10px] font-bold uppercase tracking-[0.15em] mt-3 opacity-0 group-hover:opacity-100 transition-all duration-300">
                               Lihat Detail <ChevronRight size={11} />
                             </div>

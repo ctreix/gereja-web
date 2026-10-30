@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getImageUrl } from '@/lib/utils'
 import type { GaleriFoto } from '@/types'
@@ -6,6 +7,10 @@ import type { GaleriFoto } from '@/types'
 /**
  * FotoLightbox — modal lightbox foto galeri (dipakai halaman Galeri,
  * Detail Komisi, dan Detail Bidang). Navigasi keyboard: Escape / panah.
+ *
+ * Perbaikan 2026-10-30: klik tombol ‹ › tidak lagi "tembus" ke latar (yang
+ * menutup lightbox), dan lightbox di-portal ke <body> agar tidak tertutup
+ * navbar (lihat catatan stacking context di PengurusModal).
  */
 export default function FotoLightbox({
   foto,
@@ -32,9 +37,22 @@ export default function FotoLightbox({
     return () => document.removeEventListener('keydown', handleKey)
   }, [onClose, onPrev, onNext])
 
-  return (
+  // Kunci scroll halaman selama lightbox terbuka
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prevOverflow }
+  }, [])
+
+  // Tombol di dalam latar: hentikan klik agar tidak memicu onClose milik latar
+  const klik = (aksi: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    aksi()
+  }
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(20px)' }}
       onClick={onClose}
     >
@@ -42,7 +60,7 @@ export default function FotoLightbox({
         <span className="text-white/40 text-sm font-sans">
           {currentIndex + 1} / {allFotos.length}
         </span>
-        <button onClick={onClose} aria-label="Tutup"
+        <button onClick={klik(onClose)} aria-label="Tutup"
           className="w-12 h-12 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white transition"
         >
           <X size={20} />
@@ -51,14 +69,14 @@ export default function FotoLightbox({
 
       {/* Nav buttons */}
       {currentIndex > 0 && (
-        <button onClick={onPrev} aria-label="Sebelumnya"
+        <button onClick={klik(onPrev)} aria-label="Sebelumnya"
           className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white transition z-10"
         >
           <ChevronLeft size={22} />
         </button>
       )}
       {currentIndex < allFotos.length - 1 && (
-        <button onClick={onNext} aria-label="Selanjutnya"
+        <button onClick={klik(onNext)} aria-label="Selanjutnya"
           className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/12 flex items-center justify-center text-white transition z-10"
         >
           <ChevronRight size={22} />
@@ -76,6 +94,7 @@ export default function FotoLightbox({
         </div>
         <p className="text-center text-white/70 font-medium mt-4 text-base">{foto.filename}</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

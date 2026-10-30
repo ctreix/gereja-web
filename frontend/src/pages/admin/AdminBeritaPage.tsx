@@ -21,13 +21,19 @@ interface Berita {
  * Revisi klien (2026-10-28): 2 jenis berita.
  * - Event  → kategori disimpan persis "Event" (KKR, Natal, …) — muncul di menu Event
  * - Konten → kategori = tipe konten bebas (pilih yang ada / ketik tipe baru)
+ *
+ * Revisi 2026-10-30: tipe default "Berita" (bukan Pengumuman); pilihan tipe
+ * memakai <select> — <datalist> sebelumnya hanya menampilkan opsi yang cocok
+ * dengan isian, jadi terlihat seolah hanya ada "Pengumuman".
  */
 const KATEGORI_EVENT = 'Event'
-const TIPE_KONTEN_BAWAAN = ['Pengumuman', 'Renungan', 'Kesaksian', 'Sosial', 'Misi']
+const TIPE_KONTEN_BAWAAN = ['Berita', 'Pengumuman', 'Renungan', 'Kesaksian', 'Warta Jemaat', 'Sosial', 'Misi']
+const TIPE_DEFAULT = 'Berita'
+const TIPE_BARU = '__baru__'
 const isEvent = (k: string) => k.trim().toLowerCase() === 'event'
 
 const defaultForm = {
-  judul: '', kategori: 'Pengumuman', isi_berita: '',
+  judul: '', kategori: TIPE_DEFAULT, isi_berita: '',
   tanggal: new Date().toISOString().slice(0, 10),
   status: 'draft' as 'draft' | 'publish',
 }
@@ -55,13 +61,15 @@ export default function AdminBeritaPage() {
   // Tipe konten = bawaan + yang sudah pernah dipakai (selain Event)
   const tipeKontenList = Array.from(new Set([...TIPE_KONTEN_BAWAAN, ...items.map(i => i.kategori).filter(k => !isEvent(k))]))
   const jenisForm = isEvent(form.kategori) ? 'event' : 'konten'
-  const [tipeTerakhir, setTipeTerakhir] = useState('Pengumuman')
+  const [tipeTerakhir, setTipeTerakhir] = useState(TIPE_DEFAULT)
+  // Mode ketik tipe baru (dipilih lewat opsi "Tipe lain…")
+  const [ketikTipe, setKetikTipe] = useState(false)
   const pilihJenis = (j: 'event' | 'konten') => {
     if (j === 'event') { if (!isEvent(form.kategori)) setTipeTerakhir(form.kategori); set('kategori', KATEGORI_EVENT) }
     else set('kategori', tipeTerakhir)
   }
-  const openCreate = () => { setEditing(null); setForm(defaultForm); thumbnail.clear(); setFormOpen(true) }
-  const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, isi_berita: item.isi_berita, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
+  const openCreate = () => { setKetikTipe(false); setTipeTerakhir(TIPE_DEFAULT); setEditing(null); setForm(defaultForm); thumbnail.clear(); setFormOpen(true) }
+  const openEdit = (item: Berita) => { setKetikTipe(false); setTipeTerakhir(isEvent(item.kategori) ? TIPE_DEFAULT : item.kategori); setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, isi_berita: item.isi_berita, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -71,7 +79,7 @@ export default function AdminBeritaPage() {
       return
     }
     if (!form.kategori.trim()) {
-      setErrorMsg('Isi tipe konten terlebih dahulu (mis. Pengumuman, Renungan).')
+      setErrorMsg('Isi tipe konten terlebih dahulu (mis. Berita, Renungan).')
       return
     }
     setErrorMsg('')
@@ -142,7 +150,7 @@ export default function AdminBeritaPage() {
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Jenis</label>
                   <div className="grid grid-cols-2 gap-2">
-                    {([['event', '✨ Event', 'KKR, Natal, acara khusus'], ['konten', '📝 Konten', 'Pengumuman, renungan, dll']] as const).map(([j, label, ket]) => (
+                    {([['event', '✨ Event', 'KKR, Natal, acara khusus'], ['konten', '📝 Konten', 'Berita, pengumuman, renungan, dll']] as const).map(([j, label, ket]) => (
                       <button key={j} type="button" onClick={() => pilihJenis(j)} aria-pressed={jenisForm === j}
                         className={`rounded-xl border px-3 py-2.5 text-left transition ${jenisForm === j ? 'border-gold-500 bg-gold-50 ring-2 ring-gold-500/20' : 'border-ivory-200 bg-white hover:border-gold-300'}`}>
                         <span className="block font-sans text-sm font-semibold text-ink-900">{label}</span>
@@ -154,13 +162,26 @@ export default function AdminBeritaPage() {
                 {jenisForm === 'konten' ? (
                   <div>
                     <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tipe Konten</label>
-                    <input type="text" list="tipe-konten" value={form.kategori} maxLength={100} required
-                      onChange={e => { set('kategori', e.target.value); setTipeTerakhir(e.target.value) }}
-                      placeholder="Pilih atau ketik tipe baru" className="input-admin" />
-                    <datalist id="tipe-konten">
-                      {tipeKontenList.map(k => <option key={k} value={k} />)}
-                    </datalist>
-                    <p className="text-ink-400 text-xs mt-1.5">Ketik nama baru untuk menambah tipe konten (mis. Kesaksian). Tipe otomatis muncul sebagai filter di halaman Berita.</p>
+                    {ketikTipe ? (
+                      <div className="flex gap-2">
+                        <input type="text" value={form.kategori} maxLength={100} required autoFocus
+                          onChange={e => { set('kategori', e.target.value); setTipeTerakhir(e.target.value) }}
+                          placeholder="Ketik nama tipe baru (mis. Kesaksian)" className="input-admin" />
+                        <button type="button" onClick={() => { setKetikTipe(false); set('kategori', TIPE_DEFAULT); setTipeTerakhir(TIPE_DEFAULT) }}
+                          className="btn-admin btn-admin-ghost shrink-0">Batal</button>
+                      </div>
+                    ) : (
+                      <select value={tipeKontenList.includes(form.kategori) ? form.kategori : TIPE_DEFAULT}
+                        onChange={e => {
+                          if (e.target.value === TIPE_BARU) { setKetikTipe(true); set('kategori', ''); return }
+                          set('kategori', e.target.value); setTipeTerakhir(e.target.value)
+                        }}
+                        className="input-admin">
+                        {tipeKontenList.map(k => <option key={k} value={k}>{k}</option>)}
+                        <option value={TIPE_BARU}>➕ Tipe lain…</option>
+                      </select>
+                    )}
+                    <p className="text-ink-400 text-xs mt-1.5">Pilih "Tipe lain…" untuk membuat tipe baru. Tipe otomatis muncul sebagai filter di halaman Berita.</p>
                   </div>
                 ) : (
                   <div className="flex items-end">
