@@ -99,16 +99,6 @@ export const IMAGE_SPECS = {
     minHeight: 600,
   } as ImageSpec,
 
-  // Event Gereja (2026-10-28): poster potret/persegi/lanskap → tanpa rasio wajib
-  event: {
-    module: 'Cover Event',
-    recommended: '1080 × 1350 px (poster) atau 1200 × 800 px',
-    formats: 'JPG / PNG / WebP',
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    maxSizeMB: 3,
-    minWidth: 800,
-  } as ImageSpec,
-
 } as const
 
 export type ImageSpecKey = keyof typeof IMAGE_SPECS

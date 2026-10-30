@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, Handshake } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Handshake } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FadeUp from './FadeUp'
 import Label from './Label'
@@ -94,10 +94,14 @@ export default function Ministry() {
                     <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6">
                       {/* Revisi klien (2026-10-18): ikon dihapus — mengganggu foto cover */}
                       <span className="inline-block w-8 h-0.5 bg-gold-600 mb-3" />
-                      <h3 className="font-display text-white font-bold leading-tight" style={{ fontSize: 'clamp(1rem, 1.7vw, 1.25rem)' }}>{item.nama}</h3>
+                      <h3 className="font-display text-white font-bold leading-tight group-hover:text-gold-300 transition-colors" style={{ fontSize: 'clamp(1rem, 1.7vw, 1.25rem)' }}>{item.nama}</h3>
                       {item.deskripsi && (
                         <p className="hidden sm:block font-sans text-white/45 text-xs leading-relaxed mt-2 ministry-text">{item.deskripsi}</p>
                       )}
+                      {/* Revisi klien (2026-10-30): hint "Lihat Detail" saat hover — disamakan dengan kartu Bidang */}
+                      <div className="hidden sm:flex items-center gap-1 text-gold-400 text-[10px] font-bold uppercase tracking-[0.15em] mt-3 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                        Lihat Detail <ChevronRight size={11} />
+                      </div>
                     </div>
                   </motion.div>
                 </Link>

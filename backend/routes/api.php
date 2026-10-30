@@ -2,13 +2,13 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BeritaController;
-use App\Http\Controllers\EventGerejaController;
 use App\Http\Controllers\GaleriAlbumController;
 use App\Http\Controllers\GaleriFotoController;
 use App\Http\Controllers\JadwalIbadahController;
 use App\Http\Controllers\JadwalKomisiController;
 use App\Http\Controllers\InformasiGerejaController;
 use App\Http\Controllers\KomisiController;
+use App\Http\Controllers\KunjunganController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\BidangController;
@@ -43,6 +43,13 @@ Route::get('/login', function () {
     return response()->json(['message' => 'Silakan login terlebih dahulu.'], 401);
 })->name('login')->middleware('no-store');
 
+// Statistik pengunjung — dicatat web publik tiap pindah halaman (tanpa cookie).
+// Middleware Sanctum stateful dilepas: tidak perlu session/CSRF, dan tidak
+// membuat baris session baru untuk setiap pengunjung.
+Route::post('/kunjungan', [KunjunganController::class, 'catat'])
+    ->withoutMiddleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class)
+    ->middleware('throttle:60,1');
+
 // Public: content lists that anyone can view
 // Semua konten publik bersifat dinamis (dikelola admin) → no-store agar
 // browser/proxy tidak pernah menampilkan data basi — konsisten dengan
@@ -52,9 +59,6 @@ Route::middleware('no-store')->group(function () {
     Route::get('/jadwal-komisi',       [JadwalKomisiController::class, 'index']);
     Route::get('/berita',              [BeritaController::class, 'index']);
     Route::get('/berita/{berita}',       [BeritaController::class, 'show']);
-    // Event Gereja (beranda, revisi 2026-10-28)
-    Route::get('/event',               [EventGerejaController::class, 'index']);
-    Route::get('/event/{eventGereja}',  [EventGerejaController::class, 'show']);
     Route::get('/galeri',              [GaleriAlbumController::class, 'index']);
     Route::get('/galeri/{galeriAlbum}',    [GaleriAlbumController::class, 'show']);
     Route::get('/komisi',              [KomisiController::class, 'index']);
@@ -101,6 +105,8 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
 
         // Dashboard
         Route::get('/dashboard', [AdminController::class, 'dashboard']);
+        Route::get('/statistik-pengunjung', [KunjunganController::class, 'statistik']);
+        Route::get('/statistik-pengunjung/rekap', [KunjunganController::class, 'rekap']);
 
         // Jadwal Ibadah - CRUD
         Route::apiResource('/jadwal', JadwalIbadahController::class);
@@ -115,9 +121,6 @@ Route::middleware(['auth:sanctum', 'no-store'])->group(function () {
         // NOTE: ->parameters() wajib. Str::singular('berita') menghasilkan 'beritum'
         // (inflector Inggris) — tidak cocok dengan `Berita $berita` → binding gagal → silent no-op.
         Route::apiResource('/berita', BeritaController::class)->parameters(['berita' => 'berita']);
-
-        // Event Gereja - CRUD (revisi 2026-10-28)
-        Route::apiResource('/event', EventGerejaController::class)->parameters(['event' => 'eventGereja']);
 
         // Komisi - CRUD
         Route::apiResource('/komisi', KomisiController::class);

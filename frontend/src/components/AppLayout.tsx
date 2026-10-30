@@ -6,7 +6,6 @@ import ChurchLogo from '@/components/ChurchLogo'
 import {
   LayoutDashboard,
   Newspaper,
-  Sparkles,
   CalendarDays,
   CalendarClock,
   Building2,
@@ -51,7 +50,6 @@ const adminNav: NavItem[] = [
   { label: 'Staff', to: '/admin/pengurus', icon: <UserCheck size={17} /> },
   { label: 'Jadwal Ibadah', to: '/admin/jadwal', icon: <CalendarDays size={17} /> },
   { label: 'Jadwal Komisi', to: '/admin/jadwal-komisi', icon: <CalendarClock size={17} /> },
-  { label: 'Event', to: '/admin/event', icon: <Sparkles size={17} /> },
   { label: 'Komisi', to: '/admin/komisi', icon: <Building2 size={17} /> },
   { label: 'Bidang', to: '/admin/bidang', icon: <LayoutList size={17} /> },
   { label: 'Berita', to: '/admin/berita', icon: <Newspaper size={17} /> },

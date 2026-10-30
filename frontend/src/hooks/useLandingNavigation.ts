@@ -9,6 +9,8 @@ export interface NavLink {
   name: string
   /** ID section di landing page — untuk scroll. Tidak ada link yang murni route. */
   sectionId: string
+  /** Opsional: link ke HALAMAN lain (bukan scroll section), mis. Event → /berita?jenis=event (revisi 2026-10-28) */
+  to?: string
 }
 
 // ─── MASTER LINK DEFINITIONS — SATU-SATUNYA SUMBER KEBENARAN ────────────────
@@ -21,9 +23,9 @@ export interface NavLink {
  *
  * - Home              → scroll ke Hero (`#home`)
  * - Berita            → scroll ke News (`#berita`) — dipindah ke atas Tentang Kami (revisi klien 2026-10-16)
+ * - Event             → HALAMAN /berita?jenis=event (berita jenis Event: KKR, Natal, dll — revisi 2026-10-28)
  * - Tentang Kami      → scroll ke About (`#tentang`) — menampilkan info gereja, visi, misi, tim pelayan
  * - Jadwal Gereja     → scroll ke Schedule (`#jadwal`) — ibadah & kegiatan komisi
- * - Event             → scroll ke EventSection (`#event`) — revisi klien 2026-10-28
  * - Komisi            → scroll ke Ministry (`#komisi`)
  * - Bidang  → scroll ke BidangSection (`#bidang`)
  * - Galeri            → scroll ke Gallery (`#galeri`)
@@ -37,9 +39,9 @@ export interface NavLink {
 export const NAV_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
   { name: 'Berita',            sectionId: 'berita' },
+  { name: 'Event',             sectionId: '', to: '/berita?jenis=event' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
-  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang',            sectionId: 'bidang' },
   { name: 'Galeri',            sectionId: 'galeri' },
@@ -53,9 +55,9 @@ export const NAV_LINKS: NavLink[] = [
 export const FOOTER_LINKS: NavLink[] = [
   { name: 'Home',              sectionId: 'home' },
   { name: 'Berita',            sectionId: 'berita' },
+  { name: 'Event',             sectionId: '', to: '/berita?jenis=event' },
   { name: 'Tentang Kami',      sectionId: 'tentang' },
   { name: 'Jadwal Gereja',     sectionId: 'jadwal' },
-  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',            sectionId: 'komisi' },
   { name: 'Bidang',            sectionId: 'bidang' },
   { name: 'Galeri',            sectionId: 'galeri' },
@@ -68,9 +70,9 @@ export const FOOTER_LINKS: NavLink[] = [
 export const EXPLORE_LINKS: NavLink[] = [
   { name: 'Beranda',             sectionId: 'home' },
   { name: 'Berita',               sectionId: 'berita' },
+  { name: 'Event',             sectionId: '', to: '/berita?jenis=event' },
   { name: 'Tentang Kami',        sectionId: 'tentang' },
   { name: 'Jadwal Gereja',        sectionId: 'jadwal' },
-  { name: 'Event',             sectionId: 'event' },
   { name: 'Komisi',               sectionId: 'komisi' },
   { name: 'Bidang',               sectionId: 'bidang' },
   { name: 'Galeri',               sectionId: 'galeri' },
@@ -106,7 +108,7 @@ export function useLandingNavigation() {
     }
 
     // Section IDs yang diamati — semua link punya sectionId, deduplicate
-    const sectionIds = [...new Set(NAV_LINKS.map(l => l.sectionId))]
+    const sectionIds = [...new Set(NAV_LINKS.filter(l => !l.to).map(l => l.sectionId))]
     const navbarHeight = 88
 
     // Init ratio map
@@ -221,10 +223,11 @@ export function useLandingNavigation() {
   // ── Active Link Detection ────────────────────────────────────────────────
   const isActive = useCallback(
     (link: NavLink): boolean => {
+      if (link.to) return location.pathname + location.search === link.to
       if (isLanding) return activeSection === link.sectionId
-      return false // di page lain, tidak ada link yang aktif
+      return false // di page lain, tidak ada link section yang aktif
     },
-    [isLanding, activeSection],
+    [isLanding, activeSection, location.pathname, location.search],
   )
 
   return {

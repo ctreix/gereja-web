@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Search, Calendar, ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { GridPageSkeleton } from '@/components/PageSkeleton'
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus'
 import ExploreNav from '@/components/ExploreNav'
@@ -24,11 +24,32 @@ const WARNA: Record<string, string> = {
 
 const ITEMS_PER_PAGE = 6
 
+/**
+ * Revisi klien (2026-10-28): berita dibagi 2 JENIS —
+ * - Event  : acara khusus (KKR, Natal, …) → kategori persis "Event"
+ * - Konten : kategori lain mana pun (tipe konten bebas ditambah admin)
+ * Menu "Event" di navbar membuka /berita?jenis=event.
+ */
+type Jenis = 'semua' | 'event' | 'konten'
+const isEvent = (b: Berita) => b.kategori.trim().toLowerCase() === 'event'
+const JENIS_TOMBOL: ReadonlyArray<[Jenis, string]> = [
+  ['semua', '📋 Semua'],
+  ['event', '✨ Event'],
+  ['konten', '📝 Konten'],
+]
+
 export default function BeritaPage() {
   const [berita, setBerita] = useState<Berita[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filterKategori, setFilterKategori] = useState('Semua')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const jenisParam = searchParams.get('jenis')
+  const jenis: Jenis = jenisParam === 'event' || jenisParam === 'konten' ? jenisParam : 'semua'
+  const [tipeKonten, setTipeKonten] = useState('Semua Konten')
+  const pilihJenis = (j: Jenis) => {
+    setSearchParams(j === 'semua' ? {} : { jenis: j }, { replace: true })
+    setTipeKonten('Semua Konten'); setPage(1)
+  }
   const [page, setPage] = useState(1)
 
   useEffect(() => {
@@ -61,16 +82,19 @@ export default function BeritaPage() {
   const refreshSilently = useCallback(() => { void loadData(true) }, [loadData])
   useRefetchOnFocus(refreshSilently)
 
-  const kategoriList = useMemo(() => {
-    const cats = new Set(berita.map(b => b.kategori))
-    return ['Semua', ...Array.from(cats)]
+  const tipeKontenList = useMemo(() => {
+    const cats = new Set(berita.filter(b => !isEvent(b)).map(b => b.kategori))
+    return ['Semua Konten', ...Array.from(cats).sort((a, b) => a.localeCompare(b, 'id'))]
   }, [berita])
+  const adaFilter = jenis !== 'semua'
 
   const filtered = berita.filter(b => {
     const ms = b.judul.toLowerCase().includes(search.toLowerCase()) ||
       b.isi_berita.toLowerCase().includes(search.toLowerCase()) ||
       b.kategori.toLowerCase().includes(search.toLowerCase())
-    const mk = filterKategori === 'Semua' || b.kategori === filterKategori
+    const mk = jenis === 'semua'
+      || (jenis === 'event' && isEvent(b))
+      || (jenis === 'konten' && !isEvent(b) && (tipeKonten === 'Semua Konten' || b.kategori === tipeKonten))
     return ms && mk
   })
 
@@ -79,8 +103,11 @@ export default function BeritaPage() {
   const paginated = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE)
   const handlePageChange = (p: number) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-  const featured = paginated[0]
-  const gridItems = paginated.slice(1)
+  // Kartu utama hanya tanpa filter/pencarian; bila tidak tampil, item pertama
+  // TETAP masuk grid (dulu ikut hilang saat filter dipilih).
+  const tampilFeatured = safePage === 1 && !search && !adaFilter
+  const featured = tampilFeatured ? paginated[0] : undefined
+  const gridItems = tampilFeatured ? paginated.slice(1) : paginated
 
   return (
     <PublicLayout>
@@ -161,19 +188,31 @@ export default function BeritaPage() {
                 />
               </div>
 
-              {/* Kategori filter */}
-              {kategoriList.length > 1 && (
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {kategoriList.map(k => (
-                    <button key={k} onClick={() => { setFilterKategori(k); setPage(1) }}
-                      aria-pressed={filterKategori === k}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
-                        filterKategori === k
-                          ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
-                          : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
+              {/* Filter 2 tingkat: jenis (Semua/Event/Konten) \u2192 tipe konten */}
+              <div className="flex flex-wrap gap-2 mt-3">
+                {JENIS_TOMBOL.map(([j, label]) => (
+                  <button key={j} onClick={() => pilihJenis(j)} aria-pressed={jenis === j}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                      jenis === j
+                        ? 'bg-gold-600 text-white shadow-lg shadow-gold-600/20'
+                        : 'bg-white text-ink-400 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {jenis === 'konten' && tipeKontenList.length > 1 && (
+                <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-ivory-200">
+                  {tipeKontenList.map(k => (
+                    <button key={k} onClick={() => { setTipeKonten(k); setPage(1) }} aria-pressed={tipeKonten === k}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                        tipeKonten === k
+                          ? 'bg-ink-950 text-white'
+                          : 'bg-ivory-50 text-ink-500 hover:text-ink-950 border border-ivory-200 hover:border-gold-400'
                       }`}
                     >
-                      {k === 'Semua' ? '\uD83D\uDCCB Semua' : k}
+                      {k}
                     </button>
                   ))}
                 </div>
@@ -190,10 +229,12 @@ export default function BeritaPage() {
                 <p className="text-ink-400 mt-3 text-base">
                   {berita.length === 0
                     ? 'Berita gereja akan tampil di sini setelah diterbitkan oleh pengurus.'
+                    : jenis === 'event' && !search ? 'Belum ada event khusus yang diterbitkan.'
+                    : jenis === 'konten' && !search ? 'Belum ada konten untuk tipe ini.'
                     : 'Tidak ada hasil untuk kata kunci atau kategori yang dipilih.'}
                 </p>
-                {(search || filterKategori !== 'Semua') && (
-                  <button onClick={() => { setSearch(''); setFilterKategori('Semua'); setPage(1) }}
+                {(search || adaFilter) && (
+                  <button onClick={() => { setSearch(''); pilihJenis('semua') }}
                     className="mt-5 px-6 py-3 bg-gold-600 hover:bg-gold-500 text-white rounded-xl text-base font-semibold transition"
                   >
                     Reset Filter
@@ -205,7 +246,7 @@ export default function BeritaPage() {
                 {/* Featured News — teks DI LUAR gambar (sama seperti welcome/News.tsx):
                     thumbnail umumnya poster bertulisan, overlay teks menutupinya di HP.
                     lg+: gambar & teks berdampingan agar kartu tidak terlalu tinggi. */}
-                {featured && safePage === 1 && !search && filterKategori === 'Semua' && (
+                {featured && (
                   <Link to={`/berita/${featured.id}`} className="block">
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}

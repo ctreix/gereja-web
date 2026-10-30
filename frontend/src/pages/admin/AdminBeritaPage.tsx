@@ -17,7 +17,15 @@ interface Berita {
   created_at: string
 }
 
-const KATEGORI = ['Pengumuman', 'Event', 'Sosial', 'Misi', 'Lainnya']
+/**
+ * Revisi klien (2026-10-28): 2 jenis berita.
+ * - Event  → kategori disimpan persis "Event" (KKR, Natal, …) — muncul di menu Event
+ * - Konten → kategori = tipe konten bebas (pilih yang ada / ketik tipe baru)
+ */
+const KATEGORI_EVENT = 'Event'
+const TIPE_KONTEN_BAWAAN = ['Pengumuman', 'Renungan', 'Kesaksian', 'Sosial', 'Misi']
+const isEvent = (k: string) => k.trim().toLowerCase() === 'event'
+
 const defaultForm = {
   judul: '', kategori: 'Pengumuman', isi_berita: '',
   tanggal: new Date().toISOString().slice(0, 10),
@@ -44,6 +52,14 @@ export default function AdminBeritaPage() {
 
   const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000) }
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
+  // Tipe konten = bawaan + yang sudah pernah dipakai (selain Event)
+  const tipeKontenList = Array.from(new Set([...TIPE_KONTEN_BAWAAN, ...items.map(i => i.kategori).filter(k => !isEvent(k))]))
+  const jenisForm = isEvent(form.kategori) ? 'event' : 'konten'
+  const [tipeTerakhir, setTipeTerakhir] = useState('Pengumuman')
+  const pilihJenis = (j: 'event' | 'konten') => {
+    if (j === 'event') { if (!isEvent(form.kategori)) setTipeTerakhir(form.kategori); set('kategori', KATEGORI_EVENT) }
+    else set('kategori', tipeTerakhir)
+  }
   const openCreate = () => { setEditing(null); setForm(defaultForm); thumbnail.clear(); setFormOpen(true) }
   const openEdit = (item: Berita) => { setEditing(item); setForm({ judul: item.judul, kategori: item.kategori, isi_berita: item.isi_berita, tanggal: item.tanggal, status: item.status }); thumbnail.clear(); setFormOpen(true) }
 
@@ -54,11 +70,16 @@ export default function AdminBeritaPage() {
       setErrorMsg(thumbnail.isProcessing ? 'Gambar masih diproses. Tunggu sebentar lalu coba lagi.' : 'Thumbnail tidak memenuhi spesifikasi (format, ukuran, atau resolusi). Periksa kembali file yang dipilih.')
       return
     }
+    if (!form.kategori.trim()) {
+      setErrorMsg('Isi tipe konten terlebih dahulu (mis. Pengumuman, Renungan).')
+      return
+    }
+    setErrorMsg('')
     setSaving(true)
     try {
       const isUpdate = !!editing
       const fd = createUploadFormData(
-        { judul: form.judul, kategori: form.kategori, isi_berita: form.isi_berita, tanggal: form.tanggal, status: form.status },
+        { judul: form.judul, kategori: isEvent(form.kategori) ? KATEGORI_EVENT : form.kategori.trim(), isi_berita: form.isi_berita, tanggal: form.tanggal, status: form.status },
         'thumbnail',
         thumbnail.file,
         isUpdate
@@ -116,13 +137,40 @@ export default function AdminBeritaPage() {
                 <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Judul Berita</label>
                 <input type="text" value={form.judul} onChange={e => set('judul', e.target.value)} required placeholder="Masukkan judul berita" className="input-admin" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Jenis berita (revisi 2026-10-28) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Kategori</label>
-                  <select value={form.kategori} onChange={e => set('kategori', e.target.value)} className="input-admin">
-                    {KATEGORI.map(k => <option key={k} value={k}>{k}</option>)}
-                  </select>
+                  <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Jenis</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['event', '✨ Event', 'KKR, Natal, acara khusus'], ['konten', '📝 Konten', 'Pengumuman, renungan, dll']] as const).map(([j, label, ket]) => (
+                      <button key={j} type="button" onClick={() => pilihJenis(j)} aria-pressed={jenisForm === j}
+                        className={`rounded-xl border px-3 py-2.5 text-left transition ${jenisForm === j ? 'border-gold-500 bg-gold-50 ring-2 ring-gold-500/20' : 'border-ivory-200 bg-white hover:border-gold-300'}`}>
+                        <span className="block font-sans text-sm font-semibold text-ink-900">{label}</span>
+                        <span className="block font-sans text-[11px] text-ink-400">{ket}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                {jenisForm === 'konten' ? (
+                  <div>
+                    <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tipe Konten</label>
+                    <input type="text" list="tipe-konten" value={form.kategori} maxLength={100} required
+                      onChange={e => { set('kategori', e.target.value); setTipeTerakhir(e.target.value) }}
+                      placeholder="Pilih atau ketik tipe baru" className="input-admin" />
+                    <datalist id="tipe-konten">
+                      {tipeKontenList.map(k => <option key={k} value={k} />)}
+                    </datalist>
+                    <p className="text-ink-400 text-xs mt-1.5">Ketik nama baru untuk menambah tipe konten (mis. Kesaksian). Tipe otomatis muncul sebagai filter di halaman Berita.</p>
+                  </div>
+                ) : (
+                  <div className="flex items-end">
+                    <p className="text-ink-500 text-xs leading-relaxed bg-gold-50/60 border border-gold-200 rounded-xl px-3 py-2.5">
+                      Berita jenis <strong>Event</strong> tampil saat jemaat membuka menu <strong>Event</strong> di website.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-sans text-sm font-medium text-ink-700 mb-1.5">Tanggal</label>
                   <input type="date" value={form.tanggal} onChange={e => set('tanggal', e.target.value)} className="input-admin" />

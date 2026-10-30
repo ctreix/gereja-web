@@ -79,6 +79,25 @@ export interface AdminDashboard {
   recent_jadwal: RecentJadwal[]
 }
 
+/** GET /admin/statistik-pengunjung — pengunjung = unik per hari (WIB) */
+export interface StatistikPengunjung {
+  hari_ini: number
+  bulan_ini: number
+  total: number
+  tayangan_bulan_ini: number
+  grafik_30_hari: { tanggal: string; pengunjung: number; tayangan: number }[]
+  halaman_populer: { path: string; label: string; tayangan: number }[]
+}
+
+/** GET /admin/statistik-pengunjung/rekap?dari&sampai — rekap rentang tanggal */
+export interface RekapPengunjung {
+  dari: string
+  sampai: string
+  ringkasan: { pengunjung: number; tayangan: number; jumlah_hari: number; rata_rata_harian: number }
+  per_hari: { tanggal: string; pengunjung: number; tayangan: number }[]
+  per_halaman: { path: string; label: string; pengunjung: number; tayangan: number }[]
+}
+
 
 export interface PaginatedResponse<T> {
   data: T[]
@@ -133,18 +152,6 @@ export interface Berita {
   isi_berita: string
   tanggal: string
   status: 'draft' | 'publish'
-  created_at?: string
-}
-
-/** Event Gereja — konten bebas di beranda (revisi 2026-10-28). */
-export interface EventGereja {
-  id: number
-  nama: string
-  deskripsi: string | null
-  cover: string | null
-  status: 'draft' | 'publish'
-  /** Tanggal terakhir tampil (opsional, hanya untuk admin). */
-  tampil_sampai: string | null
   created_at?: string
 }
 

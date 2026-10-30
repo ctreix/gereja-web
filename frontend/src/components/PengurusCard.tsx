@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { CalendarDays, Eye } from 'lucide-react'
+import { CalendarDays, ChevronRight, Eye } from 'lucide-react'
 import { getImageUrl, formatTanggalLahir, namaLengkap, namaPanggilan } from '@/lib/utils'
 import type { Pengurus } from '@/types'
 
@@ -92,6 +92,10 @@ export default function PengurusCard({
           <CalendarDays size={11} className="shrink-0" />
           <span className="truncate">{ttl || '—'}</span>
         </p>
+        {/* Revisi klien (2026-10-30): hint "Lihat Detail" saat hover — disamakan dengan kartu Bidang */}
+        <div className="hidden sm:flex items-center justify-center gap-1 text-gold-600 text-[10px] font-bold uppercase tracking-[0.15em] mt-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-all duration-300">
+          Lihat Detail <ChevronRight size={11} />
+        </div>
       </div>
     </motion.div>
   )

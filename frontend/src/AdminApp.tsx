@@ -17,7 +17,6 @@ const AdminJadwalCreatePage = lazy(() => import('@/pages/admin/AdminJadwalCreate
 const AdminJadwalEditPage = lazy(() => import('@/pages/admin/AdminJadwalEditPage'))
 const AdminJadwalKomisiPage = lazy(() => import('@/pages/admin/AdminJadwalKomisiPage'))
 const AdminBeritaPage = lazy(() => import('@/pages/admin/AdminBeritaPage'))
-const AdminEventPage = lazy(() => import('@/pages/admin/AdminEventPage'))
 const AdminKomisiPage = lazy(() => import('@/pages/admin/AdminKomisiPage'))
 const AdminPengurusPage = lazy(() => import('@/pages/admin/AdminPengurusPage'))
 const AdminBidangPage = lazy(() => import('@/pages/admin/AdminBidangPage'))
@@ -98,9 +97,6 @@ export default function AdminApp() {
                 } />
                 <Route path="/admin/berita" element={
                   <ProtectedRoute requiredRole="admin"><AdminBeritaPage /></ProtectedRoute>
-                } />
-                <Route path="/admin/event" element={
-                  <ProtectedRoute requiredRole="admin"><AdminEventPage /></ProtectedRoute>
                 } />
                 <Route path="/admin/komisi" element={
                   <ProtectedRoute requiredRole="admin"><AdminKomisiPage /></ProtectedRoute>

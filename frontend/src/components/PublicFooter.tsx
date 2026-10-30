@@ -9,8 +9,9 @@ import ChurchLogo from '@/components/ChurchLogo'
 import { useInformasiGereja } from '@/contexts/InformasiGerejaContext'
 import { sosmedTampil } from '@/lib/sosmed'
 
-function FooterNavLink({ label, sectionId, onLanding }: { label: string; sectionId: string; onLanding: boolean }) {
+function FooterNavLink({ label, sectionId, onLanding, to }: { label: string; sectionId: string; onLanding: boolean; to?: string }) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (to) return // link halaman biasa
     if (onLanding) {
       e.preventDefault()
       scrollToSectionEl(sectionId)
@@ -21,8 +22,8 @@ function FooterNavLink({ label, sectionId, onLanding }: { label: string; section
 
   return (
     <Link
-      to="/"
-      state={{ scrollTo: sectionId }}
+      to={to ?? '/'}
+      state={to ? undefined : { scrollTo: sectionId }}
       onClick={handleClick}
       className="font-sans text-sm text-white/36 hover:text-gold-400 flex items-center gap-2.5 transition-colors duration-200 group"
     >
@@ -93,7 +94,7 @@ export default function PublicFooter() {
             <ul className="space-y-3.5">
               {footerLinks.map(l => (
                 <li key={l.name}>
-                  <FooterNavLink label={l.name} sectionId={l.sectionId} onLanding={isLanding} />
+                  <FooterNavLink label={l.name} sectionId={l.sectionId} onLanding={isLanding} to={l.to} />
                 </li>
               ))}
             </ul>

@@ -6,17 +6,19 @@ import {
   TrendingUp, TrendingDown, Wallet, ChevronRight,
   Sparkles, UserCheck, LayoutList, ArrowUpRight,
   BarChart3, Info, Plus, Users,
+  Eye, Globe, CalendarRange, UserRound,
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend,
+  ResponsiveContainer, Legend, AreaChart, Area,
 } from 'recharts'
 import AppLayout from '@/components/AppLayout'
 import SurplusBadge from '@/components/SurplusBadge'
+import RekapPengunjung from '@/components/RekapPengunjung'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import { formatRupiah, surplusData, sortJadwalByHariJam } from '@/lib/utils'
-import type { AdminDashboard } from '@/types'
+import type { AdminDashboard, StatistikPengunjung } from '@/types'
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -222,6 +224,152 @@ function ChartTooltip({ active, payload, label }: any) {
   )
 }
 
+// ─── Statistik Pengunjung Website ─────────────────────────────────────────────
+
+function PengunjungTooltip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="bg-white border border-ivory-200 rounded-xl shadow-xl p-3 font-sans text-sm">
+      <p className="font-semibold text-ink-900 mb-1">{label}</p>
+      {payload.map((p: any, i: number) => (
+        <div key={i} className="flex items-center gap-2 text-ink-600">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+          {p.name}: <span className="font-medium text-ink-900 tabular-nums">{Number(p.value).toLocaleString()}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Pengunjung website publik — dimuat terpisah dari /admin/dashboard agar
+ * gagal/lambatnya statistik tidak menahan ringkasan data lain.
+ */
+function StatistikPengunjungSection() {
+  const [stat, setStat] = useState<StatistikPengunjung | null>(null)
+  const [gagal, setGagal] = useState(false)
+
+  useEffect(() => {
+    api.get<StatistikPengunjung>('/admin/statistik-pengunjung')
+      .then(res => setStat(res.data))
+      .catch(() => setGagal(true))
+  }, [])
+
+  if (gagal) {
+    return (
+      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-sans text-sm">
+        Statistik pengunjung belum bisa dimuat.
+      </div>
+    )
+  }
+  if (!stat) return null
+
+  const grafik = stat.grafik_30_hari.map(d => {
+    const [, bulan, tgl] = d.tanggal.split('-').map(Number)
+    return { name: `${tgl} ${NAMA_BULAN[bulan - 1]}`, Pengunjung: d.pengunjung, 'Halaman dilihat': d.tayangan }
+  })
+  const maxTayangan = Math.max(1, ...stat.halaman_populer.map(h => h.tayangan))
+
+  return (
+    <div>
+      <h2 className="font-display font-bold text-ink-950 text-lg mb-1">Pengunjung Website</h2>
+      <p className="font-sans text-ink-400 text-xs mb-4">
+        Dihitung otomatis dari web publik. Satu orang dihitung sekali per hari; bot &amp; mesin pencari tidak dihitung.
+      </p>
+      {/* Kartu ringkas (bukan StatCard) agar label tidak terpotong di HP */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {([
+          [UserRound, 'Hari Ini', 'pengunjung', stat.hari_ini],
+          [CalendarRange, 'Bulan Ini', 'pengunjung', stat.bulan_ini],
+          [Globe, 'Total', 'pengunjung', stat.total],
+          [Eye, 'Bulan Ini', 'halaman dilihat', stat.tayangan_bulan_ini],
+        ] as const).map(([Ikon, label, satuan, nilai], i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease, delay: i * 0.06 }}
+            className="bg-white border border-ivory-200 rounded-2xl p-4 sm:p-5 min-w-0"
+          >
+            <div className="flex items-center gap-2 text-gold-600">
+              <Ikon size={18} />
+              <span className="font-sans text-ink-400 text-xs font-medium uppercase tracking-[0.06em]">{label}</span>
+            </div>
+            <p className="font-sans font-bold text-ink-950 text-2xl mt-2 tabular-nums">{nilai.toLocaleString()}</p>
+            <p className="font-sans text-ink-400 text-xs">{satuan}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease, delay: 0.2 }}
+          className="bg-white border border-ivory-200 rounded-2xl p-6 lg:col-span-2 min-w-0"
+        >
+          <div className="flex items-center gap-3 mb-1">
+            <BarChart3 size={20} className="text-gold-600" />
+            <h3 className="font-display font-bold text-ink-950 text-base">Pengunjung 30 Hari Terakhir</h3>
+          </div>
+          <p className="font-sans text-ink-400 text-xs mb-5">Jumlah pengunjung dan halaman yang dilihat per hari</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={grafik}>
+                <defs>
+                  <linearGradient id="isiPengunjung" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#c89116" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#c89116" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0ede5" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8c887d' }} axisLine={{ stroke: '#e3dfd5' }} tickLine={false} interval="preserveStartEnd" minTickGap={24} />
+                <YAxis tick={{ fontSize: 11, fill: '#8c887d' }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+                <Tooltip content={<PengunjungTooltip />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="circle" iconSize={8} />
+                <Area type="monotone" dataKey="Halaman dilihat" stroke="#a8a294" strokeWidth={1.5} strokeDasharray="4 3" fill="none" />
+                <Area type="monotone" dataKey="Pengunjung" stroke="#c89116" strokeWidth={2} fill="url(#isiPengunjung)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease, delay: 0.25 }}
+          className="bg-white border border-ivory-200 rounded-2xl p-6 min-w-0"
+        >
+          <div className="flex items-center gap-3 mb-1">
+            <Eye size={18} className="text-gold-600" />
+            <h3 className="font-display font-bold text-ink-950 text-base">Halaman Terpopuler</h3>
+          </div>
+          <p className="font-sans text-ink-400 text-xs mb-5">30 hari terakhir</p>
+          {stat.halaman_populer.length === 0 ? (
+            <p className="font-sans text-sm text-ink-400">Belum ada kunjungan tercatat.</p>
+          ) : (
+            <ol className="space-y-3.5">
+              {stat.halaman_populer.map(h => (
+                <li key={h.path}>
+                  <div className="flex items-baseline justify-between gap-3 font-sans text-sm">
+                    <span className="text-ink-800 truncate" title={h.path}>{h.label}</span>
+                    <span className="text-ink-500 tabular-nums shrink-0">{h.tayangan.toLocaleString()}×</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 rounded-full bg-ivory-100 overflow-hidden">
+                    <div className="h-full rounded-full bg-gold-500" style={{ width: `${(h.tayangan / maxTayangan) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </motion.div>
+      </div>
+
+      <RekapPengunjung />
+    </div>
+  )
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminDashboardPage() {
@@ -339,6 +487,9 @@ export default function AdminDashboardPage() {
                 <StatCard icon={<Users size={22} />} label="Member" value={data.total_member} color="bg-gold-50/60 text-gold-600" delay={0.28} to="/admin/member" />
               </div>
             </div>
+
+            {/* ── Pengunjung Website ──────────────────────────────── */}
+            <StatistikPengunjungSection />
 
             {/* ── Quick Actions ───────────────────────────────────── */}
             <div>

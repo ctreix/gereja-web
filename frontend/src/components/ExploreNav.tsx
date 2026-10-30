@@ -41,9 +41,9 @@ export default function ExploreNav() {
           {exploreLinks.map(l => (
             <Link
               key={l.name}
-              to="/"
-              state={{ scrollTo: l.sectionId }}
-              onClick={(e: MouseEvent<HTMLAnchorElement>) => handleExploreClick(e, l.sectionId, isLanding)}
+              to={l.to ?? '/'}
+              state={l.to ? undefined : { scrollTo: l.sectionId }}
+              onClick={(e: MouseEvent<HTMLAnchorElement>) => { if (!l.to) handleExploreClick(e, l.sectionId, isLanding) }}
               className="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-ivory-100 hover:bg-gold-50 text-ink-600 hover:text-gold-700 font-sans text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
             >
               {l.name}

@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/Toast'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import FinanceGuard from '@/components/FinanceGuard'
 import ScrollToTop from '@/components/ScrollToTop'
+import CatatKunjungan from '@/components/CatatKunjungan'
 import PublicLayout from '@/components/PublicLayout'
 
 // ─── Public Pages ─────────────────────────────────────────────────────────
@@ -16,7 +17,6 @@ import BidangPage from '@/pages/public/BidangPage'
 import BidangDetailPage from '@/pages/public/BidangDetailPage'
 import PengurusPage from '@/pages/public/PengurusPage'
 import BeritaDetailPage from '@/pages/public/BeritaDetailPage'
-import EventDetailPage from '@/pages/public/EventDetailPage'
 import GaleriDetailPage from '@/pages/public/GaleriDetailPage'
 import JadwalDetailPage from '@/pages/public/JadwalDetailPage'
 
@@ -79,7 +79,6 @@ function AppRoutes() {
       <Route path="/jadwal" element={<JadwalPage />} />
       <Route path="/berita" element={<BeritaPage />} />
       <Route path="/berita/:id" element={<BeritaDetailPage />} />
-      <Route path="/event/:id" element={<EventDetailPage />} />
       <Route path="/komisi" element={<KomisiPage />} />
       <Route path="/komisi/:id" element={<KomisiDetailPage />} />
       <Route path="/bidang" element={<BidangPage />} />
@@ -100,6 +99,7 @@ export default function App() {
     <HelmetProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <CatatKunjungan />
         <ErrorBoundary>
           <ToastProvider>
             <AppRoutes />

@@ -68,9 +68,9 @@ export default function PublicNavbar() {
               return (
                 <Link
                   key={link.name}
-                  to="/"
-                  state={{ scrollTo: link.sectionId }}
-                  onClick={(e: React.MouseEvent) => handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
+                  to={link.to ?? '/'}
+                  state={link.to ? undefined : { scrollTo: link.sectionId }}
+                  onClick={(e: React.MouseEvent) => link.to ? closeMenu() : handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
                   className={`nav-link px-3 py-2 text-[13px] font-sans transition-colors duration-200 ${
                     active
                       ? isLanding && !scrolled
@@ -133,9 +133,9 @@ export default function PublicNavbar() {
                       transition={{ delay: 0.04 * i, ease }}
                     >
                       <Link
-                        to="/"
-                        state={{ scrollTo: link.sectionId }}
-                        onClick={(e: React.MouseEvent) => handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
+                        to={link.to ?? '/'}
+                        state={link.to ? undefined : { scrollTo: link.sectionId }}
+                        onClick={(e: React.MouseEvent) => link.to ? closeMenu() : handleNavLinkClick(e, link.sectionId, isLanding, closeMenu, scrollToAndActivate)}
                         className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all font-sans text-[15px] ${
                           active
                             ? 'text-gold-300 bg-white/8 font-semibold'
